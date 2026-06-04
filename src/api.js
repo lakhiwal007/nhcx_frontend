@@ -7,11 +7,19 @@ const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 
 // Base URL for real network calls. Change this to match your backend server.
 const BASE_URL =
-  import.meta.env.VITE_BASE_URL ||
-  "http://localhost:8082/api/v1/insurance";
+  import.meta.env.VITE_BASE_URL || "http://localhost:8082/api/v1/insurance";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const injectProvider = (data) => {
+  if (typeof data !== "object" || data === null) return data;
+  const defaultProvider = localStorage.getItem("nhcx_default_provider_id");
+  if (defaultProvider && !data.provider_id) {
+    return { ...data, provider_id: defaultProvider };
+  }
+  return data;
+};
 
 /** RFC-4122 v4 UUID — mandatory request_id for every API call. */
 export const generateRequestId = () =>
@@ -22,8 +30,9 @@ export const generateRequestId = () =>
 
 /** Build a full URL with query params (undefined/null/"" values are skipped). */
 const buildUrl = (path, params = {}) => {
+  const enrichedParams = injectProvider(params);
   const url = new URL(BASE_URL + path, window.location.origin);
-  Object.entries(params).forEach(([k, v]) => {
+  Object.entries(enrichedParams).forEach(([k, v]) => {
     if (v !== undefined && v !== null && v !== "")
       url.searchParams.append(k, v);
   });
@@ -50,7 +59,7 @@ const http = {
     }
   },
   post: async (path, body = {}) => {
-    const merged = { request_id: generateRequestId(), ...body };
+    const merged = injectProvider({ request_id: generateRequestId(), force_refresh: true, ...body });
     try {
       const res = await fetch(BASE_URL + path, {
         method: "POST",
@@ -66,7 +75,7 @@ const http = {
     }
   },
   patch: async (path, body = {}) => {
-    const merged = { request_id: generateRequestId(), ...body };
+    const merged = injectProvider({ request_id: generateRequestId(), force_refresh: true, ...body });
     try {
       const res = await fetch(BASE_URL + path, {
         method: "PATCH",
@@ -84,7 +93,7 @@ const http = {
     }
   },
   put: async (path, body = {}) => {
-    const merged = { request_id: generateRequestId(), ...body };
+    const merged = injectProvider({ request_id: generateRequestId(), force_refresh: true, ...body });
     try {
       const res = await fetch(BASE_URL + path, {
         method: "PUT",
@@ -112,7 +121,9 @@ const http = {
         body: JSON.stringify(merged),
       });
       if (!res.ok)
-        throw new Error(`POST ${fullPath} failed: ${res.status} ${res.statusText}`);
+        throw new Error(
+          `POST ${fullPath} failed: ${res.status} ${res.statusText}`,
+        );
       return await res.json();
     } catch (err) {
       dispatchError(err.message);
@@ -1026,8 +1037,16 @@ const mock = {
         priority: "urgent",
         status: params.status || "pending",
         required_documents: [
-          { code: "INVESTIGATION_REPORT", display: "Investigation Report", name: "Investigation Report" },
-          { code: "MEDICAL_CERTIFICATE", display: "Medical Certificate", name: "Medical Certificate" },
+          {
+            code: "INVESTIGATION_REPORT",
+            display: "Investigation Report",
+            name: "Investigation Report",
+          },
+          {
+            code: "MEDICAL_CERTIFICATE",
+            display: "Medical Certificate",
+            name: "Medical Certificate",
+          },
         ],
         action: {
           label: "Respond to Query",
@@ -1037,7 +1056,8 @@ const mock = {
         },
         metadata: {
           decision: "QUERIED",
-          payer_notes: "Clinical justification required for procedure code 47562.",
+          payer_notes:
+            "Clinical justification required for procedure code 47562.",
         },
         created_at: "2026-06-04T10:00:00+05:30",
         completed_at: null,
@@ -1082,7 +1102,11 @@ const mock = {
         status: params.status || "pending",
         required_documents: [
           { code: "FINAL_BILL", display: "Final Bill", name: "Final Bill" },
-          { code: "DISCHARGE_SUMMARY", display: "Discharge Summary", name: "Discharge Summary" },
+          {
+            code: "DISCHARGE_SUMMARY",
+            display: "Discharge Summary",
+            name: "Discharge Summary",
+          },
         ],
         action: {
           label: "Submit Final Claim",
@@ -1126,8 +1150,16 @@ const mock = {
       priority: "urgent",
       status: "pending",
       required_documents: [
-        { code: "INVESTIGATION_REPORT", display: "Investigation Report", name: "Investigation Report" },
-        { code: "MEDICAL_CERTIFICATE", display: "Medical Certificate", name: "Medical Certificate" },
+        {
+          code: "INVESTIGATION_REPORT",
+          display: "Investigation Report",
+          name: "Investigation Report",
+        },
+        {
+          code: "MEDICAL_CERTIFICATE",
+          display: "Medical Certificate",
+          name: "Medical Certificate",
+        },
       ],
       action: {
         label: "Respond to Query",
@@ -1138,7 +1170,8 @@ const mock = {
       metadata: {
         decision: "QUERIED",
         errors: [],
-        payer_notes: "Clinical justification required for procedure code 47562.",
+        payer_notes:
+          "Clinical justification required for procedure code 47562.",
       },
       created_at: "2026-06-04T10:00:00+05:30",
       completed_at: null,
@@ -1190,7 +1223,10 @@ const mock = {
           authored_on: "2026-06-03T09:00:00+05:30",
           task_inputs: { claimNumber: "CLM-101", claimId: "101" },
           payload: [
-            { content_string: "The pre-authorization for claim CLM-101 has exceeded the standard TAT of 2 hours. Please update the clinical status and confirm the estimated discharge date." },
+            {
+              content_string:
+                "The pre-authorization for claim CLM-101 has exceeded the standard TAT of 2 hours. Please update the clinical status and confirm the estimated discharge date.",
+            },
           ],
           pending_tasks: [],
           completed_tasks: [],
@@ -1226,8 +1262,13 @@ const mock = {
             DISCHARGE_SUMMARY: "Discharge Summary",
           },
           payload: [
-            { content_string: "Please submit the investigation report and discharge summary for claim CLM-102 to proceed with adjudication." },
-            { content_attachment: "https://payer.example/query-letter-102.pdf" },
+            {
+              content_string:
+                "Please submit the investigation report and discharge summary for claim CLM-102 to proceed with adjudication.",
+            },
+            {
+              content_attachment: "https://payer.example/query-letter-102.pdf",
+            },
           ],
           pending_tasks: [
             {
@@ -1235,13 +1276,22 @@ const mock = {
               task_id: "T-301",
               task_type: "review_communication",
               title: "Submit documents for Aisha Kapoor — Claim #102",
-              description: "Payer has requested investigation report and discharge summary.",
+              description:
+                "Payer has requested investigation report and discharge summary.",
               priority: "urgent",
               workflow: "communication",
               status: "pending",
               required_documents: [
-                { code: "INVESTIGATION_REPORT", name: "Investigation Report", display: "Investigation Report" },
-                { code: "DISCHARGE_SUMMARY", name: "Discharge Summary", display: "Discharge Summary" },
+                {
+                  code: "INVESTIGATION_REPORT",
+                  name: "Investigation Report",
+                  display: "Investigation Report",
+                },
+                {
+                  code: "DISCHARGE_SUMMARY",
+                  name: "Discharge Summary",
+                  display: "Discharge Summary",
+                },
               ],
               action: {
                 label: "Submit Documents",
@@ -1266,7 +1316,11 @@ const mock = {
 
   markCommunicationRead: async (correlation_id) => {
     await delay(300);
-    return { correlation_id, provider_read: true, provider_read_at: new Date().toISOString() };
+    return {
+      correlation_id,
+      provider_read: true,
+      provider_read_at: new Date().toISOString(),
+    };
   },
 
   getCommunicationStatus: async (correlation_id) => {
@@ -1298,7 +1352,10 @@ const mock = {
         authored_on: "2026-06-03T09:00:00+05:30",
         task_inputs: { claimNumber: "CLM-101", claimId: "101" },
         payload: [
-          { content_string: "The pre-authorization for claim CLM-101 has exceeded the standard TAT of 2 hours. Please update the clinical status and confirm the estimated discharge date." },
+          {
+            content_string:
+              "The pre-authorization for claim CLM-101 has exceeded the standard TAT of 2 hours. Please update the clinical status and confirm the estimated discharge date.",
+          },
         ],
         pending_tasks: [],
         completed_tasks: [],
@@ -1334,7 +1391,10 @@ const mock = {
           DISCHARGE_SUMMARY: "Discharge Summary",
         },
         payload: [
-          { content_string: "Please submit the investigation report and discharge summary for claim CLM-102 to proceed with adjudication." },
+          {
+            content_string:
+              "Please submit the investigation report and discharge summary for claim CLM-102 to proceed with adjudication.",
+          },
           { content_attachment: "https://payer.example/query-letter-102.pdf" },
         ],
         pending_tasks: [
@@ -1343,13 +1403,22 @@ const mock = {
             task_id: "T-301",
             task_type: "review_communication",
             title: "Submit documents for Aisha Kapoor — Claim #102",
-            description: "Payer has requested investigation report and discharge summary.",
+            description:
+              "Payer has requested investigation report and discharge summary.",
             priority: "urgent",
             workflow: "communication",
             status: "pending",
             required_documents: [
-              { code: "INVESTIGATION_REPORT", name: "Investigation Report", display: "Investigation Report" },
-              { code: "DISCHARGE_SUMMARY", name: "Discharge Summary", display: "Discharge Summary" },
+              {
+                code: "INVESTIGATION_REPORT",
+                name: "Investigation Report",
+                display: "Investigation Report",
+              },
+              {
+                code: "DISCHARGE_SUMMARY",
+                name: "Discharge Summary",
+                display: "Discharge Summary",
+              },
             ],
             action: {
               label: "Submit Documents",
@@ -1375,7 +1444,11 @@ const mock = {
   // ─── Escape hatch for Work Queue task actions ────────────────────────────────
   rawPost: async (fullPath, body = {}) => {
     await delay(800);
-    return { correlation_id: generateRequestId(), status: "submitted", message: "Action submitted (mock)" };
+    return {
+      correlation_id: generateRequestId(),
+      status: "submitted",
+      message: "Action submitted (mock)",
+    };
   },
 
   // ─── Gateway Status Recovery ─────────────────────────────────────────────────
@@ -1427,14 +1500,24 @@ const mock = {
           endpoint_url: null,
           primary_email: "admin@dpc.example",
           primary_mobile: null,
-          abdm_registration: { success: false, error: "Signing cert path not provided" },
+          abdm_registration: {
+            success: false,
+            error: "Signing cert path not provided",
+          },
         },
       ],
     };
   },
   getFacility: async (facility_code) => {
     await delay(400);
-    return { facility_code, name: "Mock Facility", hcx_participant_code: `${facility_code}@hcx`, active: true, private_key_set: false, environment: "sandbox" };
+    return {
+      facility_code,
+      name: "Mock Facility",
+      hcx_participant_code: `${facility_code}@hcx`,
+      active: true,
+      private_key_set: false,
+      environment: "sandbox",
+    };
   },
   createFacility: async (data) => {
     await delay(900);
@@ -1577,8 +1660,10 @@ const real = {
   listFacilities: () => http.get("/facilities"),
   getFacility: (facility_code) => http.get(`/facilities/${facility_code}`),
   createFacility: (data) => http.post("/facilities", data),
-  updateFacility: (facility_code, data) => http.put(`/facilities/${facility_code}`, data),
-  uploadFacilityKey: (facility_code, data) => http.put(`/facilities/${facility_code}/private_key`, data),
+  updateFacility: (facility_code, data) =>
+    http.put(`/facilities/${facility_code}`, data),
+  uploadFacilityKey: (facility_code, data) =>
+    http.put(`/facilities/${facility_code}/private_key`, data),
 
   // ─── Escape hatch for Work Queue task actions ────────────────────────────────
   rawPost: (fullPath, body = {}) => http.rawPost(fullPath, body),
