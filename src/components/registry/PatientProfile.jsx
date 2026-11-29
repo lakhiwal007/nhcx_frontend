@@ -303,7 +303,7 @@ export default function PatientProfile() {
           <EmptyState
             icon={User}
             title={hasSearched || filters.caseState !== "any" ? "No patients found" : "No patients registered yet"}
-            description={filters.caseState !== "any" ? "No match. Try another filter." : hasSearched ? "Try a different name, patient id or mobile number." : "Patients registered in the hospital system appear here."}
+            description={filters.caseState !== "any" ? "No match. Try another filter." : hasSearched ? "Try a different name, patient id or mobile number." : "Admitted patients and cases show here. Search to find anyone."}
           />
         ) : narrow ? (
           <ul className="pt-cards">
@@ -311,12 +311,12 @@ export default function PatientProfile() {
               const claim = child.latest_claim;
               const admission = child.current_admission || currentAdmission(sortedVisits(child));
               return (
-                <li key={child.child_id}>
+                <li key={child.child_id} className={child.inactive ? "is-inactive" : undefined}>
                   <button type="button" className="pt-cardrow" onClick={() => selectPatient(child)}>
                     <Avatar patient={child} />
                     <span className="pt-cardrow-text">
                       <span className="cc-patient">{child.name}</span>
-                      <span className="wq-sub">{[`#${child.child_id}`, humanize(child.gender, null), child.dob && formatAge(child.dob), child.mobile && formatPhone(child.mobile)].filter(Boolean).join(" · ")}</span>
+                      <span className="wq-sub">{[`#${child.child_id}`, humanize(child.gender, null), child.dob && formatAge(child.dob), child.mobile && formatPhone(child.mobile), child.inactive && "Inactive"].filter(Boolean).join(" · ")}</span>
                       <span className="wq-sub">
                         {admission ? (admission.ended_at ? `Discharged ${formatDate(admission.ended_at)}` : "In hospital") : "No admission"}
                         {claim ? ` · ${formatCaseRef(claim.cashless_case_id)}` : " · no case yet"}
@@ -352,6 +352,7 @@ export default function PatientProfile() {
                   return (
                     <tr
                       key={child.child_id}
+                      className={child.inactive ? "is-inactive" : undefined}
                       tabIndex={0}
                       onClick={() => selectPatient(child)}
                       onKeyDown={(e) => {
@@ -363,7 +364,7 @@ export default function PatientProfile() {
                           <Avatar patient={child} />
                           <div>
                             <div className="cc-patient">{child.name}</div>
-                            <div className="wq-sub">{[`#${child.child_id}`, humanize(child.gender, null), child.dob && formatAge(child.dob), child.abha_number ? "ABHA linked" : null].filter(Boolean).join(" · ")}</div>
+                            <div className="wq-sub">{[`#${child.child_id}`, humanize(child.gender, null), child.dob && formatAge(child.dob), child.abha_number ? "ABHA linked" : null, child.inactive && "Inactive"].filter(Boolean).join(" · ")}</div>
                           </div>
                         </div>
                       </td>

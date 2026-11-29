@@ -63,7 +63,7 @@ export default function PatientHeader({ patient, current, focusCase, openTasks =
         <Fact label="Gender · age" value={[humanize(patient.gender, null), patient.dob ? formatAge(patient.dob) : null].filter(Boolean).join(" · ") || "—"} />
         <Fact label="Date of birth" value={formatDate(patient.dob)} />
         <Fact label="Mobile" value={formatPhone(patient.mobile)} mono />
-        <Fact label="ABHA" value={patient.abha_number || "Not linked"} mono={!!patient.abha_number} warn={!patient.abha_number} tip="abha" />
+        <Fact label="ABHA" value={patient.abha_number || "No ABHA"} mono={!!patient.abha_number} tip="abha" />
         <Fact label="Now" value={stay} />
       </div>
       {focusCase && (

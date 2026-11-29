@@ -102,6 +102,7 @@ export default function PayerPolicy({ ctx }) {
   const [pendingPolicy, setPendingPolicy] = useState(null);
   const [identifierType, setIdentifierType] = useState("");
   const [memberId, setMemberId] = useState("");
+  const [mobile, setMobile] = useState(() => patient?.mobile || "");
   const [payerFilter, setPayerFilter] = useState(null);
   const [rowNotice, setRowNotice] = useState(null);
   const [autoPicked, setAutoPicked] = useState(null);
@@ -135,6 +136,7 @@ export default function PayerPolicy({ ctx }) {
         const typed = query.memberId.trim();
         if (typed) body.member_id = typed;
         else if (query.idType) body.identifier_type = query.idType;
+        if (query.mobile) body.mobile = query.mobile;
         const res = await api.fetchPolicies(body);
         if (cancelled) return;
         const found = res?.data?.policies || [];
@@ -164,10 +166,12 @@ export default function PayerPolicy({ ctx }) {
     };
   }, [query, patient?.child_id]);
 
+  const mobileDigits = mobile.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
+  const mobileValid = /^\d{10}$/.test(mobileDigits);
   const search = (idType = identifierType, typedMemberId = memberId) => {
     setRowNotice(null);
     setPayerFilter(null);
-    setQuery({ n: (query?.n || 0) + 1, idType, memberId: idType === "MemberId" ? typedMemberId : "" });
+    setQuery({ n: (query?.n || 0) + 1, idType, memberId: idType === "MemberId" ? typedMemberId : "", mobile: idType === "MobileNo" && mobileValid ? mobileDigits : "" });
   };
 
   const changeIdentifierType = (idType) => {
@@ -333,7 +337,21 @@ export default function PayerPolicy({ ctx }) {
                     }}
                   />
                 )}
-                <button type="button" className="cv-btn" disabled={loading || (identifierType === "MemberId" && !memberId.trim())} onClick={() => search()}>
+                {identifierType === "MobileNo" && (
+                  <input
+                    className="cv-ctl pp-member-input cv-mono"
+                    placeholder="10-digit mobile"
+                    aria-label="Mobile number"
+                    inputMode="numeric"
+                    maxLength={14}
+                    value={mobile}
+                    onChange={(e) => setMobile(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && mobileValid) search();
+                    }}
+                  />
+                )}
+                <button type="button" className="cv-btn" disabled={loading || (identifierType === "MemberId" && !memberId.trim()) || (identifierType === "MobileNo" && !mobileValid)} onClick={() => search()}>
                   {searchDone || result.error ? <RefreshCw size={14} aria-hidden="true" /> : <Search size={14} aria-hidden="true" />}
                   {searchDone || result.error ? "Search again" : "Search"}
                 </button>

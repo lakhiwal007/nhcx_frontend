@@ -5928,3 +5928,6 @@ tr.en-excluded td {
 .wq-table tbody tr.is-fresh > td:first-child { box-shadow: inset 3px 0 0 var(--primary-fill); }
 @keyframes wq-fresh { 0% { background-color: color-mix(in srgb, var(--primary-fill) 18%, transparent); } 100% { background-color: transparent; } }
 @media (prefers-reduced-motion: reduce) { .wq-table tbody tr.is-fresh > td { animation: none; } }
+
+.wq-table tbody tr.is-inactive > td, .pt-cards li.is-inactive .pt-cardrow { opacity: 0.55; }
+.wq-table tbody tr.is-inactive:hover > td, .pt-cards li.is-inactive .pt-cardrow:hover { opacity: 0.8; }
