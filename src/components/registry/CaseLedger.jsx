@@ -310,6 +310,13 @@ const CLAIM_LEG_LABELS = {
   unclear: "The payer's answer is unclear",
 };
 
+const DISCHARGE_LEG_LABELS = {
+  submitting: "With the payer",
+  decision: "Answered by the payer",
+  error: "Not sent, the last send failed",
+  done: "Done",
+};
+
 export function CaseDrawer({ summary, tasks = [], onClose, onOpenCase, onOpenTask, readOnly }) {
   const open = !!summary;
   const caseId = summary?.cashless_case_id || null;
@@ -370,6 +377,9 @@ export function CaseDrawer({ summary, tasks = [], onClose, onOpenCase, onOpenTas
                 {preauth?.preauth_ref && <span className="mono cv-card-meta"> · {preauth.preauth_ref}</span>}
               </span>
             </div>
+            {full?.legs?.discharge && full.legs.discharge !== "none" && (
+              <div className="cv-kv"><span>Discharge</span><span>{DISCHARGE_LEG_LABELS[full.legs.discharge] || humanize(full.legs.discharge)}</span></div>
+            )}
             <div className="cv-kv"><span>Claim</span><span>{CLAIM_LEG_LABELS[full?.legs?.claim] || decisionLabel(claim?.decision) || (claim ? "With the payer" : "Not sent")}</span></div>
             <div className="cv-kv">
               <span>Payment</span>
