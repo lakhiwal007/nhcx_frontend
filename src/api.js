@@ -259,7 +259,9 @@ const http = {
         const info = await extractErrorMessage(res);
         throw new ApiError(info.message, info.kind);
       }
-      return await res.json();
+      const data = await res.json();
+      if (data?.left_out_documents?.length) toast.info(`Not sent again, the payer already has: ${data.left_out_documents.join(", ")}`, { duration: 9000 });
+      return data;
     } catch (err) {
       if (err.name === "AbortError") throw err;
       dispatchError(err);
