@@ -121,9 +121,9 @@ export default function PayerPolicy({ ctx }) {
     updateCaseState({ policy, payer: payerFromPolicy(policy), ...POLICY_CHANGE_RESET });
   };
 
-  const latest = useRef({ applyPolicy, selectedPolicy, caseId: caseState.cashless_case_id, admissionId: caseState.admission_id });
+  const latest = useRef({ applyPolicy, selectedPolicy, updateCaseState, caseId: caseState.cashless_case_id, admissionId: caseState.admission_id });
   useEffect(() => {
-    latest.current = { applyPolicy, selectedPolicy, caseId: caseState.cashless_case_id, admissionId: caseState.admission_id };
+    latest.current = { applyPolicy, selectedPolicy, updateCaseState, caseId: caseState.cashless_case_id, admissionId: caseState.admission_id };
   });
 
   useEffect(() => {
@@ -149,6 +149,7 @@ export default function PayerPolicy({ ctx }) {
           memberIdOnFile: used?.type === "MemberId" && used.value ? used.value : "",
           searchedMemberId: typed,
         });
+        if (query.mobile && used?.type === "MobileNo") latest.current.updateCaseState({ patientMobile: query.mobile });
         const usable = found.filter(isUsable);
         if (usable.length === 1 && !latest.current.selectedPolicy && !latest.current.caseId) {
           latest.current.applyPolicy(usable[0]);

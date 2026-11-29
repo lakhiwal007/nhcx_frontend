@@ -142,6 +142,17 @@ function CaseWorkspace({ reportCase }) {
     [id],
   );
 
+  const typedMobile = caseState.patientMobile;
+  const mobileSaved = caseState.patientMobileSaved;
+  useEffect(() => {
+    const caseId = caseState.cashless_case_id;
+    if (!caseId || !typedMobile || mobileSaved === `${caseId}:${typedMobile}`) return;
+    api
+      .patchCashlessPatientContext(caseId, { patient_context: { mobile: typedMobile } })
+      .then(() => updateCaseState({ patientMobileSaved: `${caseId}:${typedMobile}` }))
+      .catch(markHandled);
+  }, [caseState.cashless_case_id, typedMobile, mobileSaved, updateCaseState]);
+
   const ledgerCaseId = caseState.cashless_case_id;
   const refreshTimeline = useCallback(async () => {
     if (!ledgerCaseId) return;

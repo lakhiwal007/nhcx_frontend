@@ -1719,6 +1719,20 @@ const mock = {
           latest_claim: null,
           visits: [],
         },
+        {
+          child_id: 31,
+          name: "Dev Rao",
+          gender: "male",
+          dob: "2022-01-20",
+          mobile: null,
+          abha_number: null,
+          inactive: true,
+          created_at: "2026-04-02T10:00:00+05:30",
+          cashless_cases_count: 0,
+          last_activity: null,
+          latest_claim: null,
+          visits: [],
+        },
     ];
     const name = params.name?.toLowerCase();
     const matched = all.filter(
