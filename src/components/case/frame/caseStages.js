@@ -276,13 +276,11 @@ export function buildStages({ caseState, effectiveCase, preauthRef, preauthDecis
   CORE.forEach((stage, i) => {
     visible.push({ ...stage, ...meta[stage.id], num: i + 1, branch: false });
     if (stage.id === "status") {
-      // A settled case can no longer raise its approved amount.
-      if ((decision === "APPROVED" || decision === "PARTIALLY_APPROVED") && !paymentDone) {
+      const claimLeg = effectiveCase.legs?.claim;
+      const claimWithPayer = CLAIM_WITH_PAYER.includes(claimLeg);
+      if ((decision === "APPROVED" || decision === "PARTIALLY_APPROVED") && !paymentDone && !claimWithPayer) {
         visible.push({ ...BRANCHES.enhancement, branch: true, done: false, note: "Optional", tone: "live" });
       }
-      // Only a rejected final claim can be appealed. An appeal clears the claim's
-      // decision while the payer reads it, so the appeal itself keeps the step.
-      const claimLeg = effectiveCase.legs?.claim;
       const claimRejected = claimLeg ? claimLeg === "rejected" : /reject|denied/i.test(String(claimDecision || ""));
       if (claimRejected) {
         visible.push({ ...BRANCHES.reprocess, branch: true, done: false, note: "Action available", tone: "wait", live: true });
