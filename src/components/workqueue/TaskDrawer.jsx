@@ -11,6 +11,12 @@ import { useSend } from "../../hooks/util/useSend";
 import { formatCaseRef, formatDateTime, humanize, priorityLabel } from "../../lib/format.js";
 import { describeDocRequirement, needsOwnAction, taskSubject } from "./taskUtil";
 
+const PRIORITY_OPTIONS = [
+  { value: "urgent", label: "Urgent" },
+  { value: "high", label: "High" },
+  { value: "normal", label: "Normal" },
+];
+
 const openLabel = (task) => {
   const screen = taskScreen(task.task_type, task.child_id, task.workflow) || "";
   if (screen.startsWith("/communications")) return "Open the message";
@@ -71,8 +77,13 @@ export default function TaskDrawer({ task, open, onClose, onDone, allFacilitiesM
     onDone,
   });
 
-  const busy = retry.busy || withdraw.busy || complete.busy || !!retryAck?.busy;
-  const error = retry.error || withdraw.error || complete.error || retryAck?.error;
+  const undo = useSend(() => api.reopenTask(taskId), { success: "Task back in the queue", onDone });
+  const reprioritise = useSend((value) => api.setTaskPriority(taskId, value), { success: "Priority changed", onDone });
+  const canUndo = task?.status === "completed" && task?.manual_completion;
+  const currentPriority = task?.priority === "urgent" || task?.priority === "high" ? task.priority : "normal";
+
+  const busy = retry.busy || withdraw.busy || complete.busy || undo.busy || reprioritise.busy || !!retryAck?.busy;
+  const error = retry.error || withdraw.error || complete.error || undo.error || reprioritise.error || retryAck?.error;
   const help = taskHelp(type);
   const label = taskLabel(type);
   const canClose = isOpen && !needsOwnAction(task);
@@ -131,6 +142,11 @@ export default function TaskDrawer({ task, open, onClose, onDone, allFacilitiesM
                   Mark done
                 </Button>
               )}
+              {canUndo && (
+                <Button write variant="outline" disabled={busy || allFacilitiesMode} onClick={undo.run}>
+                  {undo.busy ? "Undoing…" : "Undo done"}
+                </Button>
+              )}
               {primary}
             </>
           )
@@ -145,6 +161,27 @@ export default function TaskDrawer({ task, open, onClose, onDone, allFacilitiesM
             )}
             {task.title && task.title !== label && <p className="wq-drawer-title">{task.title}</p>}
             {task.description && <p className="wq-drawer-text">{task.description}</p>}
+
+            {isOpen && (
+              <div className="wq-detail">
+                <span className="wq-detail-label">Priority</span>
+                <div className="wq-seg" role="radiogroup" aria-label="Priority">
+                  {PRIORITY_OPTIONS.map((o) => (
+                    <button
+                      key={o.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={currentPriority === o.value}
+                      className={`wq-seg-btn${currentPriority === o.value ? " is-on" : ""}`}
+                      disabled={busy || allFacilitiesMode}
+                      onClick={() => currentPriority !== o.value && reprioritise.run(o.value)}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {error && (
               <div className="inline-error-banner" role="alert">

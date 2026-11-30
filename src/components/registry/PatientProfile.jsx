@@ -12,6 +12,7 @@ import PayerName from "../ui/PayerName";
 import PageActions from "../ui/PageActions";
 import Dropdown from "../ui/Dropdown";
 import { StageTrack } from "../ui/caseJourney";
+import { SEARCH_FIELD_OPTIONS, SEARCH_FIELD_PLACEHOLDERS, normalizeMobile } from "../../domain/searchFields";
 import CommunicationDetailDrawer from "../communications/CommunicationDetail";
 import PatientHeader, { Avatar } from "./PatientHeader";
 import { AdmissionsLedger, CasesLedger, MessagesLedger, AdmissionDrawer, CaseDrawer } from "./CaseLedger";
@@ -33,10 +34,13 @@ const SORT_OPTIONS = [
   { value: "name", label: "Name A–Z" },
 ];
 
-const searchParamsFor = (query) => {
+const FIELD_PARAMS = { name: "name", mobile: "mobile", member_id: "member_id", abha: "abha_number" };
+
+const searchParamsFor = (query, field = "any") => {
   const q = query.trim();
   if (!q) return {};
-  const phone = q.replace(/[\s-]/g, "").replace(/^(\+91|0)(?=\d{10}$)/, "");
+  if (FIELD_PARAMS[field]) return { [FIELD_PARAMS[field]]: field === "mobile" ? normalizeMobile(q) : q };
+  const phone = normalizeMobile(q);
   if (/^\d{10}$/.test(phone)) return { mobile: phone };
   if (/^\d+$/.test(q)) return { child_id: Number(q) };
   return { name: q };
@@ -166,7 +170,8 @@ export default function PatientProfile() {
   const deepLinkChildId = searchParams.get("child_id");
 
   const [query, setQuery] = useState("");
-  const [filters, setFilters] = useState({ query: "", caseState: "any", sort: "newest", page: 1, n: 0 });
+  const [filters, setFilters] = useState({ query: "", field: "any", caseState: "any", sort: "newest", page: 1, n: 0 });
+  const [field, setField] = useState("any");
   const [list, setList] = useState({ n: -1, children: [], total: 0, counts: {}, error: null });
   const [detail, setDetail] = useState({ id: null, patient: null, error: null });
   const [detailReloads, setDetailReloads] = useState(0);
@@ -175,7 +180,7 @@ export default function PatientProfile() {
   useEffect(() => {
     let live = true;
     api
-      .searchChildren({ limit: PAGE_SIZE, offset: (filters.page - 1) * PAGE_SIZE, case_state: filters.caseState, sort: filters.sort, ...searchParamsFor(filters.query) })
+      .searchChildren({ limit: PAGE_SIZE, offset: (filters.page - 1) * PAGE_SIZE, case_state: filters.caseState, sort: filters.sort, ...searchParamsFor(filters.query, filters.field) })
       .then((res) => live && setList({ n: filters.n, children: res?.children || [], total: res?.total_count || 0, counts: res?.state_counts || {}, error: null }))
       .catch((err) => {
         markHandled(err);
@@ -208,7 +213,7 @@ export default function PatientProfile() {
   const loading = list.n !== filters.n;
   const hasSearched = !!filters.query.trim();
   const apply = (patch) => setFilters((prev) => ({ ...prev, ...patch, n: prev.n + 1 }));
-  const search = () => apply({ query, page: 1 });
+  const search = () => apply({ query, field, page: 1 });
 
   const selectPatient = (child) => {
     const next = new URLSearchParams(searchParams);
@@ -269,9 +274,12 @@ export default function PatientProfile() {
 
       <div className="wq-panel">
         <div className="wq-toolbar">
+          <div className="wq-filter wq-filter-field">
+            <Dropdown compact ariaLabel="Search by" value={field} options={SEARCH_FIELD_OPTIONS} onChange={setField} />
+          </div>
           <input
             className="input-modern wq-search"
-            placeholder="Name, patient id or 10-digit mobile…"
+            placeholder={SEARCH_FIELD_PLACEHOLDERS[field] || "Name, patient id or 10-digit mobile…"}
             aria-label="Search patients"
             value={query}
             onChange={(e) => setQuery(e.target.value)}

@@ -3323,9 +3323,20 @@ const mock = {
       id: task_id,
       task_id,
       status: "completed",
+      manual_completion: true,
       note: data.note || "",
       completed_at: new Date().toISOString(),
     };
+  },
+
+  reopenTask: async (task_id) => {
+    await delay(400);
+    return { id: task_id, task_id, status: "pending", manual_completion: false, completed_at: null };
+  },
+
+  setTaskPriority: async (task_id, priority) => {
+    await delay(300);
+    return { id: task_id, task_id, priority, priority_set_by_staff: true };
   },
 
   reprocessCallback: async (correlation_id) => {
@@ -4083,6 +4094,8 @@ const real = {
 
   completeTask: (task_id, data = {}) =>
     http.patch(`/cashless/tasks/${task_id}/complete`, data),
+  reopenTask: (task_id) => http.patch(`/cashless/tasks/${task_id}/reopen`, {}),
+  setTaskPriority: (task_id, priority) => http.patch(`/cashless/tasks/${task_id}/priority`, { priority }),
 
   reprocessCallback: (correlation_id) =>
     http.post(`/cashless/callbacks/${correlation_id}/reprocess`, {}),

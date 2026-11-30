@@ -14,6 +14,7 @@ import { usePoll } from "../../hooks/util/usePoll";
 import { usePulse, useOnChange } from "../../lib/pulse";
 import { useSend } from "../../hooks/util/useSend";
 import { formatCaseRef, formatDateTime, formatRelative } from "../../lib/format.js";
+import { SEARCH_FIELD_OPTIONS, SEARCH_FIELD_PLACEHOLDERS, normalizeMobile } from "../../domain/searchFields";
 
 const IDLE_INTERVAL_MS = 24 * 3_600_000;
 const PAGE_SIZE = 25;
@@ -68,7 +69,9 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
   const navigate = useNavigate();
   const [statusFilter, setStatusFilter] = useState("pending");
   const [taskTypeFilter, setTaskTypeFilter] = useState("");
-  const filterKey = `${statusFilter}|${taskTypeFilter}`;
+  const [searchField, setSearchField] = useState("any");
+  const [fieldSearch, setFieldSearch] = useState("");
+  const filterKey = `${statusFilter}|${taskTypeFilter}|${fieldSearch ? `${searchField}:${fieldSearch}` : ""}`;
   const [data, setData] = useState({ key: null, tasks: [] });
   const [loadError, setLoadError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -85,20 +88,21 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
       try {
         const params = { status: statusFilter, limit: FETCH_LIMIT };
         if (taskTypeFilter) params.task_type = taskTypeFilter;
+        if (fieldSearch) Object.assign(params, { search_field: searchField, search: fieldSearch });
         const response = await api.listTasks(params, signal);
         if (signal?.aborted) return;
         const list = response?.tasks || [];
-        setData({ key: `${statusFilter}|${taskTypeFilter}`, tasks: list, total: response?.total_count ?? list.length });
+        setData({ key: filterKey, tasks: list, total: response?.total_count ?? list.length });
         setLoadError(false);
       } catch (err) {
         if (err?.name === "AbortError") return;
         markHandled(err);
-        const key = `${statusFilter}|${taskTypeFilter}`;
+        const key = filterKey;
         setLoadError(true);
         setData((prev) => (prev.key === key ? prev : { key, tasks: [], total: 0 }));
       }
     },
-    [statusFilter, taskTypeFilter],
+    [statusFilter, taskTypeFilter, searchField, fieldSearch, filterKey],
   );
 
   const pulse = usePulse();
@@ -130,6 +134,17 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
     { success: "Payment confirmation sent again" },
   );
 
+  const [lastDone, setLastDone] = useState([]);
+  const undoBulk = useSend(
+    async (ids) => {
+      await Promise.all(ids.map((id) => api.reopenTask(id)));
+      setLastDone([]);
+      await tick();
+      return ids.length;
+    },
+    { success: (n) => `${n} ${n === 1 ? "task" : "tasks"} back in the queue` },
+  );
+
   const bulk = useSend(
     async (ids) => {
       const results = await Promise.allSettled(
@@ -141,6 +156,7 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
         ),
       );
       const failed = results.filter((r) => r.status === "rejected");
+      setLastDone(ids.filter((_, i) => results[i].status === "fulfilled"));
       setSelected({});
       await tick();
       if (failed.length) {
@@ -177,7 +193,7 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
     navigate(path, { state: taskNavState(task) });
   };
 
-  const q = searchQuery.trim().toLowerCase();
+  const q = searchField === "any" ? searchQuery.trim().toLowerCase() : "";
   const searched = tasks.filter((t) => !q || searchHaystack(t).includes(q));
   const chipCounts = { all: searched.length, urgent: 0, high: 0, normal: 0 };
   searched.forEach((t) => chipCounts[priorityBucket(t)]++);
@@ -206,7 +222,13 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
   const cutOff = !loading && data.total > tasks.length;
   const bulkRows = pageRows.filter((t) => !needsOwnAction(t));
   const allChecked = bulkRows.length > 0 && bulkRows.every((t) => selected[taskKey(t)]);
-  const filtersActive = q || priorityFilter !== "all" || taskTypeFilter;
+  const filtersActive = q || fieldSearch || priorityFilter !== "all" || taskTypeFilter;
+
+  const runFieldSearch = () => {
+    const raw = searchQuery.trim();
+    setFieldSearch(searchField === "any" ? "" : searchField === "mobile" ? normalizeMobile(raw) : raw);
+    resetView();
+  };
 
   const toggleOne = (task) =>
     setSelected((s) => {
@@ -229,6 +251,7 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
 
   const clearFilters = () => {
     setSearchQuery("");
+    setFieldSearch("");
     setPriorityFilter("all");
     setTaskTypeFilter("");
     resetView();
@@ -260,6 +283,18 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
 
       <Tip className="wq-page-tip">What needs you, most urgent first.</Tip>
 
+      {lastDone.length > 0 && statusFilter === "pending" && (
+        <div className="wq-bulkbar">
+          <strong>{lastDone.length} marked done</strong>
+          <Button write variant="outline" size="small" disabled={undoBulk.busy || allFacilitiesMode} onClick={() => undoBulk.run(lastDone)}>
+            {undoBulk.busy ? "Undoing…" : "Undo"}
+          </Button>
+          <Button variant="text" size="small" onClick={() => setLastDone([])}>
+            Dismiss
+          </Button>
+        </div>
+      )}
+
       {cutOff && (
         <Tip className="wq-page-tip">
           Showing the newest {tasks.length} of {data.total} tasks. To see the older ones, choose a task type.
@@ -285,14 +320,31 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
               </button>
             ))}
           </div>
+          <div className="wq-filter wq-filter-field">
+            <Dropdown
+              compact
+              ariaLabel="Search by"
+              value={searchField}
+              options={SEARCH_FIELD_OPTIONS}
+              onChange={(v) => {
+                setSearchField(v);
+                setFieldSearch("");
+                resetView();
+              }}
+            />
+          </div>
           <input
             className="input-modern wq-search"
             aria-label="Search tasks"
-            placeholder="Search task, case, claim, patient, payer…"
+            placeholder={SEARCH_FIELD_PLACEHOLDERS[searchField] || "Search task, case, claim, patient, payer…"}
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
+              if (searchField !== "any" && !e.target.value.trim()) setFieldSearch("");
               resetView();
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && searchField !== "any") runFieldSearch();
             }}
           />
           <div className="wq-chips" role="group" aria-label="Priority">
@@ -326,7 +378,7 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
               }}
             />
           </div>
-          <div className="wq-filter wq-filter-sort">
+          <div className="wq-filter wq-filter-sort" title="Same order as Waiting longest when every task has one priority.">
             <Dropdown
               compact
               ariaLabel="Sort"
