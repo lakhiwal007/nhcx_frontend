@@ -112,9 +112,11 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
   });
   useOnChange(pulse.tasksStamp, () => tick());
 
+  const reload = () => Promise.all([tick(), pulse.refresh()]);
+
   const refresh = async () => {
     setRefreshing(true);
-    await Promise.all([tick(), pulse.refresh()]);
+    await reload();
     setRefreshing(false);
   };
 
@@ -129,7 +131,7 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
   const retryAck = useSend(
     async (task) => {
       await api.acknowledgePayment({ payment_reference: task.action?.payload_hint?.payment_reference });
-      await tick();
+      await reload();
     },
     { success: "Payment confirmation sent again" },
   );
@@ -139,7 +141,7 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
     async (ids) => {
       await Promise.all(ids.map((id) => api.reopenTask(id)));
       setLastDone([]);
-      await tick();
+      await reload();
       return ids.length;
     },
     { success: (n) => `${n} ${n === 1 ? "task" : "tasks"} back in the queue` },
@@ -158,7 +160,7 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
       const failed = results.filter((r) => r.status === "rejected");
       setLastDone(ids.filter((_, i) => results[i].status === "fulfilled"));
       setSelected({});
-      await tick();
+      await reload();
       if (failed.length) {
         const reason = failed[0].reason?.message;
         throw new Error(`${failed.length} of ${ids.length} tasks could not be marked done${reason ? `: ${reason}` : "."}`);
@@ -486,7 +488,7 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
         open={!!selectedTask}
         onClose={closeDrawer}
         onDone={() => {
-          tick();
+          reload();
           closeDrawer();
         }}
         allFacilitiesMode={allFacilitiesMode}
