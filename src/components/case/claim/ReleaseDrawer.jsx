@@ -1,10 +1,15 @@
 import { useState } from "react";
 import { Drawer } from "../../ui/Overlay";
 import { formatMoney } from "../../../lib/format.js";
+import { DocumentChecklist } from "../../ui/Common";
+import { useCaseDocuments } from "../../../hooks/case/useCaseDocuments";
+
+const PROOF = [{ category: "attachment", name: "Proof the balance is owed", code: "ATTACHMENT" }];
 
 export default function ReleaseDrawer({ open, onClose, owed, initialAmount, release, onSent }) {
   const [amount, setAmount] = useState(() => String(initialAmount || (owed > 0 ? owed : "") || ""));
   const [note, setNote] = useState("");
+  const documents = useCaseDocuments(null, { seed: PROOF });
   const valid = Number(amount) > 0;
   const close = () => {
     release.reset();
@@ -28,7 +33,7 @@ export default function ReleaseDrawer({ open, onClose, owed, initialAmount, rele
             aria-busy={release.busy}
             disabled={release.busy || !valid}
             onClick={() =>
-              release.run({ amount, note }).then((res) => {
+              release.run({ amount, note, documents: documents.attached }).then((res) => {
                 if (res) {
                   onSent?.(res);
                   onClose();
@@ -50,6 +55,15 @@ export default function ReleaseDrawer({ open, onClose, owed, initialAmount, rele
         <span className="cv-field-key">Note to the payer (optional)</span>
         <textarea className="cv-ctl cv-textarea" placeholder="Why the balance is owed" value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
+      <div className="cv-field-stack cv-sub-note-top">
+        <span className="cv-field-key">Proof for the payer</span>
+        <DocumentChecklist
+          documents={documents.documents}
+          onUpload={(doc, uploaded) => documents.attach(documents.documents.indexOf(doc), uploaded)}
+          readOnly={release.busy}
+          hideSummary
+        />
+      </div>
       {release.error && (
         <div className="cv-notice is-bad cv-drawer-note" role="alert">
           <div className="cv-notice-body">{release.error}</div>

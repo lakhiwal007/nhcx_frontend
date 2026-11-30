@@ -246,8 +246,8 @@ export function useClaimWorkflow(ctx, { navState = {}, biometric = null, locked 
   };
 
   const requestRelease = useSend(
-    async ({ amount, note }) => {
-      const res = await api.requestClaimRelease({ claim_id: claimId, amount: Number(amount), ...(note?.trim() ? { note: note.trim() } : {}) });
+    async ({ amount, note, documents }) => {
+      const res = await api.requestClaimRelease({ claim_id: claimId, amount: Number(amount), ...(note?.trim() ? { note: note.trim() } : {}), ...(documents?.length ? { supporting_documents: documents } : {}) });
       updateCaseState({ releaseCorrelationId: res.correlation_id || null, releaseRequestedAt: new Date().toISOString() });
       return res;
     },
