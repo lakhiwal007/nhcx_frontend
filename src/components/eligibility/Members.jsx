@@ -1,5 +1,11 @@
 import { formatDate } from "../../lib/format.js";
 
+const NEWBORN_PARENTS = [
+  { value: "", label: "As on the card" },
+  { value: "MTH", label: "Mother" },
+  { value: "FTH", label: "Father" },
+];
+
 const NEWBORN_PROOFS = [
   { value: "BCF", label: "Birth certificate" },
   { value: "DCB", label: "Government hospital discharge card" },
@@ -73,14 +79,24 @@ export default function Members({ members, chosenId, choosing, onChoose, canChoo
           Newborn on a parent's card (PMJAY)
         </label>
         {newborn ? (
-          <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            Proof of birth
-            <select className="cv-ctl" value={newborn.proof_code || "BCF"} disabled={!canEditNewborn || savingNewborn} onChange={(e) => onNewborn({ ...newborn, proof_code: e.target.value })}>
-              {NEWBORN_PROOFS.map((p) => (
-                <option key={p.value} value={p.value}>{p.label}</option>
-              ))}
-            </select>
-          </label>
+          <>
+            <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              Proof of birth
+              <select className="cv-ctl" value={newborn.proof_code || "BCF"} disabled={!canEditNewborn || savingNewborn} onChange={(e) => onNewborn({ ...newborn, proof_code: e.target.value })}>
+                {NEWBORN_PROOFS.map((p) => (
+                  <option key={p.value} value={p.value}>{p.label}</option>
+                ))}
+              </select>
+            </label>
+            <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              Parent
+              <select className="cv-ctl" value={newborn.parent_relation || ""} disabled={!canEditNewborn || savingNewborn} onChange={(e) => onNewborn({ ...newborn, parent_relation: e.target.value || undefined })}>
+                {NEWBORN_PARENTS.map((p) => (
+                  <option key={p.value} value={p.value}>{p.label}</option>
+                ))}
+              </select>
+            </label>
+          </>
         ) : (
           <span className="cv-card-meta">Baby without a member id? Pick the parent.</span>
         )}
