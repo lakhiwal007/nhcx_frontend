@@ -1,9 +1,10 @@
-import { useCallback, useMemo, useState } from "react";
-import { api, markHandled } from "../../api";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { api, markHandled, WRITE_EVENT } from "../../api";
 import { usePoll } from "./usePoll";
 
 const LIST_PACE_MS = 60_000;
 const CASE_PACE_MS = 15_000;
+const AFTER_WRITE_MS = 800;
 
 const EMPTY = { pending: 0, urgent: 0, unread: 0, tasksStamp: undefined, commsStamp: undefined, caseId: null, caseStamp: undefined };
 
@@ -36,6 +37,20 @@ export function usePulsePoll({ enabled, caseId }) {
   );
 
   const { tick } = usePoll(beat, { active: enabled ? `pulse:${caseId ?? ""}` : null, intervalMs: caseId ? CASE_PACE_MS : LIST_PACE_MS });
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let timer = null;
+    const onWrite = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => tick(), AFTER_WRITE_MS);
+    };
+    window.addEventListener(WRITE_EVENT, onWrite);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener(WRITE_EVENT, onWrite);
+    };
+  }, [enabled, tick]);
 
   return useMemo(() => ({ ...state, refresh: tick }), [state, tick]);
 }

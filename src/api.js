@@ -218,6 +218,11 @@ const extractErrorMessage = async (res) => {
 };
 
 /** Wrapper around fetch — auto-injects request_id and X-Provider-Id; throws on non-2xx. */
+export const WRITE_EVENT = "nhcx:wrote";
+const announceWrite = () => {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(WRITE_EVENT));
+};
+
 const http = {
   get: async (path, params = {}, opts = {}) => {
     const merged = { request_id: generateRequestId(), ...params };
@@ -260,6 +265,7 @@ const http = {
         throw new ApiError(info.message, info.kind);
       }
       const data = await res.json();
+      announceWrite();
       if (data?.left_out_documents?.length) toast.info(`Not sent again, the payer already has: ${data.left_out_documents.join(", ")}`, { duration: 9000 });
       return data;
     } catch (err) {
@@ -281,7 +287,9 @@ const http = {
         const info = await extractErrorMessage(res);
         throw new ApiError(info.message, info.kind);
       }
-      return await res.json();
+      const data = await res.json();
+      announceWrite();
+      return data;
     } catch (err) {
       dispatchError(err);
       throw err;
@@ -300,7 +308,9 @@ const http = {
         const info = await extractErrorMessage(res);
         throw new ApiError(info.message, info.kind);
       }
-      return await res.json();
+      const data = await res.json();
+      announceWrite();
+      return data;
     } catch (err) {
       dispatchError(err);
       throw err;
@@ -319,7 +329,9 @@ const http = {
         const info = await extractErrorMessage(res);
         throw new ApiError(info.message, info.kind);
       }
-      return await res.json();
+      const data = await res.json();
+      announceWrite();
+      return data;
     } catch (err) {
       dispatchError(err);
       throw err;
@@ -340,7 +352,9 @@ const http = {
         const info = await extractErrorMessage(res);
         throw new ApiError(info.message, info.kind);
       }
-      return await res.json();
+      const data = await res.json();
+      announceWrite();
+      return data;
     } catch (err) {
       dispatchError(err);
       throw err;
