@@ -18,7 +18,9 @@ export const stageLabel = (stage) =>
     .replace(/^PAYMENT[_-]/i, "")
     .toLowerCase();
 
-const STAGE_WORDS = { PAYMENT_INITIATED: "Initiated", PAYMENT_PROCESSED: "Processed", PAYMENT_SETTLED: "Settled" };
+const STAGE_WORDS = { PAYMENT_INITIATED: "Initiated", PAYMENT_PROCESSED: "Processed", PAYMENT_SETTLED: "Settled", PAYMENT_ADJUSTED: "Adjustment" };
+
+export const isAdjustment = (event) => String(event?.payment_stage || "").toUpperCase() === "PAYMENT_ADJUSTED";
 
 export const stageWord = (stage) => {
   const key = String(stage || "").toUpperCase();

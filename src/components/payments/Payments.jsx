@@ -8,7 +8,7 @@ import PageActions from "../ui/PageActions";
 import Dropdown from "../ui/Dropdown";
 import PayerName from "../ui/PayerName";
 import { formatMoney, formatDate, formatCaseRef } from "../../lib/format.js";
-import { groupPaymentEvents, ackState, ackLabel, stageWord } from "../../domain/paymentEvents.js";
+import { groupPaymentEvents, ackState, ackLabel, stageWord, isAdjustment } from "../../domain/paymentEvents.js";
 import PaymentDrawer from "./PaymentDrawer";
 import LinkPaymentDrawer from "./LinkPaymentDrawer";
 
@@ -37,14 +37,15 @@ const withinDates = (value, from, to) => {
 };
 
 const TILES = [
-  { key: "all", label: "All payments", match: () => true, dot: "var(--text-muted)" },
-  { key: "settled", label: "Settled", match: (p) => !unlinked(p) && p.settled, dot: "var(--success)" },
-  { key: "progress", label: "In progress", match: (p) => !unlinked(p) && !p.settled, dot: "var(--info)" },
-  { key: "unlinked", label: "Unlinked", match: unlinked, dot: "var(--warning)" },
+  { key: "all", label: "All payments", match: (p) => !isAdjustment(p), dot: "var(--text-muted)" },
+  { key: "settled", label: "Settled", match: (p) => !isAdjustment(p) && !unlinked(p) && p.settled, dot: "var(--success)" },
+  { key: "progress", label: "In progress", match: (p) => !isAdjustment(p) && !unlinked(p) && !p.settled, dot: "var(--info)" },
+  { key: "unlinked", label: "Unlinked", match: (p) => !isAdjustment(p) && unlinked(p), dot: "var(--warning)" },
+  { key: "adjusted", label: "Adjustments", match: isAdjustment, dot: "var(--text-muted)" },
 ];
 
 const CSV_COLUMNS = [
-  ["Payment reference", (p) => p.payment_reference],
+  ["Payment reference", (p) => p.payment_reference || p.notice_identifier],
   ["Case", (p) => (p.cashless_case_id ? formatCaseRef(p.cashless_case_id) : "")],
   ["Claim named by payer", (p) => p.claim_reference],
   ["Payer", (p) => p.payer_name || p.payer_id],
