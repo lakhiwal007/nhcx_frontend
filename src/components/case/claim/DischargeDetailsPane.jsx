@@ -36,7 +36,7 @@ function timeProblem(values, admittedAt) {
 export default function DischargeDetailsPane({ claimId, discharge, rules, locked, onSaved, admittedAt }) {
   const initial = {
     type: discharge?.type || "",
-    stage: discharge?.stage || "",
+    stage: discharge?.stage || rules?.default_stage || "",
     surgery_at: toLocalInput(discharge?.surgery_at),
     death_at: toLocalInput(discharge?.death_at),
     discharged_at: toLocalInput(discharge?.discharged_at),
