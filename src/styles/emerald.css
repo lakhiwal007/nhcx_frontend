@@ -130,7 +130,7 @@
 [aria-busy="true"].cv-btn, .cv-btn.is-busy { position: relative; color: transparent !important; pointer-events: none; }
 [aria-busy="true"].cv-btn::after, .cv-btn.is-busy::after {
   content: ""; position: absolute; inset: 0; margin: auto; width: 16px; height: 16px; border-radius: 50%;
-  border: 2px solid var(--text-white); border-right-color: transparent; animation: em-spin 0.7s linear infinite;
+  border: 2px solid var(--on-fill); border-right-color: transparent; animation: em-spin 0.7s linear infinite;
 }
 
 /* Form fields: emerald focus ring, red ring and shake when invalid. */

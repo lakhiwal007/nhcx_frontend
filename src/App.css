@@ -1703,7 +1703,7 @@ h3,
 
 .btn-primary-modern {
     background: var(--primary-fill);
-    color: white;
+    color: var(--on-fill);
     box-shadow: var(--shadow-xs);
 }
 
@@ -4213,7 +4213,7 @@ tr.en-excluded td {
 .cc-act.is-primary {
     border-color: var(--primary-fill);
     background: var(--primary-fill);
-    color: #fff;
+    color: var(--on-fill);
 }
 
 .cc-act.is-primary:hover:not(:disabled) {

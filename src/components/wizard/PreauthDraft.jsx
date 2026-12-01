@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Send, FileJson, ArrowRight } from "lucide-react";
-import { DocumentChecklist, Tip } from "../ui/Common";
+import { DocumentChecklist } from "../ui/Common";
 import { formatDate, formatMoney } from "../../lib/format.js";
 import PatientDetailsForm from "../case/forms/PatientDetailsForm";
 import PayerAsks from "../case/asks/PayerAsks";
@@ -58,7 +58,16 @@ export default function PreauthDraft({ ctx }) {
   const toLookAt = rows.filter((r) => r.tone === "warn" && !r.his).length;
   const canSubmit = d.missingFields.length === 0 && !d.notInForce && blockers.length === 0 && !d.send.busy;
   const open = pane.picked || firstPreauthItem(groups);
-  const mustDo = blockers.length + (d.notInForce ? 1 : 0) + (d.hisBlockers.length + d.newbornMissing.length > 0 ? 1 : 0);
+  const live = !preauthAlreadyLive;
+  const fixes = [
+    d.notInForce && live && { id: "fix-policy", tone: "bad", blocks: true, name: "Policy not active", fact: "Pick another, or treat as cash", act: "Go to Policy", onClick: () => navigate("../payer") },
+    d.hisBlockers.length > 0 && { id: "fix-his", tone: "warn", blocks: true, name: "Missing in hospital records", fact: fieldList(d.hisBlockers), act: "Reload", onClick: d.reload },
+    d.newbornMissing.length > 0 && live && { id: "fix-newborn", tone: "warn", blocks: true, name: "Newborn details", fact: d.newbornMissing.map((f) => NEWBORN_MISSING[f] || fieldList([f])).join(", "), act: "Reload", onClick: d.reload },
+    d.memberUnchosen && live && { id: "fix-member", tone: "warn", name: `${d.cardMembers.length} people on this policy`, fact: "Pick who is admitted", act: "Choose the patient", onClick: () => navigate("../prep") },
+    d.asksError && { id: "fix-asks", tone: "warn", name: "Payer's asks", fact: "Could not reload", act: "Try again", onClick: d.refreshAsks },
+    d.eligibility && d.eligibility.status !== "complete" && live && { id: "fix-elig", tone: "wait", name: "Eligibility", fact: "Not finished yet", act: "Open", onClick: () => navigate("../prep") },
+  ].filter(Boolean);
+  const mustDo = blockers.length + fixes.filter((f) => f.blocks).length;
 
   const chip = d.error
     ? ["Could not build the draft", "warn"]
@@ -68,7 +77,7 @@ export default function PreauthDraft({ ctx }) {
       ? ["Not sent", "todo"]
       : canSubmit || d.send.busy
         ? [toLookAt ? `Ready to send · ${toLookAt} good to check` : "Ready to send", toLookAt ? "warn" : "ok"]
-        : [`${mustDo} ${mustDo === 1 ? "thing" : "things"} left before you can send`, "warn"];
+        : [`${mustDo} to fix before sending`, "warn"];
 
   const primary = d.error
     ? { label: "Send pre-auth", icon: Send, disabled: true, reason: "The draft could not be built." }
@@ -103,29 +112,13 @@ export default function PreauthDraft({ ctx }) {
   const notes = [
     d.send.error && { tone: "bad", text: `Not sent: ${d.send.error} Fix it and resend. Draft kept.` },
     gate.error && { tone: "bad", text: gate.error },
-    d.asksError && { tone: "warn", text: `Couldn't reload the payer's asks: ${d.asksError}` },
-    d.notInForce && !preauthAlreadyLive && { tone: "bad", text: "Policy not active. Pick another, or treat as cash.", action: { label: "Go to Policy", onClick: () => navigate("../payer") } },
     preauthAlreadyLive && {
       tone: "info",
       text: `A pre-auth has already been sent${lock.movedOnLabel ? ` and the case has moved on to ${lock.movedOnLabel}` : ""}. This form is rebuilt from current records, not what was sent.`,
       action: lock.movedOnTo ? { label: `Go to ${lock.movedOnLabel}`, onClick: () => navigate(`../${lock.movedOnTo}`) } : null,
     },
     lock.viewOnly && { tone: "info", text: lock.reason },
-    d.hisBlockers.length > 0 && { tone: "warn", text: `Missing in hospital records: ${fieldList(d.hisBlockers)}. Add it, then reload.` },
-    d.newbornMissing.length > 0 && !preauthAlreadyLive && { tone: "warn", text: `Newborn case: ${d.newbornMissing.map((f) => NEWBORN_MISSING[f] || fieldList([f])).join(", ")}.` },
-    d.eligibility && d.eligibility.status !== "complete" && !preauthAlreadyLive && { tone: "warn", text: "Eligibility not finished yet." },
-    d.memberUnchosen && !preauthAlreadyLive && { tone: "warn", text: `${d.cardMembers.length} people on this policy.`, action: { label: "Choose the patient", onClick: () => navigate("../prep") } },
   ];
-
-  const tips = d.error
-    ? ["Often missing hospital records. Check the admission."]
-    : preauthAlreadyLive
-      ? ["Next, wait for the payer on Approval."]
-      : locked
-        ? []
-        : canSubmit
-          ? ["Next, the payer answers. PMJAY may take longer.", "Refused? Often an off-plan package or missing document."]
-          : ["Open each marked item, top to bottom.", "Wrong in hospital records? Fix it there, then reload."];
 
   const draft = d.draft;
   const accommodation = draft?.accommodation || {};
@@ -168,9 +161,7 @@ export default function PreauthDraft({ ctx }) {
             primary={primary}
             secondary={secondary}
             more={more}
-          >
-            {tips.map((text) => <Tip key={text} className="cv-verdict-note">{text}</Tip>)}
-          </Verdict>
+          />
         }
         checklist={groups}
         open={open}
@@ -182,6 +173,7 @@ export default function PreauthDraft({ ctx }) {
         onRetry={d.reload}
         paneRef={pane.paneRef}
         sendStep
+        extraTodo={fixes}
       >
         <Pane id="verify">
           <BiometricCard

@@ -123,74 +123,44 @@ export function Pane({ id, hidden = false, children }) {
 
 const MARKS = { ok: Check, warn: AlertTriangle, bad: AlertTriangle, refused: XCircle, wait: Clock, idle: Minus };
 
-function TodoRow({ row, index, next, onOpen }) {
-  const Mark = MARKS[row.tone] || Minus;
+function TodoLine({ row, onOpen }) {
   return (
-    <div className={`cv-todo-row${row.blocks ? " is-need" : ""}${next ? " is-next" : ""}`} style={{ "--i": index }}>
-      <span className="cv-todo-ic" aria-hidden="true">
-        <Mark size={16} />
-      </span>
-      <span className="cv-todo-name">
+    <li className={`cv-todo-line is-${row.tone}`}>
+      <span className="cv-todo-dot" aria-hidden="true" />
+      <span className="cv-todo-line-text">
         {row.name}
-        {next && <em className="cv-todo-tag">Next step</em>}
+        {row.fact && <small> · {row.fact}</small>}
       </span>
-      <span className="cv-todo-fact">{row.fact}</span>
-      <button type="button" className={`cv-btn${next ? " is-primary" : ""}`} onClick={() => onOpen(row.id)}>
-        {row.act || "Open"}
-      </button>
-    </div>
+      {(row.act || !row.note) && (
+        <button type="button" className="cv-link" onClick={() => (row.onClick ? row.onClick() : onOpen(row.id))}>
+          {row.act || "Open"}
+        </button>
+      )}
+    </li>
   );
 }
 
-const SEND_NEED = ["Needed before you can send", "The payer will not accept it without these."];
-const STEP_NEED = ["Needed before you can go on", "This step cannot move ahead without these."];
-
-function TodoList({ need, good, waiting, done, needLabel, onOpen }) {
+function CompactTodo({ need, good, waiting, done, label, onOpen }) {
+  const open = [...need, ...waiting, ...good];
   return (
     <div className="cv-todo">
-      {need.length > 0 && (
+      {open.length > 0 ? (
         <>
           <div className="cv-todo-group is-need">
             <b>
-              {needLabel[0]} <span>{need.length}</span>
+              {label} <span>{open.length}</span>
             </b>
-            <small>{needLabel[1]}</small>
           </div>
-          {need.map((row, i) => (
-            <TodoRow key={row.id} row={row} index={i} next={i === 0} onOpen={onOpen} />
-          ))}
+          <ul className="cv-todo-lines">
+            {open.map((row) => (
+              <TodoLine key={row.id} row={row} onOpen={onOpen} />
+            ))}
+          </ul>
         </>
-      )}
-      {need.length === 0 && good.length === 0 && waiting.length === 0 && (
+      ) : (
         <div className="cv-todo-none">
           <Check size={16} aria-hidden="true" /> Nothing left to do here.
         </div>
-      )}
-      {waiting.length > 0 && (
-        <>
-          <div className="cv-todo-group">
-            <b>
-              Waiting <span>{waiting.length}</span>
-            </b>
-            <small>Nothing for you to do yet. We keep checking.</small>
-          </div>
-          {waiting.map((row, i) => (
-            <TodoRow key={row.id} row={row} index={need.length + i} onOpen={onOpen} />
-          ))}
-        </>
-      )}
-      {good.length > 0 && (
-        <>
-          <div className="cv-todo-group">
-            <b>
-              Good to check <span>{good.length}</span>
-            </b>
-            <small>Optional. Helps the payer decide faster.</small>
-          </div>
-          {good.map((row, i) => (
-            <TodoRow key={row.id} row={row} index={need.length + waiting.length + i} onOpen={onOpen} />
-          ))}
-        </>
       )}
       {done.length > 0 && (
         <>
@@ -231,6 +201,7 @@ export default function CaseStep({
   paneRef,
   tabs = true,
   sendStep = false,
+  extraTodo = [],
   children,
 }) {
   const [mode, setMode] = useState(null);
@@ -258,8 +229,15 @@ export default function CaseStep({
   const shown = paneIds.includes(open) ? open : rowIds.find((id) => paneIds.includes(id)) ?? paneIds[0] ?? null;
 
   const allRows = checklist.flatMap((g) => g.rows.map((r) => ({ ...r, tab: g.id })));
-  const waiting = allRows.filter((r) => r.tone === "wait");
-  const todo = allRows.filter((r) => r.tone === "bad" || r.tone === "warn" || r.tone === "refused");
+  const withTabs = !loading && !error && tabs && checklist.length > 0;
+  const verdictNotes = withTabs && isValidElement(verdict) ? (verdict.props.notes || []).filter(Boolean) : [];
+  const noteRows = verdictNotes
+    .filter((n) => n.tone === "warn")
+    .map((n, i) => ({ id: `note-${i}`, note: true, tone: "warn", name: n.text, act: n.action?.label, onClick: n.action?.onClick }));
+  const shownVerdict = withTabs && isValidElement(verdict) ? cloneElement(verdict, { notes: verdictNotes.filter((n) => n.tone !== "warn"), children: null }) : verdict;
+  const extras = [...noteRows, ...(extraTodo || []).filter(Boolean)];
+  const waiting = [...extras, ...allRows].filter((r) => r.tone === "wait");
+  const todo = [...extras, ...allRows].filter((r) => r.tone === "bad" || r.tone === "warn" || r.tone === "refused");
   const need = todo.filter((r) => r.blocks || r.tone === "refused");
   const good = todo.filter((r) => !r.blocks && r.tone !== "refused");
   const done = allRows.filter((r) => r.tone === "ok");
@@ -290,7 +268,7 @@ export default function CaseStep({
     <ShowTodo.Provider value={hasTodoTab ? showTodo : null}>
     <div className="cv-elig" ref={rootRef}>
       <div className="cv-notice cv-verdict" ref={barRef}>
-        {verdict || <Verdict ctx={ctx} />}
+        {shownVerdict || <Verdict ctx={ctx} />}
       </div>
       {loading ? (
         <LoadingBlock compact text={loadingText} />
@@ -332,7 +310,7 @@ export default function CaseStep({
               )}
             </div>
             {activeTab === "todo" ? (
-              <TodoList need={need} good={good} waiting={waiting} done={done} needLabel={sendStep ? SEND_NEED : STEP_NEED} onOpen={openRow} />
+              <CompactTodo need={need} good={good} waiting={waiting} done={done} label={sendStep ? "Fix before sending" : "To fix"} onOpen={openRow} />
             ) : (
               tabRows.length > 1 && (
                 <div className="cv-subnav">

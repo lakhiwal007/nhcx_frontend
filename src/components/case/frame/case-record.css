@@ -4,7 +4,7 @@
 .cv-rec-id { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .cv-rec-av {
   width: 46px; height: 46px; flex: none; border-radius: 13px; display: grid; place-items: center; object-fit: cover;
-  background: var(--primary-fill); color: #fff; font-size: 16px; font-weight: 700;
+  background: var(--primary-fill); color: var(--on-fill); font-size: 16px; font-weight: 700;
 }
 .cv-rec-who { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .cv-rec-line { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
@@ -38,7 +38,7 @@
 .cv-step.is-urgent .cv-step-btn { background: var(--error-soft); color: var(--error); }
 .cv-step.is-active .cv-step-btn {
   background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, 0.22) 50%, transparent 65%) no-repeat, var(--primary-fill);
-  background-size: 250% 100%, 100% 100%; color: #fff; animation: cv-sheen 3.4s ease-in-out infinite;
+  background-size: 250% 100%, 100% 100%; color: var(--on-fill); animation: cv-sheen 3.4s ease-in-out infinite;
 }
 .cv-step.is-urgent.is-active .cv-step-btn { background: var(--error); animation: none; }
 
@@ -107,9 +107,9 @@
 .cv-subnav .cv-sub.is-bad svg { color: var(--warning); }
 .cv-subnav .cv-sub.is-warn small,
 .cv-subnav .cv-sub.is-bad small { color: var(--warning); font-weight: 600; }
-.cv-subnav .cv-sub[aria-current="true"] { background: var(--primary-fill); border-color: var(--primary-fill); color: #fff; }
+.cv-subnav .cv-sub[aria-current="true"] { background: var(--primary-fill); border-color: var(--primary-fill); color: var(--on-fill); }
 .cv-subnav .cv-sub[aria-current="true"] small,
-.cv-subnav .cv-sub[aria-current="true"] svg { color: rgba(255, 255, 255, 0.85); }
+.cv-subnav .cv-sub[aria-current="true"] svg { color: color-mix(in srgb, var(--on-fill) 85%, transparent); }
 .cv-tabwork .cv-work-pane > [data-pane]:not([hidden]) { animation: cv-rise 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 
 .cv-btn { transition: transform 0.12s, background 0.15s, border-color 0.15s; }
