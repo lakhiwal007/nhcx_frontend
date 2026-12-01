@@ -148,7 +148,7 @@ export function CasesLedger({ cases, tasksFor, onOpen }) {
             </div>
           </>
         ),
-        billed: <span className="mono">{c.total_billed != null ? formatMoney(c.total_billed) : "—"}</span>,
+        billed: <span className="mono">{c.billed_amount != null ? formatMoney(c.billed_amount) : "—"}</span>,
       },
     };
   });
@@ -396,7 +396,7 @@ export function CaseDrawer({ summary, tasks = [], onClose, onOpenCase, onOpenTas
             <div className="cv-card-body">
               <MoneyRows
                 rows={[
-                  { label: "Billed", value: s.total_billed ?? preauth?.totals?.submitted?.value ?? null },
+                  { label: "Billed", value: s.billed_amount ?? preauth?.totals?.submitted?.value ?? null },
                   preauth && { label: "Pre-auth approved", value: amountOf(preauth.totals) },
                   claim && { label: "Claim approved", value: amountOf(claim.totals) },
                   { label: "Paid by the payer", value: payment?.net ?? null, total: true },

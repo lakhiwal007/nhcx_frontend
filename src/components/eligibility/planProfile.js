@@ -13,7 +13,7 @@ export function planFieldGroups(plan) {
   const details = plan?.plan_details || {};
   const p = details.profile || {};
   const ids = list(p.identifiers);
-  const policyId = ids.find((i) => i.type === "NH")?.value || details.identifier || summary.policy_code;
+  const policyId = ids.find((i) => i.type === "NH")?.value || details.identifier || summary.policy_number;
   const planId = ids.find((i) => i.type === "XV")?.value || summary.plan_identifier || details.id;
   const cost = list(p.general_cost)[0] || {};
   const categories = plan?.categories || [];

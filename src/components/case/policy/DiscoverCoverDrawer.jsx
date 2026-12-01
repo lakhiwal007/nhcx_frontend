@@ -53,8 +53,8 @@ function refusalFor(payer, form) {
 function groupByPolicy(covers = []) {
   const groups = new Map();
   for (const cover of covers) {
-    if (!groups.has(cover.policy_code)) groups.set(cover.policy_code, []);
-    groups.get(cover.policy_code).push(cover);
+    if (!groups.has(cover.policy_number)) groups.set(cover.policy_number, []);
+    groups.get(cover.policy_number).push(cover);
   }
   return [...groups.values()];
 }
@@ -262,7 +262,7 @@ export default function DiscoverCoverDrawer({ open, onClose, ctx, locked = false
 
   const adopt = useSend(
     async ({ discovery, cover }) => {
-      const res = await api.adoptDiscoveredCover(discovery.correlation_id, { policy_code: cover.policy_code, member_id: cover.member_id });
+      const res = await api.adoptDiscoveredCover(discovery.correlation_id, { policy_number: cover.policy_number, member_id: cover.member_id });
       const policy = res.policy;
       if (caseState.cashless_case_id) resetCase();
       updateCaseState({
@@ -276,7 +276,7 @@ export default function DiscoverCoverDrawer({ open, onClose, ctx, locked = false
   );
 
   const choose = (discovery, cover) => {
-    setAdoptingKey(`${cover.policy_code}|${cover.member_id || ""}`);
+    setAdoptingKey(`${cover.policy_number}|${cover.member_id || ""}`);
     if (caseState.cashless_case_id) setPendingChoice({ discovery, cover });
     else adopt.run({ discovery, cover });
   };
@@ -453,7 +453,7 @@ export default function DiscoverCoverDrawer({ open, onClose, ctx, locked = false
                 const policy = covers[0];
                 const columns = memberColumns(covers);
                 return (
-                  <div className="cd-cover" key={policy.policy_code}>
+                  <div className="cd-cover" key={policy.policy_number}>
                     <dl className="cd-strip">
                       <div>
                         <dt>Plan</dt>
@@ -461,7 +461,7 @@ export default function DiscoverCoverDrawer({ open, onClose, ctx, locked = false
                       </div>
                       <div>
                         <dt>Policy number</dt>
-                        <dd className="pp-mono">{policy.policy_code}</dd>
+                        <dd className="pp-mono">{policy.policy_number}</dd>
                       </div>
                       <div>
                         <dt>Sum insured</dt>
@@ -495,7 +495,7 @@ export default function DiscoverCoverDrawer({ open, onClose, ctx, locked = false
                         <span />
                       </div>
                       {covers.map((cover) => {
-                        const key = `${cover.policy_code}|${cover.member_id || ""}`;
+                        const key = `${cover.policy_number}|${cover.member_id || ""}`;
                         const src = photoSrc(cover.photo);
                         return (
                           <div className="cd-member" key={key}>
@@ -571,7 +571,7 @@ export default function DiscoverCoverDrawer({ open, onClose, ctx, locked = false
       <ChangePolicyModal
         open={!!pendingChoice}
         from={caseState.policy?.product_name || caseState.policy?.policy_number || cashlessCase?.policy_number}
-        to={pendingChoice?.cover.plan_name || pendingChoice?.cover.policy_code}
+        to={pendingChoice?.cover.plan_name || pendingChoice?.cover.policy_number}
         onCancel={() => setPendingChoice(null)}
         onConfirm={() => {
           const choice = pendingChoice;

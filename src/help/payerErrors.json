@@ -1280,7 +1280,7 @@
   "fix": [
    "Set CoverageEligibilityRequest.purpose to discovery, validation, benefits or auth-requirements.",
    "For auth-requirements, include the procedures you are asking about in item. PAYR-1033 covers a check with no items.",
-   "When you do not have the policy code, send discovery first. Then send validation with the policy_code you receive.",
+   "When you do not have the policy code, send discovery first. Then send validation with the policy_number you receive.",
    "Send the corrected check as a new request with a new x-hcx-correlation_id. After a failure the old correlation id is inactive, and reusing it returns NHCX-1006."
   ],
   "source": "payer"
@@ -1451,7 +1451,7 @@
   "meaning": "The payer stopped processing your check because it holds no details for the policy you named.",
   "fix": [
    "Check the policy code in the Coverage resource's identifier.value.",
-   "When you do not have the policy code, send a check with purpose discovery to fetch the active policy_code. Then send validation with it.",
+   "When you do not have the policy code, send a check with purpose discovery to fetch the active policy_number. Then send validation with it.",
    "Send the corrected check as a new request with a new x-hcx-correlation_id. After a failure the old correlation id is inactive, and reusing it returns NHCX-1006.",
    "If the same code comes back after these steps, contact the NHCX support team. Give them the correlation id of the failed request."
   ],
@@ -1495,7 +1495,7 @@
   "meaning": "The payer stopped processing your check because it holds no record of the named policy for this beneficiary.",
   "fix": [
    "Fetch the beneficiary's linked policies with the get policies call, and use a policy code from the result.",
-   "When no policy is linked, send a check with purpose discovery to fetch the active policy_code.",
+   "When no policy is linked, send a check with purpose discovery to fetch the active policy_number.",
    "Send the corrected check as a new request with a new x-hcx-correlation_id. After a failure the old correlation id is inactive, and reusing it returns NHCX-1006.",
    "If the same code comes back after these steps, contact the NHCX support team. Give them the correlation id of the failed request."
   ],
@@ -2944,8 +2944,8 @@
   "title": "The policy is not allowed for your hospital",
   "meaning": "The payer will not give your hospital the plan for this policy, and only the technical support team can change that.",
   "fix": [
-   "Confirm that <policy_code> in the message is the policy you meant to request.",
-   "Contact the technical support team. Give them the full message, <policy_code>, your participant code, your HFR id and the x-hcx-correlation_id of the refused request.",
+   "Confirm that <policy_number> in the message is the policy you meant to request.",
+   "Contact the technical support team. Give them the full message, <policy_number>, your participant code, your HFR id and the x-hcx-correlation_id of the refused request.",
    "After support resolves it, send a new request."
   ],
   "source": "payer"
@@ -2954,7 +2954,7 @@
   "title": "The payer has no policy with the code you requested",
   "meaning": "The payer could not find the policy code in your insurance plan request, so it returned no plan.",
   "fix": [
-   "Compare <policy_code> in the message with the policyNumber value you sent. Look for a typing error, a space or a wrong segment. The sample policy codes are PMJAY/HP/S/G and PMJAY/CH/S/G.",
+   "Compare <policy_number> in the message with the policyNumber value you sent. Look for a typing error, a space or a wrong segment. The sample policy codes are PMJAY/HP/S/G and PMJAY/CH/S/G.",
    "Take the policy code from your coverage eligibility result, not from free text.",
    "If the code is correct, contact the technical support team. Give them the full message and the x-hcx-correlation_id of the refused request."
   ],
@@ -2964,7 +2964,7 @@
   "title": "The renewal does not belong to the requested policy",
   "meaning": "The payer knows the policy you asked about but not the renewal you named under it, so it returned no plan.",
   "fix": [
-   "Compare <renewal_code> and <policy_code> in the message with the values your system sent. Correct whichever is wrong.",
+   "Compare <renewal_code> and <policy_number> in the message with the values your system sent. Correct whichever is wrong.",
    "If both are correct, contact the technical support team. Give them the full message and the x-hcx-correlation_id of the refused request."
   ],
   "source": "payer"
@@ -2973,7 +2973,7 @@
   "title": "No treatment is configured for the policy under any speciality",
   "meaning": "The payer has the policy you asked about but no speciality or treatment set up under it, so there is no plan to return.",
   "fix": [
-   "Compare <policy_code> in the message with the policyNumber value you sent. Correct it if it is not the policy you meant.",
+   "Compare <policy_number> in the message with the policyNumber value you sent. Correct it if it is not the policy you meant.",
    "If the policy code is correct, contact the technical support team. The payer has to configure a speciality for the policy. Give them the full message and the x-hcx-correlation_id."
   ],
   "source": "payer"

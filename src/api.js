@@ -1082,7 +1082,7 @@ const MOCK_PMJAY_PLAN = {
     plan_title: "PMJAY - Universal Health Policy",
     plan_type: "Universal Health Policy",
     sum_insured: 500000,
-    policy_code: "POL-91711234567890-2026",
+    policy_number: "POL-91711234567890-2026",
     proof_of_presence_required: true,
   },
   plan_details: {
@@ -1671,7 +1671,7 @@ const mock = {
                   payer_id: "1518@hcx",
                   payer_name: "Sample Payer",
                   policy_number: "POL-91711234567890-2026",
-                  total_billed: 15200,
+                  billed_amount: 15200,
                 },
               ],
             },
@@ -2076,9 +2076,9 @@ const mock = {
           inforce: true,
           wallet: { sum_insured: 500000, used: 36270, balance: 463730, currency: "INR" },
           beneficiaries: [
-            { member_id: "100217", name: "Ramesh Kumar", gender: "male", dob: "1978-03-14", relationship: "self", abha_number: "91-7112-3456-7890", policy_code: "POL-91711234567890-2026", plan_name: "ChirayuEx HR PX", checked: true },
-            { member_id: "100218", name: "Sunita Devi", gender: "female", dob: "1982-07-02", relationship: "spouse", policy_code: "POL-91711234567890-2026", plan_name: "ChirayuEx HR PX", checked: false },
-            { member_id: "100219", name: "Aarav Kumar", gender: "male", dob: "2012-11-20", relationship: "child", policy_code: "POL-91711234567890-2026", plan_name: "ChirayuEx HR PX", checked: false },
+            { member_id: "100217", name: "Ramesh Kumar", gender: "male", dob: "1978-03-14", relationship: "self", abha_number: "91-7112-3456-7890", policy_number: "POL-91711234567890-2026", plan_name: "ChirayuEx HR PX", checked: true },
+            { member_id: "100218", name: "Sunita Devi", gender: "female", dob: "1982-07-02", relationship: "spouse", policy_number: "POL-91711234567890-2026", plan_name: "ChirayuEx HR PX", checked: false },
+            { member_id: "100219", name: "Aarav Kumar", gender: "male", dob: "2012-11-20", relationship: "child", policy_number: "POL-91711234567890-2026", plan_name: "ChirayuEx HR PX", checked: false },
           ],
           requirements: [
             { kind: "document", code: "MAND0601", display: "USG abdomen report", text: "Type: pre; Procedure Code: 47562", stage: "pre", for_code: "47562", at_preauth: true, form_url: null },
@@ -2612,7 +2612,7 @@ const mock = {
       status: "adopted",
       correlation_id,
       policy: {
-        policy_number: data.policy_code,
+        policy_number: data.policy_number,
         product_name: "PMJAY for Himachal",
         payer_id: discovery?.payer_id,
         payer_name: discovery?.payer_id,
@@ -2637,7 +2637,7 @@ const mock = {
         return { ...base, status: "failed", covers: [], errors: [{ code: "PAYR-1008", message: "Beneficiary not found for the given policy" }] };
       }
       const shared = {
-        policy_code: discovery.policy_number || "PMJAY/HP/S/G",
+        policy_number: discovery.policy_number || "PMJAY/HP/S/G",
         plan_name: "PMJAY for Himachal",
         status: "active",
         sum_insured: 500000,

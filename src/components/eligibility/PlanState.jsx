@@ -4,7 +4,7 @@ import TechnicalDetails from "../case/step/TechnicalDetails";
 
 export default function PlanState({ plan, state, canFetch, sending, onFetch, result }) {
   const busy = sending ? "Asking the payer…" : null;
-  const policy = plan?.plan?.policy_code || "this policy";
+  const policy = plan?.plan?.policy_number || "this policy";
   let view;
   switch (state.key) {
     case "not_requested":
@@ -68,7 +68,7 @@ export default function PlanState({ plan, state, canFetch, sending, onFetch, res
         tone: "bad",
         title: d?.label || "The payer refused the request",
         body: d?.meaning || state.text,
-        fixes: (d?.fix || []).map((f) => f.replace(/<policy_code>/g, policy)),
+        fixes: (d?.fix || []).map((f) => f.replace(/<policy_number>/g, policy)),
         effect: "The pre-auth will likely be refused too until this is fixed.",
         action: "Fetch again",
       };
