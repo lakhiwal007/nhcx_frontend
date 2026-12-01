@@ -74,18 +74,6 @@
 .cv-todo-group b span { padding: 1px 8px; border-radius: 99px; background: var(--neutral-soft); color: var(--cv-soft); font-size: 12px; }
 .cv-todo-group.is-need b span { background: var(--warning-soft); color: var(--warning); }
 .cv-todo-group small { font-size: 13px; color: var(--cv-soft); }
-.cv-todo-row {
-  display: grid; grid-template-columns: 36px minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 10px 20px; border-top: 1px solid var(--cv-line);
-  transition: background 0.2s; animation: cv-rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 45ms);
-}
-.cv-todo-row:hover { background: var(--neutral-soft); }
-.cv-todo-ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--neutral-soft); color: var(--cv-soft); }
-.cv-todo-row.is-need .cv-todo-ic { background: var(--warning-soft); color: var(--warning); }
-.cv-todo-name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14.5px; font-weight: 600; }
-.cv-todo-tag { padding: 1px 8px; border-radius: 99px; background: var(--primary-light); color: var(--primary); font-style: normal; font-size: 11.5px; font-weight: 600; }
-.cv-todo-fact { font-size: 13px; font-weight: 600; color: var(--warning); white-space: nowrap; }
-.cv-todo-row .cv-btn { height: 32px; min-width: 74px; padding: 0 12px; font-size: 13px; }
-.cv-todo-row.is-next { background: linear-gradient(90deg, var(--primary-light), transparent 70%); box-shadow: inset 3px 0 0 var(--primary-fill); }
 .cv-todo-none { display: flex; align-items: center; gap: 8px; padding: 14px 20px 8px; color: var(--success); font-weight: 600; }
 .cv-todo-done { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 20px 18px; border-top: 1px solid var(--cv-line); }
 .cv-todo-done button {
@@ -151,12 +139,9 @@
 @media (max-width: 720px) {
   .cv-rec-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cv-step-btn { padding: 0 14px; }
-  .cv-todo-row { grid-template-columns: 36px minmax(0, 1fr) auto; }
-  .cv-todo-fact { grid-column: 2; grid-row: 2; white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cv-step.is-active .cv-step-btn,
-  .cv-todo-row,
   .cv-tabwork .cv-work-pane > [data-pane] { animation: none; }
 }
 
