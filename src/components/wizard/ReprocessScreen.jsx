@@ -170,11 +170,15 @@ export default function ReprocessScreen({ ctx }) {
     r.status.error && { tone: "warn", text: `Check failed, retrying: ${r.status.error}` },
     sent && !isComplete && !isFailed && !isNotFound && r.status.elapsedMs > SOFT_WARNING_MS && { tone: "info", text: "Appeals can take days. It will show in the Work Queue." },
   ];
-  const tipText = !sent && !r.unavailable && !locked
-    ? "Answer each point and attach evidence."
+  const tips = !sent && !r.unavailable && !locked
+    ? ["Answer each point and attach evidence.", "Refused? Often no new evidence attached."]
     : isAccepted
-      ? "Appeal accepted. Track it on Payment."
-      : null;
+      ? ["Appeal accepted. Track it on Payment."]
+      : sent && !isComplete && !isFailed && !isNotFound
+        ? ["This page updates itself."]
+        : isRefused
+          ? ["Refused before review. Read the code, fix, resend."]
+          : [];
 
   const summary = sent && isComplete && r.approved != null ? (
     <>
@@ -189,7 +193,7 @@ export default function ReprocessScreen({ ctx }) {
 
   const verdict = (
     <Verdict ctx={ctx} chip={chip[0]} chipTone={chip[1]} summary={summary} notes={notes} primary={primary} secondary={secondary}>
-      {tipText && <Tip className="cv-verdict-note">{tipText}</Tip>}
+      {tips.map((text) => <Tip key={text} className="cv-verdict-note">{text}</Tip>)}
     </Verdict>
   );
 

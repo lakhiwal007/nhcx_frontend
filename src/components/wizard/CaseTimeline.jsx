@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowUpRight, ArrowDownLeft } from "lucide-react";
-import { NextStep } from "../ui/Common";
+import { NextStep, Tip } from "../ui/Common";
 import { formatMoney, formatDateTime, humanize } from "../../lib/format.js";
 import { useCaseTrail } from "../../hooks/case/useCaseTrail";
 import { useCasePane } from "../case/step/useCasePane";
@@ -166,7 +166,16 @@ export default function CaseTimeline({ ctx }) {
     partial && t.loadingMore && { tone: "info", text: `${all.length} of ${t.total} loaded…` },
     partial && !t.loadingMore && { tone: "warn", text: `Only ${all.length} of ${t.total} loaded. Refresh.` },
   ];
-  const verdict = <Verdict ctx={ctx} chip={chip[0]} chipTone={chip[1]} summary={summary} notes={notes} />;
+  const tips = failures
+    ? ["Open a failed row to read the payer's reason.", "Fix the cause on its step, then send again."]
+    : all.length
+      ? ["Newest first. Open a row for the full message."]
+      : [];
+  const verdict = (
+    <Verdict ctx={ctx} chip={chip[0]} chipTone={chip[1]} summary={summary} notes={notes}>
+      {tips.map((text) => <Tip key={text} className="cv-verdict-note">{text}</Tip>)}
+    </Verdict>
+  );
 
   if (!t.caseId) {
     return (

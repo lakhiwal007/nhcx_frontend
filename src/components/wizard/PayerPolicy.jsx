@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AlertTriangle, ArrowRight, Radar, RefreshCw, Search } from "lucide-react";
 import { api, markHandled } from "../../api";
-import { InfoTip, NextStep } from "../ui/Common";
+import { InfoTip, NextStep, Tip } from "../ui/Common";
 import Dropdown from "../ui/Dropdown";
 import PayerName from "../ui/PayerName";
 import { useTips } from "../../help/tips.js";
@@ -296,7 +296,12 @@ export default function PayerPolicy({ ctx }) {
         reason: "Choose a policy first.",
         onClick: () => navigate("../prep"),
       }}
-    />
+    >
+      {(selectedPolicy
+        ? ["Next, check eligibility with the payer.", "Wrong payer? Pick again before the checks."]
+        : ["Search by ABHA, mobile or member ID.", "Not found? Ask the payer, or treat as cash."]
+      ).map((text) => <Tip key={text} className="cv-verdict-note">{text}</Tip>)}
+    </Verdict>
   );
 
   return (

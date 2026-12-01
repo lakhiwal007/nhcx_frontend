@@ -2,7 +2,7 @@ import BackButton from "../ui/BackButton";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import { NextStep } from "../ui/Common";
+import { NextStep, Tip } from "../ui/Common";
 import { formatDate, formatMoney } from "../../lib/format.js";
 import { STEP_FORWARD_LABEL } from "../case/frame/caseStages";
 import { eligibilityBeneficiaries, eligibilityRequirements } from "../../domain/caseStatus";
@@ -45,6 +45,15 @@ const packageRow = (p) => ({
   ...(Number(p.quantity) > 1 ? { quantity: Number(p.quantity) } : {}),
   ...(p.typed && Number(p.amount) > 0 ? { amount: Number(p.amount) } : {}),
 });
+
+const ELIGIBILITY_TIPS = {
+  "Waiting for the plan": ["Next, the checks go out by themselves.", "Plans take minutes. PMJAY can take an hour."],
+  "Waiting for the payer": ["This page updates itself.", "No answer in an hour? Send again from More."],
+  Eligible: ["Next, build the pre-auth.", "Check the patient and package before sending."],
+  "Not eligible": ["Often a wrong member ID or expired policy."],
+  "Check refused": ["Often a wrong member ID or missing package."],
+  "Checks complete": ["Ask the payer to confirm, or treat as cash."],
+};
 
 export default function EligibilityPrep({ ctx }) {
   const navigate = useNavigate();
@@ -344,7 +353,9 @@ export default function EligibilityPrep({ ctx }) {
             primary={primary}
             secondary={secondary}
             more={more}
-          />
+          >
+            {(ELIGIBILITY_TIPS[verdict.label] || []).map((text) => <Tip key={text} className="cv-verdict-note">{text}</Tip>)}
+          </Verdict>
         }
         checklist={groups}
         open={open}

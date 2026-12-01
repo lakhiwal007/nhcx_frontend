@@ -183,6 +183,7 @@ export default function Payments() {
       </div>
 
       <Tip className="wq-page-tip">Money from payers. Link any unlinked payment to its case.</Tip>
+      <Tip className="wq-page-tip">Missing a payment? The payer may not have sent it.</Tip>
 
       <div className="wq-panel">
         <div className="wq-toolbar">

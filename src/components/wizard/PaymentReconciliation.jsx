@@ -91,13 +91,22 @@ export default function PaymentReconciliation({ ctx }) {
     p.missingUtr && !failed.length && { tone: "warn", text: "No UTR yet. Can't match to the bank." },
     p.isNotFound && !p.noPayment && { tone: "info", text: "Unlinked payments wait on the Payments list.", action: { label: "See unlinked payments", onClick: () => navigate("/payments?view=unlinked") } },
   ];
-  const tipText = p.isNotFound && !p.noPayment
-    ? "Payment notices take hours to days. This page checks by itself."
-    : p.allSettled && !p.shortBy && !failed.length && !p.missingUtr
-      ? "Match the UTR with the bank statement."
-      : waiting && p.data && !p.isNotFound
-        ? "More notices may follow. This page updates itself."
-        : null;
+  const stageKey = String(latestStage || "").toUpperCase();
+  const tips = failed.length
+    ? ["Fails again? The payer may be down. Try later."]
+    : p.isNotFound && !p.noPayment
+      ? ["Notices take hours to days. This page checks itself.", "Nothing after a week? Ask the payer in Communications."]
+      : p.allSettled && !p.shortBy && !p.missingUtr
+        ? ["Match the UTR with the bank statement.", "Not in the bank in 2 days? Ask the payer, quote the UTR."]
+        : waiting && p.data && !p.isNotFound
+          ? [
+              stageKey === "PAYMENT_PROCESSED"
+                ? "Next, the payer settles it and sends the UTR."
+                : "Next, the payer processes it, then sends the UTR.",
+              "This page updates itself when a notice arrives.",
+              "No change in 3 days? Ask the payer in Communications.",
+            ]
+          : [];
 
   const summary = p.isNotFound || !p.data ? (
     ago
@@ -112,7 +121,7 @@ export default function PaymentReconciliation({ ctx }) {
 
   const verdict = (
     <Verdict ctx={ctx} chip={chip[0]} chipTone={chip[1]} summary={summary} notes={notes} primary={primary} secondary={secondary}>
-      {tipText && <Tip className="cv-verdict-note">{tipText}</Tip>}
+      {tips.map((text) => <Tip key={text} className="cv-verdict-note">{text}</Tip>)}
     </Verdict>
   );
 

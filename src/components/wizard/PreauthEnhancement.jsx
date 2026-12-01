@@ -2,7 +2,7 @@ import BackButton from "../ui/BackButton";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Send } from "lucide-react";
-import { DocumentChecklist, NextStep } from "../ui/Common";
+import { DocumentChecklist, NextStep, Tip } from "../ui/Common";
 import { formatDate, formatMoney } from "../../lib/format.js";
 import PatientDetailsForm from "../case/forms/PatientDetailsForm";
 import SendGateModal from "../case/step/SendGateModal";
@@ -106,7 +106,18 @@ export default function PreauthEnhancement({ ctx }) {
       "An enhancement cannot be sent right now."
     ) : null;
 
-  const verdict = <Verdict ctx={ctx} chip={chip[0]} chipTone={chip[1]} summary={summary} notes={notes} primary={primary} secondary={secondary} />;
+  const tips = e.error || locked
+    ? []
+    : blockedReason
+      ? ["Needs an approved pre-auth first."]
+      : blockers.length > 0
+        ? ["Add the new treatments and their documents.", "Refused? Often a missing reason for the extra cost."]
+        : ["Next, the payer answers on Approval."];
+  const verdict = (
+    <Verdict ctx={ctx} chip={chip[0]} chipTone={chip[1]} summary={summary} notes={notes} primary={primary} secondary={secondary}>
+      {tips.map((text) => <Tip key={text} className="cv-verdict-note">{text}</Tip>)}
+    </Verdict>
+  );
 
   if (blockedReason && !e.loading) {
     return (

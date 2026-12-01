@@ -182,7 +182,19 @@ export default function PreauthStatus({ ctx }) {
     ...(isApproved || isPartial ? [] : location.state?.preauthWarnings || caseState.draftWarnings || []).map((w) => ({ tone: "warn", text: w })),
     !isFailed && (p.canAnswer || !(isQueried || isRejected)) && (guide.tone === "warn" || guide.tone === "bad") && { tone: guide.tone === "bad" ? "warn" : guide.tone, text: guide.steps?.join(" ") || [guide.title, guide.text].filter(Boolean).join(". ") },
   ];
-  const tipText = guide.tone === "ok" || guide.tone === "info" ? guide.steps?.join(" ") || guide.text : null;
+  const guideTip = guide.tone === "ok" || guide.tone === "info" ? guide.steps?.join(" ") || guide.text : null;
+  const waitingTips = !isComplete && !isFailed && !isNotFound && !!data
+    ? ["This page updates itself.", "No answer in a day? Check Communications."]
+    : [];
+  const tips = [
+    guideTip,
+    ...waitingTips,
+    (isApproved || isPartial) && "Need more money later? Send an enhancement.",
+    (isApproved || isPartial) && "At discharge, go to Claim.",
+    isQueried && "Answer fast. The payer waits on you.",
+    isRejected && "Often an off-plan package or missing document.",
+    isFailed && "Refused before review. Read the code, fix, resend.",
+  ].filter(Boolean);
 
   const clinicalCount = (data?.diagnoses?.length || 0) + (data?.procedures?.length || 0);
   const groups = buildApprovalChecklist({
@@ -237,7 +249,7 @@ export default function PreauthStatus({ ctx }) {
         ctx={ctx}
         verdict={
           <Verdict ctx={ctx} chip={chipLabel} chipTone={chipTone} summary={summary} notes={notes} primary={primary} secondary={secondary} more={more}>
-            {tipText && <Tip className="cv-verdict-note">{tipText}</Tip>}
+            {tips.map((text) => <Tip key={text} className="cv-verdict-note">{text}</Tip>)}
           </Verdict>
         }
         checklist={groups}

@@ -343,6 +343,7 @@ export default function Dashboard({ allFacilitiesMode = false }) {
       )}
 
       <Tip className="wq-page-tip">Every case and where it stands.</Tip>
+      <Tip className="wq-page-tip">Stuck case? Open it to see what's next.</Tip>
 
       <div className="wq-panel">
         <div className="wq-toolbar">

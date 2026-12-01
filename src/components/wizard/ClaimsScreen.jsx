@@ -294,13 +294,20 @@ export default function ClaimsScreen({ ctx }) {
     releaseData?.status === "failed" && { tone: "warn", text: `Balance request refused: ${releaseData.error_message || releaseData.message || "see the audit trail"}.` },
   ];
 
-  const tipText = c.claimDecided && c.isApproved
-    ? "Approved in full. Check payment on the Payment step."
-    : !c.finalId && !c.error && draft && !locked && activeBlockers.length === 0 && !c.dischargeWaiting
-      ? c.dischargeNext
-        ? "Send the discharge claim first."
-        : "Private payers must answer within 3 hours."
-      : null;
+  const tips = c.claimDecided && c.isApproved
+    ? ["Approved in full. Check payment on the Payment step.", "Next, the payer sends a payment notice."]
+    : c.claimDecided && c.isPartial
+      ? ["Next, the payer sends a payment notice."]
+      : c.finalWaiting || c.dischargeWaiting
+        ? ["This page updates itself.", "No answer in a day? Check Communications."]
+        : !c.finalId && !c.error && draft && !locked && activeBlockers.length === 0
+          ? [
+              c.dischargeNext ? "Send the discharge claim first." : "Private payers must answer within 3 hours.",
+              "Refused? Often a missing bill or discharge summary.",
+            ]
+          : !c.finalId && !locked && activeBlockers.length > 0
+            ? ["Open each marked item, top to bottom."]
+            : [];
 
   const summary = c.claimDecided && (c.isApproved || c.isPartial) ? (
     <>
@@ -352,7 +359,7 @@ export default function ClaimsScreen({ ctx }) {
 
   const verdict = (
     <Verdict ctx={ctx} chip={chip[0]} chipTone={chip[1]} summary={summary} notes={notes} primary={primary} secondary={secondary} more={more}>
-      {tipText && <Tip className="cv-verdict-note">{tipText}</Tip>}
+      {tips.map((text) => <Tip key={text} className="cv-verdict-note">{text}</Tip>)}
     </Verdict>
   );
 

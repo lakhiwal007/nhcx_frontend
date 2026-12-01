@@ -271,6 +271,7 @@ export default function PatientProfile() {
       )}
 
       <Tip className="wq-page-tip">Find the patient, then press Start case.</Tip>
+      <Tip className="wq-page-tip">Not found? Check the patient is admitted in the HIS.</Tip>
 
       <div className="wq-panel">
         <div className="wq-toolbar">

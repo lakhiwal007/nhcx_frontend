@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Send, FileJson, ArrowRight } from "lucide-react";
-import { DocumentChecklist } from "../ui/Common";
+import { DocumentChecklist, Tip } from "../ui/Common";
 import { formatDate, formatMoney } from "../../lib/format.js";
 import PatientDetailsForm from "../case/forms/PatientDetailsForm";
 import PayerAsks from "../case/asks/PayerAsks";
@@ -117,6 +117,16 @@ export default function PreauthDraft({ ctx }) {
     d.memberUnchosen && !preauthAlreadyLive && { tone: "warn", text: `${d.cardMembers.length} people on this policy.`, action: { label: "Choose the patient", onClick: () => navigate("../prep") } },
   ];
 
+  const tips = d.error
+    ? ["Often missing hospital records. Check the admission."]
+    : preauthAlreadyLive
+      ? ["Next, wait for the payer on Approval."]
+      : locked
+        ? []
+        : canSubmit
+          ? ["Next, the payer answers. Private payers within 1 hour.", "Refused? Often an off-plan package or missing document."]
+          : ["Open each marked item, top to bottom.", "Wrong in hospital records? Fix it there, then reload."];
+
   const draft = d.draft;
   const accommodation = draft?.accommodation || {};
   const known = {
@@ -158,7 +168,9 @@ export default function PreauthDraft({ ctx }) {
             primary={primary}
             secondary={secondary}
             more={more}
-          />
+          >
+            {tips.map((text) => <Tip key={text} className="cv-verdict-note">{text}</Tip>)}
+          </Verdict>
         }
         checklist={groups}
         open={open}
