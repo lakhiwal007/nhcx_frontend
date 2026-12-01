@@ -29,7 +29,7 @@
 .cv-step:first-child .cv-step-btn { clip-path: polygon(0 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 0 100%); border-radius: 8px 0 0 8px; }
 .cv-step-btn:focus-visible { outline-offset: -3px; }
 .cv-step-btn:not(:disabled):hover { filter: brightness(0.96); }
-.cv-step .cv-step-dot { width: auto; height: auto; border: 0; background: none; box-shadow: none; color: inherit; font-size: 12px; }
+.cv-step .cv-step-dot, .cv-step.is-active .cv-step-dot, .cv-step.is-next .cv-step-dot, .cv-step.is-urgent .cv-step-dot, .cv-step.is-live .cv-step-dot { width: auto; height: auto; border: 0; background: none; box-shadow: none; color: inherit; font-size: 12px; }
 .cv-step .cv-step-label,
 .cv-step-btn:not(:disabled):hover .cv-step-label { color: inherit; overflow: hidden; text-overflow: ellipsis; }
 .cv-step.is-done .cv-step-btn { background: var(--primary-light); color: var(--primary); }
@@ -86,7 +86,7 @@
 .cv-todo-fact { font-size: 13px; font-weight: 600; color: var(--warning); white-space: nowrap; }
 .cv-todo-row .cv-btn { height: 32px; min-width: 74px; padding: 0 12px; font-size: 13px; }
 .cv-todo-row.is-next { background: linear-gradient(90deg, var(--primary-light), transparent 70%); box-shadow: inset 3px 0 0 var(--primary-fill); }
-.cv-todo-none { display: flex; align-items: center; gap: 8px; padding: 0 20px 8px; color: var(--success); font-weight: 600; }
+.cv-todo-none { display: flex; align-items: center; gap: 8px; padding: 14px 20px 8px; color: var(--success); font-weight: 600; }
 .cv-todo-done { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 20px 18px; border-top: 1px solid var(--cv-line); }
 .cv-todo-done button {
   display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border: 0; border-radius: 8px; background: var(--neutral-soft); color: var(--cv-ink);

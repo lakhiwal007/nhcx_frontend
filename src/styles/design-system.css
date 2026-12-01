@@ -120,12 +120,12 @@
   --border-hover: #2e2f33;
   --border-strong: #55565c;
 
-  --primary: #e0956a;
-  --primary-hover: #eaa97f;
-  --primary-fill: #7fd6e8;
-  --primary-fill-hover: #a3e3f0;
-  --primary-light: rgba(224, 149, 106, 0.15);
-  --accent: #e0956a;
+  --primary: #d9bf8c;
+  --primary-hover: #e6d0a6;
+  --primary-fill: #d9bf8c;
+  --primary-fill-hover: #e6d0a6;
+  --primary-light: rgba(217, 191, 140, 0.15);
+  --accent: #d9bf8c;
 
   --success: #a3d977;
   --success-soft: rgba(163, 217, 119, 0.13);
@@ -151,5 +151,5 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
   --shadow-lg: 0 12px 24px -6px rgba(0, 0, 0, 0.6);
-  --on-fill: #04161a;
+  --on-fill: #14110a;
 }
