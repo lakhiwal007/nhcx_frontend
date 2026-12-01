@@ -1,6 +1,15 @@
+import { Fragment, useState } from "react";
+import { Search } from "lucide-react";
 import { formatDate, formatMoney } from "../../../lib/format.js";
+import DiagnosisCodeFinder from "./DiagnosisCodeFinder";
+import { SNOMED_CT } from "./diagnosisCodes";
 
-export default function LinesEditor({ items, total, unspecifiedCodes, locked, onChange, totalLabel = "Amount requested", emptyText = "No billable items on record." }) {
+const PROCEDURE_SYSTEMS = [{ key: "snomed", label: "SNOMED CT" }];
+const pickProcedure = (row) => ({ service_code: row.code, code_system: row.code_system || SNOMED_CT });
+const uncoded = (item) => !item.service_code || item.code_system === SNOMED_CT || /^(IPD-\d+|\d+)$/.test(String(item.service_code));
+
+export default function LinesEditor({ items, total, unspecifiedCodes, locked, onChange, onPick, totalLabel = "Amount requested", emptyText = "No billable items on record." }) {
+  const [finding, setFinding] = useState(null);
   const unspecified = (item) => unspecifiedCodes?.has(String(item.service_code || "").toUpperCase());
   return (
     <fieldset className="cv-tw cv-in-card cv-plain" disabled={locked}>
@@ -15,7 +24,8 @@ export default function LinesEditor({ items, total, unspecifiedCodes, locked, on
         </thead>
         <tbody>
           {items.map((item, i) => (
-            <tr key={item._uid ?? `${item.service_code}-${i}`}>
+            <Fragment key={item._uid ?? `${item.service_code}-${i}`}>
+            <tr>
               <td>
                 {unspecified(item) && !locked ? (
                   <input
@@ -32,6 +42,11 @@ export default function LinesEditor({ items, total, unspecifiedCodes, locked, on
                   {[item.service_code, unspecified(item) && "unspecified package: the name and amount go as typed", item.category, item.service_start_date && formatDate(item.service_start_date)]
                     .filter(Boolean)
                     .join(" · ")}
+                  {onPick && !locked && uncoded(item) && (
+                    <button type="button" className={`cv-btn${finding === i ? " is-picked" : ""}`} onClick={() => setFinding(finding === i ? null : i)} aria-label="Find a procedure code" title="Find a procedure code" aria-expanded={finding === i}>
+                      <Search size={14} aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
               </td>
               <td>
@@ -42,6 +57,24 @@ export default function LinesEditor({ items, total, unspecifiedCodes, locked, on
               </td>
               <td className="is-num cv-strong">{formatMoney(item.net_amount)}</td>
             </tr>
+            {finding === i && !locked && onPick && (
+              <tr>
+                <td colSpan={4}>
+                  <DiagnosisCodeFinder
+                    name={item.service_name}
+                    what="procedure"
+                    systems={PROCEDURE_SYSTEMS}
+                    pick={pickProcedure}
+                    onClose={() => setFinding(null)}
+                    onPick={(patch) => {
+                      onPick(i, patch);
+                      setFinding(null);
+                    }}
+                  />
+                </td>
+              </tr>
+            )}
+            </Fragment>
           ))}
           {!items.length && (
             <tr>

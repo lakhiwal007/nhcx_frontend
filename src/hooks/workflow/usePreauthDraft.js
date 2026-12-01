@@ -142,6 +142,10 @@ export function usePreauthDraft(ctx, { submit, locked = false, biometric = null,
       }),
     );
   };
+  const pickItemCode = (idx, patch) => {
+    const base = editedItems ?? draft?.items ?? [];
+    setEditedItems(base.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
+  };
   const updateDiagnosis = (idx, field, value) => {
     const base = ensureUids(editedDiagnoses ?? draft?.diagnoses ?? []);
     setEditedDiagnoses(withPrimary(base.map((d, i) => (i !== idx ? d : field === "code" ? { ...d, code: value, code_system: "", snomed_code: undefined } : field === "name" ? { ...d, name: value, code: "", code_system: "", snomed_code: undefined } : { ...d, [field]: value }))));
@@ -156,7 +160,7 @@ export function usePreauthDraft(ctx, { submit, locked = false, biometric = null,
   };
   const addDiagnosis = () => {
     const base = ensureUids(editedDiagnoses ?? draft?.diagnoses ?? []);
-    setEditedDiagnoses(withPrimary([...base, { code: "", name: "", code_system: "", primary: false, on_admission: false, _uid: uidRef.current++ }]));
+    setEditedDiagnoses(withPrimary([...base, { code: "", name: "", code_system: "", primary: false, on_admission: true, _uid: uidRef.current++ }]));
   };
   const removeDiagnosis = (idx) => {
     const base = ensureUids(editedDiagnoses ?? draft?.diagnoses ?? []);
@@ -307,6 +311,7 @@ export function usePreauthDraft(ctx, { submit, locked = false, biometric = null,
     editsSaved,
     effectiveTotal,
     updateItem,
+    pickItemCode,
     updateDiagnosis,
     pickDiagnosis,
     setPrimaryDiagnosis,

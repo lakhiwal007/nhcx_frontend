@@ -13,9 +13,9 @@ export const pickFrom = (row) =>
     ? { code: row.icd10_code, code_system: ICD_10, snomed_code: row.code, name: row.display }
     : { code: row.code, code_system: row.code_system, snomed_code: undefined, name: row.display };
 
-export default function DiagnosisCodeFinder({ name, onPick, onClose }) {
+export default function DiagnosisCodeFinder({ name, onPick, onClose, systems = SYSTEMS, pick = pickFrom, what = "diagnosis" }) {
   const [query, setQuery] = useState(name ?? "");
-  const [system, setSystem] = useState("icd10");
+  const [system, setSystem] = useState(systems[0].key);
   const [state, setState] = useState({ status: "idle", rows: [] });
 
   useEffect(() => {
@@ -47,12 +47,12 @@ export default function DiagnosisCodeFinder({ name, onPick, onClose }) {
         <input
           className="cv-ctl cv-ctl-fill"
           autoFocus
-          aria-label="Search for a diagnosis code"
-          placeholder="Type a diagnosis name or a code"
+          aria-label={`Search for a ${what} code`}
+          placeholder={`Type a ${what} name or a code`}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        {SYSTEMS.map((sys) => (
+        {systems.length > 1 && systems.map((sys) => (
           <button key={sys.key} type="button" className={`cv-btn${system === sys.key ? " is-picked" : ""}`} aria-pressed={system === sys.key} onClick={() => setSystem(sys.key)}>
             {sys.label}
           </button>
@@ -69,7 +69,7 @@ export default function DiagnosisCodeFinder({ name, onPick, onClose }) {
         <ul className="cv-code-finder-list">
           {rows.map((row) => (
             <li key={`${row.code_system}|${row.code}`}>
-              <button type="button" className="cv-code-finder-row" onClick={() => onPick(pickFrom(row))}>
+              <button type="button" className="cv-code-finder-row" onClick={() => onPick(pick(row))}>
                 <span className="cv-mono">{row.code}</span>
                 <span>{row.display}</span>
                 {row.icd10_code && <span className="cv-card-meta">ICD-10 {row.icd10_code}</span>}

@@ -17,6 +17,7 @@ import CommunicationDetailDrawer from "../communications/CommunicationDetail";
 import PatientHeader, { Avatar } from "./PatientHeader";
 import { AdmissionsLedger, CasesLedger, MessagesLedger, AdmissionDrawer, CaseDrawer } from "./CaseLedger";
 import StartCasePrompt from "./StartCasePrompt";
+import StartVisitPrompt from "./StartVisitPrompt";
 import { currentAdmission, isOpenCase, sortedVisits, patientCases, casesOfVisit, estimatedBill } from "./registryUtil";
 
 const PAGE_SIZE = 20;
@@ -175,6 +176,7 @@ export default function PatientProfile() {
   const [list, setList] = useState({ n: -1, children: [], total: 0, counts: {}, error: null });
   const [detail, setDetail] = useState({ id: null, patient: null, error: null });
   const [detailReloads, setDetailReloads] = useState(0);
+  const [visitPrompt, setVisitPrompt] = useState(null);
   const narrow = useMediaQuery("(max-width: 768px)");
 
   useEffect(() => {
@@ -405,7 +407,7 @@ export default function PatientProfile() {
                               onClick={() =>
                                 open
                                   ? navigate(`/case/${child.child_id}/?case=${claim.cashless_case_id}`, { state: { cashless_case_id: claim.cashless_case_id, claim_id: claim.claim_id ?? null, from: "/registry" } })
-                                  : navigate(`/case/${child.child_id}/payer`, { state: { newCase: true, admission_id: admission?.admission_id ?? admission?.admission_no ?? null, estimatedBillAmount: estimatedBill(admission), from: "/registry" } })
+                                  : setVisitPrompt(child)
                               }
                             >
                               {open ? "Resume case" : "Start case"}
@@ -427,6 +429,14 @@ export default function PatientProfile() {
           </div>
         )}
       </div>
+      <StartVisitPrompt
+        child={visitPrompt}
+        onCancel={() => setVisitPrompt(null)}
+        onStart={(child, visit) => {
+          setVisitPrompt(null);
+          navigate(`/case/${child.child_id}/payer`, { state: { newCase: true, admission_id: visit?.admission_id ?? visit?.admission_no ?? null, estimatedBillAmount: estimatedBill(visit), from: "/registry" } });
+        }}
+      />
     </div>
   );
 }

@@ -15,6 +15,7 @@ export default function DiagnosesEditor({ diagnoses, locked, onChange, onPrimary
               <th className="cv-col-code">Code</th>
               <th className="cv-col-system">System</th>
               <th>Description</th>
+              <th className="cv-col-principal">On admission</th>
               <th className="cv-col-principal">Principal</th>
               <th className="cv-col-remove" aria-label="Remove" />
             </tr>
@@ -47,6 +48,12 @@ export default function DiagnosesEditor({ diagnoses, locked, onChange, onPrimary
                   <input className="cv-ctl cv-ctl-fill" placeholder="Diagnosis description" aria-label="Diagnosis description" value={diag.name ?? ""} onChange={(e) => onChange(i, "name", e.target.value)} />
                 </td>
                 <td>
+                  <select className="cv-ctl cv-ctl-fill" aria-label="Present on admission" value={diag.on_admission === false ? "no" : "yes"} onChange={(e) => onChange(i, "on_admission", e.target.value === "yes")}>
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
+                  </select>
+                </td>
+                <td>
                   <label className="cv-radio-label">
                     <input type="radio" name={groupName} checked={!!diag.primary} onChange={() => onPrimary(i)} />
                     {diag.primary ? "Principal" : ""}
@@ -60,14 +67,14 @@ export default function DiagnosesEditor({ diagnoses, locked, onChange, onPrimary
               </tr>
               {finding !== i && !locked && onPick && String(diag.name || "").trim() && !String(diag.code || "").trim() && (
                 <tr>
-                  <td colSpan={5}>
+                  <td colSpan={6}>
                     <DiagnosisSuggestions name={diag.name} onPick={(patch) => onPick(i, patch)} onSearch={() => setFinding(i)} />
                   </td>
                 </tr>
               )}
               {finding === i && !locked && (
                 <tr>
-                  <td colSpan={5}>
+                  <td colSpan={6}>
                     <DiagnosisCodeFinder
                       name={diag.name}
                       onClose={() => setFinding(null)}
@@ -83,7 +90,7 @@ export default function DiagnosesEditor({ diagnoses, locked, onChange, onPrimary
             ))}
             {!diagnoses.length && (
               <tr>
-                <td colSpan={5} className="cv-card-meta">
+                <td colSpan={6} className="cv-card-meta">
                   No diagnosis on record.
                 </td>
               </tr>

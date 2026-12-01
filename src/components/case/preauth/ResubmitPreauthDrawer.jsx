@@ -106,7 +106,7 @@ export default function ResubmitPreauthDrawer({ open, onClose, ctx, preauthRef, 
                     </span>
                   )}
                 </div>
-                <LinesEditor items={d.displayItems} total={d.effectiveTotal} unspecifiedCodes={d.unspecifiedCodes} onChange={d.updateItem} />
+                <LinesEditor items={d.displayItems} total={d.effectiveTotal} unspecifiedCodes={d.unspecifiedCodes} onPick={d.pickItemCode} onChange={d.updateItem} />
               </section>
             )}
             {tab === "diagnosis" && (

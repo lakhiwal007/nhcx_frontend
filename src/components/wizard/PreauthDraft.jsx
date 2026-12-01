@@ -356,7 +356,7 @@ export default function PreauthDraft({ ctx }) {
                 <PackageLines lines={draft.treatment} />
               </>
             ) : (
-              <LinesEditor items={d.displayItems} total={d.effectiveTotal} unspecifiedCodes={d.unspecifiedCodes} locked={locked || preauthAlreadyLive} onChange={d.updateItem} />
+              <LinesEditor items={d.displayItems} total={d.effectiveTotal} unspecifiedCodes={d.unspecifiedCodes} onPick={d.pickItemCode} locked={locked || preauthAlreadyLive} onChange={d.updateItem} />
             )}
           </section>
         </Pane>
