@@ -8,8 +8,6 @@ import { saveWorkflow, loadWorkflow } from "../../lib/workflowStorage";
 import CaseFileHeader from "../case/frame/CaseFileHeader";
 import BackButton from "../ui/BackButton";
 import CaseStepper from "../case/frame/CaseStepper";
-import { attentionItems } from "../case/frame/attentionItems";
-import { NeedsYouChip } from "../case/frame/NeedsYou";
 import CaseNotesDrawer from "../case/frame/CaseNotes";
 import AnswerPayerQuery from "../case/asks/AnswerPayerQuery";
 import CloseCaseModal from "../case/frame/CloseCaseModal";
@@ -328,8 +326,6 @@ function CaseWorkspace({ reportCase }) {
   };
 
   const effectiveCase = cashlessCase || {};
-  const asks = attentionItems({ communications, notes, heldTasks: effectiveCase.held_tasks });
-  const askHandlers = { items: asks, onOpenComm: setOpenCommId, onOpenNotes: () => setNotesOpen(true), onReply: readOnly ? null : setReplyTo };
   const ledgerAmounts = stageAmounts({ moneyLedger: timeline?.money_ledger || null, effectiveCase });
   const approvedAmount = ledgerAmounts.claim || ledgerAmounts.status;
   const payable = timeline?.money_ledger?.reconciliation?.to_collect_from_patient ?? timeline?.money_ledger?.patient_payable?.value;
@@ -454,7 +450,6 @@ function CaseWorkspace({ reportCase }) {
           money={headerMoney}
           notesCount={notes.length}
           onOpenNotes={ledgerCaseId ? () => setNotesOpen(true) : null}
-          asks={asks.length > 0 ? <NeedsYouChip {...askHandlers} /> : null}
           statusPill={
             <>
               {caseShut ? <span className="cv-chip is-todo">Closed · read-only</span> : caseSettled ? <span className="cv-chip is-todo">Settled · read-only</span> : readOnly ? <span className="cv-chip is-todo">View only</span> : null}

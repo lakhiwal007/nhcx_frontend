@@ -124,7 +124,7 @@ export default function PreauthDraft({ ctx }) {
       : locked
         ? []
         : canSubmit
-          ? ["Next, the payer answers. Private payers within 1 hour.", "Refused? Often an off-plan package or missing document."]
+          ? ["Next, the payer answers. PMJAY may take longer.", "Refused? Often an off-plan package or missing document."]
           : ["Open each marked item, top to bottom.", "Wrong in hospital records? Fix it there, then reload."];
 
   const draft = d.draft;

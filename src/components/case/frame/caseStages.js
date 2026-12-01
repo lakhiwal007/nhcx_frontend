@@ -162,7 +162,7 @@ const DECIDED_CLAIM_LEGS = ["approved", "partial", "rejected"];
 export function stageAmounts({ moneyLedger, effectiveCase }) {
   const claimLeg = effectiveCase.legs?.claim;
   const settlement = moneyLedger?.settlement;
-  const claimDecided = DECIDED_CLAIM_LEGS.includes(claimLeg) || !!effectiveCase.claim_decision || !!settlement?.settled;
+  const claimDecided = DECIDED_CLAIM_LEGS.includes(claimLeg) || (!!effectiveCase.claim_decision && !isDischargeDecision(effectiveCase)) || !!settlement?.settled;
   const claimSent = claimDecided || (!!claimLeg && claimLeg !== "draft");
   const billed = moneyLedger?.billed?.value;
   const authorised = moneyLedger?.authorized_ceiling?.value;

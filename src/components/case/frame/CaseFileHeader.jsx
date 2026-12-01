@@ -83,7 +83,7 @@ function MoreDetails({ children }) {
   );
 }
 
-export default function CaseFileHeader({ patient, caseState, effectiveCase, preauthRef, statusPill, onBack, backLabel = "Back", money = {}, notesCount = 0, onOpenNotes, asks = null }) {
+export default function CaseFileHeader({ patient, caseState, effectiveCase, preauthRef, statusPill, onBack, backLabel = "Back", money = {}, notesCount = 0, onOpenNotes }) {
   const policyNumber = caseState.policy?.policy_number || effectiveCase.policy_number;
   const payerId = effectiveCase.payer_id;
   const payerName = caseState.payer?.name;
@@ -147,7 +147,6 @@ export default function CaseFileHeader({ patient, caseState, effectiveCase, prea
             </span>
           </div>
         )}
-        {asks}
         {onOpenNotes && (
           <button type="button" className="cv-btn cv-rec-notes" onClick={onOpenNotes}>
             <NotebookPen size={14} aria-hidden="true" /> Notes{notesCount ? ` · ${notesCount}` : ""}
