@@ -1,14 +1,15 @@
 import { api } from "../api";
 import { lookup } from "../components/ui/PayerName.jsx";
 import { formatCaseRef, formatDate, formatDateTime, humanize } from "./format.js";
-import { bundleResources, bundleValues, resourceValues, withoutData } from "./fhirValues.js";
+import { withoutData } from "./fhirValues.js";
+import { formIndex, plainBundle } from "./fhirPlain.js";
 
-const PAGE = [595, 842];
-const MARGIN = 48;
-const SIZE = 10;
-const LINE = 14;
-const SMALL = 8;
-const SMALL_LINE = 10.5;
+const W = 595;
+const H = 842;
+const M = 44;
+const CW = W - M * 2;
+const TOP = H - M;
+const BOTTOM = M + 18;
 
 const BUNDLE_TYPES = {
   eligibility: "coverage_eligibility",
@@ -25,120 +26,379 @@ const BUNDLE_TYPES = {
   claim_search: "claim_search",
 };
 
+const ANSWER_TYPES = ["ClaimResponse", "CoverageEligibilityResponse", "PaymentNotice", "PaymentReconciliation", "Communication", "CommunicationRequest", "Task"];
+
 const plain = (value) =>
   String(value ?? "")
     .replace(/₹/g, "Rs. ")
     .replace(/[–—]/g, "-")
     .replace(/[‘’]/g, "'")
     .replace(/[“”]/g, '"')
+    .replace(/\t/g, "  ")
     .replace(/[^\x20-\x7E\n]/g, "");
 
 const rupees = (v) => (v == null || v === "" ? "-" : `Rs. ${Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`);
 
-function writer(pdf, fonts) {
-  const width = PAGE[0] - MARGIN * 2;
+function palette(rgb) {
+  const hex = (h) => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
+  return {
+    brand: hex("#047857"),
+    brandDark: hex("#065f46"),
+    brandLight: hex("#d9f0e6"),
+    brandWash: hex("#f0f9f5"),
+    ink: hex("#111827"),
+    muted: hex("#6b7280"),
+    line: hex("#e5e7eb"),
+    zebra: hex("#f9fafb"),
+    white: hex("#ffffff"),
+    ok: hex("#047857"),
+    okBg: hex("#d1fae5"),
+    warn: hex("#b45309"),
+    warnBg: hex("#fef3c7"),
+    bad: hex("#b91c1c"),
+    badBg: hex("#fee2e2"),
+    info: hex("#1d4ed8"),
+    infoBg: hex("#dbeafe"),
+    code: hex("#1e1e1e"),
+    codeHead: hex("#2d2d2d"),
+    codeText: hex("#d4d4d4"),
+    codeKey: hex("#9cdcfe"),
+    codeStr: hex("#ce9178"),
+    codeNum: hex("#b5cea8"),
+    codeLit: hex("#569cd6"),
+  };
+}
+
+function toneOf(text) {
+  const t = String(text || "").toUpperCase();
+  if (/REJECT|REFUS|FAIL|NOT ACCEPTED|ERROR|CANCEL/.test(t)) return "bad";
+  if (/QUER|PARTIAL|PENDING|WAIT|ACKNOWLEDG/.test(t)) return "warn";
+  if (/APPROV|COMPLETE|PAID|SETTLED|DELIVERED|ACTIVE|ELIGIBLE/.test(t)) return "ok";
+  return "info";
+}
+
+function makeDoc(pdf, fonts, c) {
   let page = null;
   let y = 0;
 
   const newPage = () => {
-    page = pdf.addPage(PAGE);
-    y = PAGE[1] - MARGIN;
+    page = pdf.addPage([W, H]);
+    y = TOP;
     return pdf.getPageCount();
   };
-  const ensure = (needed) => {
-    if (!page || y - needed < MARGIN) newPage();
+  const room = () => y - BOTTOM;
+  const ensure = (need) => {
+    if (!page || room() < need) newPage();
   };
+  const width = (text, font, size) => font.widthOfTextAtSize(plain(text), size);
 
-  const wrap = (text, f, size, room = width) => {
-    const lines = [];
-    const fit = (word) => {
-      const parts = [];
-      let chunk = "";
-      for (const ch of word) {
-        if (f.widthOfTextAtSize(chunk + ch, size) > room && chunk) {
-          parts.push(chunk);
-          chunk = ch;
-        } else chunk += ch;
-      }
-      return [...parts, chunk];
-    };
+  const wrap = (text, font, size, max) => {
+    const out = [];
     plain(text)
       .split("\n")
       .forEach((para) => {
         let line = "";
         para.split(" ").forEach((raw) => {
-          fit(raw).forEach((word, i, all) => {
-            const next = line ? `${line} ${word}` : word;
-            if (f.widthOfTextAtSize(next, size) > room && line) {
-              lines.push(line);
-              line = word;
-            } else line = next;
-            if (i < all.length - 1) {
-              lines.push(line);
+          let word = raw;
+          while (width(word, font, size) > max && word.length > 1) {
+            let cut = word.length - 1;
+            while (cut > 1 && width(word.slice(0, cut), font, size) > max) cut -= 1;
+            if (line) {
+              out.push(line);
               line = "";
             }
-          });
+            out.push(word.slice(0, cut));
+            word = word.slice(cut);
+          }
+          const next = line ? `${line} ${word}` : word;
+          if (width(next, font, size) > max && line) {
+            out.push(line);
+            line = word;
+          } else line = next;
         });
-        lines.push(line);
+        out.push(line);
       });
-    return lines;
+    return out;
   };
 
-  const draw = (lines, { font, size, step, x = MARGIN }) =>
-    lines.forEach((line) => {
-      ensure(step);
-      page.drawText(line, { x, y, size, font });
-      y -= step;
-    });
+  const text = (t, x, yy, size, font = fonts.regular, color = c.ink) => page.drawText(plain(t), { x, y: yy, size, font, color });
+  const rect = (x, yy, w, h, color, extra = {}) => page.drawRectangle({ x, y: yy, width: w, height: h, color, ...extra });
+
+  const chip = (label, tone, xRight, yy) => {
+    const t = plain(label).toUpperCase();
+    const size = 7;
+    const w = width(t, fonts.bold, size) + 12;
+    const fg = c[tone] || c.info;
+    const bg = c[`${tone}Bg`] || c.infoBg;
+    page.drawRectangle({ x: xRight - w, y: yy - 3, width: w, height: 13, color: bg, borderColor: fg, borderWidth: 0.5 });
+    text(t, xRight - w + 6, yy + 0.5, size, fonts.bold, fg);
+    return w;
+  };
 
   return {
     newPage,
-    heading(text) {
-      ensure(LINE * 3);
-      y -= LINE * 0.6;
-      page.drawText(plain(text), { x: MARGIN, y, size: 15, font: fonts.bold });
-      y -= LINE * 1.5;
+    gap(n = 8) {
+      y -= n;
     },
-    sub(text) {
-      ensure(LINE * 2.5);
-      y -= LINE * 0.4;
-      draw(wrap(text, fonts.bold, 11.5), { font: fonts.bold, size: 11.5, step: LINE + 1 });
-      y -= 2;
+
+    cover({ title, caseRef, lines, status }) {
+      newPage();
+      rect(0, H - 150, W, 150, c.brand);
+      rect(0, H - 154, W, 4, c.brandDark);
+      text("CLAIM PACK", M, H - 52, 9, fonts.bold, c.brandLight);
+      text(caseRef, M, H - 84, 26, fonts.bold, c.white);
+      text(title, M, H - 106, 12, fonts.regular, c.white);
+      lines.forEach((l, i) => text(l, M, H - 124 - i * 12, 9, fonts.regular, c.brandLight));
+      if (status) chip(status, toneOf(status), W - M, H - 84);
+      y = H - 184;
     },
-    text(text, { strong = false } = {}) {
-      const f = strong ? fonts.bold : fonts.regular;
-      draw(wrap(text, f, SIZE), { font: f, size: SIZE, step: LINE });
+
+    tiles(items) {
+      const gap = 10;
+      const w = (CW - gap * (items.length - 1)) / items.length;
+      ensure(62);
+      items.forEach(([label, value], i) => {
+        const x = M + i * (w + gap);
+        rect(x, y - 54, w, 54, c.brandWash, { borderColor: c.line, borderWidth: 0.8 });
+        rect(x, y - 54, 3, 54, c.brand);
+        text(label.toUpperCase(), x + 12, y - 18, 7, fonts.bold, c.muted);
+        text(value, x + 12, y - 40, 14, fonts.bold, c.ink);
+      });
+      y -= 70;
     },
-    row(label, value) {
-      if (value == null || value === "") return;
-      const lines = wrap(value, fonts.regular, SIZE, width - 170);
-      ensure(LINE);
-      page.drawText(plain(label), { x: MARGIN, y, size: SIZE, font: fonts.bold });
-      lines.forEach((line, i) => {
-        if (i > 0) ensure(LINE);
-        page.drawText(line, { x: MARGIN + 170, y, size: SIZE, font: fonts.regular });
-        y -= LINE;
+
+    section(title) {
+      const at = newPage();
+      rect(0, H - 64, W, 64, c.brand);
+      text(title, M, H - 42, 18, fonts.bold, c.white);
+      y = H - 92;
+      return at;
+    },
+
+    heading(title, { chipText = null, meta = null } = {}) {
+      ensure(44);
+      y -= 6;
+      rect(M, y - 4, 3, 16, c.brand);
+      const titleLines = wrap(title, fonts.bold, 12, CW - 120);
+      titleLines.forEach((l, i) => text(l, M + 10, y - i * 15, 12, fonts.bold, c.ink));
+      if (chipText) chip(chipText, toneOf(chipText), W - M, y);
+      y -= 15 * titleLines.length;
+      if (meta) {
+        wrap(meta, fonts.regular, 8, CW - 10).forEach((l) => {
+          text(l, M + 10, y, 8, fonts.regular, c.muted);
+          y -= 11;
+        });
+      }
+      y -= 4;
+    },
+
+    label(title) {
+      ensure(30);
+      y -= 4;
+      text(title.toUpperCase(), M, y, 7.5, fonts.bold, c.brand);
+      y -= 4;
+      page.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 0.6, color: c.brandLight });
+      y -= 12;
+    },
+
+    para(t, { size = 9.5, color = c.ink, font = fonts.regular } = {}) {
+      wrap(t, font, size, CW).forEach((l) => {
+        ensure(size + 4);
+        text(l, M, y, size, font, color);
+        y -= size + 4;
       });
     },
-    small(text, { strong = false } = {}) {
-      const f = strong ? fonts.bold : fonts.regular;
-      draw(wrap(text, f, SMALL), { font: f, size: SMALL, step: SMALL_LINE });
-    },
-    pair(label, value) {
-      draw(wrap(`${label}: ${value}`, fonts.regular, SMALL, width - 10), { font: fonts.regular, size: SMALL, step: SMALL_LINE, x: MARGIN + 10 });
-    },
-    mono(text) {
-      const step = fonts.mono.widthOfTextAtSize(" ", 6.5);
-      String(text)
-        .split("\n")
-        .forEach((source) => {
-          const indent = Math.min(source.length - source.trimStart().length, 40);
-          const x = MARGIN + indent * step * 2;
-          draw(wrap(source.trimStart(), fonts.mono, 6.5, width - (x - MARGIN)), { font: fonts.mono, size: 6.5, step: 8, x });
+
+    kv(pairs) {
+      const colW = (CW - 16) / 2;
+      for (let i = 0; i < pairs.length; i += 2) {
+        const cells = pairs.slice(i, i + 2).map(([k, v]) => ({ k: wrap(k, fonts.bold, 7, colW), v: wrap(v, fonts.regular, 9.5, colW) }));
+        const h = Math.max(...cells.map((cell) => cell.k.length * 9 + cell.v.length * 12)) + 8;
+        ensure(h);
+        cells.forEach((cell, j) => {
+          const x = M + j * (colW + 16);
+          let yy = y;
+          cell.k.forEach((l) => {
+            text(l.toUpperCase(), x, yy, 7, fonts.bold, c.muted);
+            yy -= 9;
+          });
+          yy -= 2;
+          cell.v.forEach((l) => {
+            text(l, x, yy, 9.5, fonts.regular, c.ink);
+            yy -= 12;
+          });
         });
+        y -= h;
+        page.drawLine({ start: { x: M, y: y + 4 }, end: { x: W - M, y: y + 4 }, thickness: 0.4, color: c.line });
+        y -= 8;
+      }
+      y -= 4;
     },
-    gap(n = 0.5) {
-      y -= LINE * n;
+
+    table({ title, columns, rows, align = [] }) {
+      if (title) this.label(title);
+      const size = 8;
+      const pad = 5;
+      const natural = columns.map((col, i) => Math.max(width(col, fonts.bold, 7), ...rows.map((r) => width(r[i] || "", fonts.regular, size))) + pad * 2);
+      const minW = columns.map((col) => Math.min(width(col, fonts.bold, 7) + pad * 2, 60));
+      let widths = natural.slice();
+      const total = widths.reduce((a, b) => a + b, 0);
+      if (total > CW) {
+        const spare = CW - minW.reduce((a, b) => a + b, 0);
+        const extra = natural.map((n, i) => Math.max(0, n - minW[i]));
+        const extraSum = extra.reduce((a, b) => a + b, 0) || 1;
+        widths = minW.map((m, i) => m + (extra[i] / extraSum) * spare);
+      } else widths = widths.map((w) => w * (CW / total));
+      const xs = widths.reduce((acc, w, i) => [...acc, (acc[i] ?? M) + w], [M]);
+
+      const header = () => {
+        ensure(20);
+        rect(M, y - 6, CW, 18, c.brandLight);
+        columns.forEach((col, i) => {
+          const t = plain(col).toUpperCase();
+          const x = align[i] === "r" ? xs[i] + widths[i] - pad - width(t, fonts.bold, 7) : xs[i] + pad;
+          text(t, x, y, 7, fonts.bold, c.brandDark);
+        });
+        y -= 20;
+      };
+      header();
+      rows.forEach((r, ri) => {
+        const cells = r.map((v, i) => wrap(v || "", fonts.regular, size, widths[i] - pad * 2));
+        const h = Math.max(...cells.map((l) => l.length)) * 11 + 6;
+        if (room() < h) {
+          newPage();
+          header();
+        }
+        if (ri % 2 === 1) rect(M, y - h + 9, CW, h, c.zebra);
+        cells.forEach((lines, i) =>
+          lines.forEach((l, li) => {
+            const x = align[i] === "r" ? xs[i] + widths[i] - pad - width(l, fonts.regular, size) : xs[i] + pad;
+            text(l, x, y - li * 11, size, fonts.regular, c.ink);
+          }),
+        );
+        y -= h;
+      });
+      page.drawLine({ start: { x: M, y: y + 6 }, end: { x: W - M, y: y + 6 }, thickness: 0.6, color: c.line });
+      y -= 8;
+    },
+
+    event({ time, who, title, summary, error }) {
+      const sum = summary ? wrap(summary, fonts.regular, 8.5, CW - 120) : [];
+      const err = error ? wrap(error, fonts.regular, 8.5, CW - 120) : [];
+      const titleLines = wrap(title, fonts.bold, 9.5, CW - 120);
+      const h = titleLines.length * 13 + (sum.length + err.length) * 11 + 10;
+      ensure(h);
+      const dot = error ? c.bad : who === "Payer" ? c.info : who === "Hospital" ? c.brand : c.muted;
+      page.drawLine({ start: { x: M + 104, y: y + 8 }, end: { x: M + 104, y: y - h + 6 }, thickness: 1, color: c.line });
+      page.drawCircle({ x: M + 104, y: y + 3, size: 3.5, color: dot });
+      wrap(time, fonts.regular, 8, 92).forEach((l, i) => text(l, M, y - i * 10, 8, fonts.regular, c.muted));
+      let yy = y;
+      titleLines.forEach((l) => {
+        text(l, M + 116, yy, 9.5, fonts.bold, c.ink);
+        yy -= 13;
+      });
+      if (who) text(who.toUpperCase(), W - M - width(who.toUpperCase(), fonts.bold, 6.5), y, 6.5, fonts.bold, dot);
+      sum.forEach((l) => {
+        text(l, M + 116, yy, 8.5, fonts.regular, c.muted);
+        yy -= 11;
+      });
+      err.forEach((l) => {
+        text(l, M + 116, yy, 8.5, fonts.regular, c.bad);
+        yy -= 11;
+      });
+      y -= h;
+    },
+
+    code(caption, json) {
+      const size = 6.8;
+      const step = 8.6;
+      const cw = fonts.mono.widthOfTextAtSize("M", size);
+      const maxChars = Math.floor((CW - 20) / cw);
+      const lines = [];
+      String(json)
+        .split("\n")
+        .forEach((src) => {
+          const indent = src.length - src.trimStart().length;
+          let rest = src;
+          let firstPart = true;
+          while (rest.length > maxChars) {
+            const head = rest.slice(0, maxChars);
+            lines.push(head);
+            rest = " ".repeat(Math.min(indent + 2, 30)) + rest.slice(maxChars);
+            firstPart = false;
+          }
+          if (rest || firstPart) lines.push(rest);
+        });
+      const token = /("(?:[^"\\]|\\.)*")(\s*:)?|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|\b(true|false|null)\b|([{}[\],:])|(\s+)|([^\s"{}[\],:]+)/g;
+      const drawLine = (line, yy) => {
+        let x = M + 10;
+        let m;
+        token.lastIndex = 0;
+        while ((m = token.exec(line))) {
+          const [all, str, colon, num, lit, punct] = m;
+          const color = str ? (colon ? c.codeKey : c.codeStr) : num ? c.codeNum : lit ? c.codeLit : punct ? c.codeText : c.codeText;
+          const out = plain(str && colon ? str : all);
+          if (out) page.drawText(out, { x, y: yy, size, font: fonts.mono, color });
+          x += out.length * cw;
+          if (str && colon) {
+            const tail = plain(colon);
+            page.drawText(tail, { x, y: yy, size, font: fonts.mono, color: c.codeText });
+            x += tail.length * cw;
+          }
+        }
+      };
+      let i = 0;
+      let firstBlock = true;
+      while (i < lines.length || firstBlock) {
+        ensure(40);
+        const head = 16;
+        const fit = Math.max(1, Math.floor((room() - head - 10) / step));
+        const chunk = lines.slice(i, i + fit);
+        const h = head + chunk.length * step + 10;
+        rect(M, y - h + 8, CW, h, c.code);
+        rect(M, y - head + 8, CW, head, c.codeHead);
+        page.drawCircle({ x: M + 9, y: y + 0.5, size: 2.6, color: c.bad });
+        page.drawCircle({ x: M + 18, y: y + 0.5, size: 2.6, color: c.warn });
+        page.drawCircle({ x: M + 27, y: y + 0.5, size: 2.6, color: c.ok });
+        text(firstBlock ? caption : `${caption} (continued)`, M + 38, y - 2, 7, fonts.bold, c.codeText);
+        let yy = y - head - 2;
+        chunk.forEach((l) => {
+          drawLine(l, yy);
+          yy -= step;
+        });
+        y -= h + 6;
+        i += chunk.length;
+        firstBlock = false;
+        if (i < lines.length) newPage();
+      }
+    },
+
+    finish(caseRef) {
+      const total = pdf.getPageCount();
+      pdf.getPages().forEach((p, i) => {
+        p.drawLine({ start: { x: M, y: M - 4 }, end: { x: W - M, y: M - 4 }, thickness: 0.5, color: c.line });
+        p.drawText(plain(`${caseRef}  |  Claim pack`), { x: M, y: M - 16, size: 7, font: fonts.regular, color: c.muted });
+        const n = `Page ${i + 1} of ${total}`;
+        p.drawText(n, { x: W - M - fonts.regular.widthOfTextAtSize(n, 7), y: M - 16, size: 7, font: fonts.regular, color: c.muted });
+      });
+    },
+
+    outline(pageIndex, entries, note) {
+      const p = pdf.getPage(pageIndex);
+      p.drawRectangle({ x: 0, y: H - 64, width: W, height: 64, color: c.brand });
+      p.drawText("Contents", { x: M, y: H - 42, size: 18, font: fonts.bold, color: c.white });
+      let yy = H - 110;
+      entries.forEach(([title, num], i) => {
+        const t = `${String(i + 1).padStart(2, "0")}   ${plain(title)}`;
+        p.drawText(t, { x: M, y: yy, size: 11, font: fonts.regular, color: c.ink });
+        const n = String(num);
+        const nx = W - M - fonts.bold.widthOfTextAtSize(n, 11);
+        const start = M + fonts.regular.widthOfTextAtSize(t, 11) + 8;
+        for (let x = start; x < nx - 8; x += 5) p.drawCircle({ x, y: yy + 3, size: 0.6, color: c.muted });
+        p.drawText(n, { x: nx, y: yy, size: 11, font: fonts.bold, color: c.brand });
+        yy -= 26;
+      });
+      p.drawText(plain(note), { x: M, y: yy - 10, size: 9, font: fonts.regular, color: c.muted });
     },
   };
 }
@@ -146,19 +406,19 @@ function writer(pdf, fonts) {
 async function appendFile(pdf, file, PDFDocument) {
   const data = file?.data;
   if (!data) return false;
-  const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+  const bytes = Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0));
   const type = String(file.content_type || file.contentType || "").toLowerCase();
   if (type.includes("pdf")) {
     const source = await PDFDocument.load(bytes, { ignoreEncryption: true });
     const pages = await pdf.copyPages(source, source.getPageIndices());
-    pages.forEach((page) => pdf.addPage(page));
+    pages.forEach((p) => pdf.addPage(p));
     return true;
   }
   if (type.includes("png") || type.includes("jpeg") || type.includes("jpg")) {
     const image = type.includes("png") ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes);
-    const scale = Math.min((PAGE[0] - MARGIN * 2) / image.width, (PAGE[1] - MARGIN * 2) / image.height, 1);
-    const page = pdf.addPage(PAGE);
-    page.drawImage(image, { x: MARGIN, y: PAGE[1] - MARGIN - image.height * scale, width: image.width * scale, height: image.height * scale });
+    const scale = Math.min(CW / image.width, (H - M * 2 - 30) / image.height, 1);
+    const p = pdf.addPage([W, H]);
+    p.drawImage(image, { x: M, y: H - M - image.height * scale, width: image.width * scale, height: image.height * scale });
     return true;
   }
   return false;
@@ -200,106 +460,24 @@ async function exchanges(caseId, sends) {
 
 const actor = (e) => (e.actor?.kind === "payer" || e.direction === "inbound" ? "Payer" : e.actor?.kind === "hospital" || e.direction === "outbound" ? "Hospital" : "");
 
-function summarySection(w, { caseId, record, patient, facilityName, payerName, ledger }) {
-  const preauth = record?.preauth || {};
-  const claim = record?.claim || {};
-  const stay = record?.stay || {};
-  w.heading(`Claim pack: ${formatCaseRef(caseId)}`);
-  w.text(`Prepared ${formatDateTime(new Date())}${facilityName ? ` at ${facilityName}` : ""}.`);
-  w.gap();
-  w.sub("Summary");
-  w.row("Patient", patient?.name || patient?.child_name);
-  w.row("Payer", payerName);
-  w.row("Policy", record?.policy_number);
-  w.row("Member id", record?.beneficiary_member_id);
-  w.row("Case status", record?.status && humanize(String(record.status).toLowerCase()));
-  if (stay.visited_at) w.row("OPD visit", formatDate(stay.visited_at));
-  w.row("Admission", [stay.admission_no, stay.admitted_at && formatDate(stay.admitted_at)].filter(Boolean).join(" - "));
-  w.row("Discharge", [stay.discharged_at && formatDate(stay.discharged_at), stay.discharge_how].filter(Boolean).join(" - "));
-  const givenUp = !preauth.decision && (preauth.errors || []).some((e) => e?.code === "NO_ANSWER");
-  w.row("Pre-auth", [givenUp ? "Given up, no answer from the payer" : humanize(String(preauth.decision || record?.legs?.preauth || "not sent").toLowerCase()), preauth.preauth_ref].filter(Boolean).join(" - "));
-  w.row("Claim", humanize(String(claim.decision || record?.legs?.claim || "not sent").toLowerCase()));
-  w.gap();
-  w.sub("Money");
-  w.row("Billed", rupees(ledger.billed?.value));
-  w.row("Approved to bill", rupees(ledger.authorized_ceiling?.value));
-  w.row("Claim approved", rupees(ledger.approved?.value));
-  w.row("Paid (gross)", rupees(ledger.settlement?.gross ?? ledger.settlement?.value));
-  w.row("Paid (net)", rupees(ledger.settlement?.net));
-}
+const decisionWord = (e) => e.decision?.derived_decision || (e.status === "failed" ? "Failed" : null);
 
-function timelineSection(w, events) {
-  w.heading("Timeline");
-  if (!events.length) w.text("No events recorded.");
-  events.forEach((e) => {
-    const who = actor(e);
-    w.small(`${formatDateTime(e.ts)}${who ? `  ${who}` : ""}  ${e.title || humanize(e.type || "")}`, { strong: true });
-    if (e.summary) w.small(e.summary);
-    if (e.error?.message) w.small(`Error${e.error.code ? ` ${e.error.code}` : ""}: ${e.error.message}`);
-    w.gap(0.25);
-  });
-}
-
-function sendsSection(w, list) {
-  w.heading("Sent to the payer");
-  w.text("Every value in every request we sent, in order. Files are listed by size and attached under Documents.");
-  if (!list.length) w.text("Nothing was sent to the payer.");
-  list.forEach(({ send, outbound }, i) => {
-    w.sub(`${i + 1}. ${send.title || humanize(send.workflow)}`);
-    w.pair("Sent", formatDateTime(send.ts));
-    w.pair("Correlation id", send.correlation_id);
-    if (send.nhcx_workflow_id) w.pair("Workflow id", send.nhcx_workflow_id);
-    w.pair("Outcome", send.status === "failed" ? `Not accepted${send.error?.message ? `: ${send.error.message}` : ""}` : "Delivered");
-    if (!outbound) {
-      w.small("The request body was not kept for this send.");
-      return;
-    }
-    bundleValues(outbound).forEach((group) => {
-      w.small(group.title, { strong: true });
-      group.rows.forEach(([label, value]) => w.pair(label, value));
-    });
-  });
-}
-
-const ANSWER_TYPES = ["ClaimResponse", "CoverageEligibilityResponse", "PaymentNotice", "PaymentReconciliation", "Communication", "CommunicationRequest", "Task"];
-
-function answersSection(w, events, list) {
-  w.heading("Payer answers");
-  const answers = events.filter((e) => e.direction === "inbound");
-  if (!answers.length) w.text("No answers from the payer yet.");
-  answers.forEach((e) => {
-    w.sub(`${formatDateTime(e.ts)}  ${e.title || humanize(e.type || "")}`);
-    if (e.summary) w.small(e.summary);
-    if (e.decision?.raw_outcome) w.pair("Outcome", e.decision.raw_outcome);
-    (e.decision?.reason_codes || []).forEach((c) => w.pair("Reason code", c));
-    const match = list.find((x) => x.inbound && x.send.correlation_id === e.correlation_id);
-    bundleResources(match?.inbound)
-      .filter((r) => ANSWER_TYPES.includes(r.resourceType))
-      .forEach((r) =>
-        resourceValues(r)
-          .rows.filter(([label]) => /item|adjudication|disposition|outcome|note|total|payment|reason|error|amount|payload|status/i.test(label))
-          .forEach(([label, value]) => w.pair(label, value)),
-      );
-  });
-}
-
-function fhirSection(w, list) {
-  w.heading("Appendix: FHIR");
-  w.text("Each request as sent, then the payer's answer as received. File contents are left out and attached under Documents.");
-  list.forEach(({ send, outbound, inbound }, i) => {
-    w.sub(`${i + 1}. ${send.title || humanize(send.workflow)} - ${formatDateTime(send.ts)}`);
-    w.small("Sent", { strong: true });
-    if (outbound) w.mono(JSON.stringify(withoutData(outbound), null, 1));
-    else w.small("Not kept.");
-    w.small("Payer's answer", { strong: true });
-    if (inbound) w.mono(JSON.stringify(withoutData(inbound), null, 1));
-    else w.small("No answer bundle.");
+function plainGroups(d, groups) {
+  groups.forEach((g) => {
+    d.label(g.title);
+    if (g.pairs.length) d.kv(g.pairs);
+    g.tables.forEach((t) => d.table(t));
   });
 }
 
 export async function buildClaimPack({ caseId, record, patient, facilityName, includeFhir = false }) {
-  const { PDFDocument, StandardFonts } = await import("pdf-lib");
-  const [timeline, files] = await Promise.all([api.getCaseTimeline(caseId, { limit: 500 }).catch(() => null), sentFiles(caseId)]);
+  const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
+  const [timeline, files, formLists] = await Promise.all([
+    api.getCaseTimeline(caseId, { limit: 500 }).catch(() => null),
+    sentFiles(caseId),
+    Promise.all(["preauth", "claim"].map((stage) => api.getPayerForms(caseId, stage).catch(() => null))),
+  ]);
+  const forms = formIndex(formLists);
   const events = [...(timeline?.events || [])].sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
   const list = await exchanges(caseId, sendsOf(events));
 
@@ -309,25 +487,95 @@ export async function buildClaimPack({ caseId, record, patient, facilityName, in
     bold: await pdf.embedFont(StandardFonts.HelveticaBold),
     mono: await pdf.embedFont(StandardFonts.Courier),
   };
-  const w = writer(pdf, fonts);
-  const payerName = record?.payer_name || (record?.payer_id && (await lookup(record.payer_id))) || record?.payer_id;
+  const c = palette(rgb);
+  const d = makeDoc(pdf, fonts, c);
+  const caseRef = formatCaseRef(caseId);
+  const payerName = record?.payer_name || (record?.payer_id && (await lookup(record.payer_id))) || record?.payer_id || "";
+  const preauth = record?.preauth || {};
+  const claim = record?.claim || {};
+  const stay = record?.stay || {};
+  const ledger = timeline?.money_ledger || {};
+  const patientName = patient?.name || patient?.child_name || "";
+  const claimWord = claim.decision || record?.legs?.claim;
+
+  d.cover({
+    title: [patientName, payerName].filter(Boolean).join("  |  "),
+    caseRef,
+    lines: [`Policy ${record?.policy_number || "-"}${record?.beneficiary_member_id ? `  |  Member ${record.beneficiary_member_id}` : ""}`, `Prepared ${formatDateTime(new Date())}${facilityName ? ` at ${facilityName}` : ""}`],
+    status: claimWord ? humanize(String(claimWord).toLowerCase()) : record?.status ? humanize(String(record.status).toLowerCase()) : null,
+  });
+  d.tiles([
+    ["Billed", rupees(ledger.billed?.value)],
+    ["Authorised", rupees(ledger.authorized_ceiling?.value)],
+    ["Approved", rupees(ledger.approved?.value)],
+    ["Paid", rupees(ledger.settlement?.net ?? ledger.settlement?.value)],
+  ]);
+  d.label("Case");
+  const givenUp = !preauth.decision && (preauth.errors || []).some((e) => e?.code === "NO_ANSWER");
+  d.kv(
+    [
+      ["Patient", patientName],
+      ["Payer", payerName],
+      ["Policy number", record?.policy_number],
+      ["Member id", record?.beneficiary_member_id],
+      ["Admission", [stay.admission_no, stay.admitted_at && formatDate(stay.admitted_at)].filter(Boolean).join("  |  ")],
+      ["Discharge", [stay.discharged_at && formatDate(stay.discharged_at), stay.discharge_how].filter(Boolean).join("  |  ")],
+      ["Pre-auth", [givenUp ? "Given up, no answer" : humanize(String(preauth.decision || record?.legs?.preauth || "not sent").toLowerCase()), preauth.preauth_ref].filter(Boolean).join("  |  ")],
+      ["Claim", humanize(String(claimWord || "not sent").toLowerCase())],
+      ["Case status", record?.status && humanize(String(record.status).toLowerCase())],
+      ["OPD visit", stay.visited_at && formatDate(stay.visited_at)],
+    ].filter(([, v]) => v),
+  );
+  const outlineIndex = d.newPage() - 1;
+
   const starts = [];
   const section = (title, fn) => {
-    starts.push([title, w.newPage()]);
+    starts.push([title, d.section(title)]);
     fn();
   };
 
-  w.newPage();
-  summarySection(w, { caseId, record, patient, facilityName, payerName, ledger: timeline?.money_ledger || {} });
-  const outlineIndex = w.newPage() - 1;
+  section("Timeline", () => {
+    if (!events.length) d.para("No events recorded.", { color: c.muted });
+    events.forEach((e) =>
+      d.event({
+        time: formatDateTime(e.ts),
+        who: actor(e),
+        title: e.title || humanize(e.type || ""),
+        summary: e.summary,
+        error: e.error?.message ? `${e.error.code ? `${e.error.code}: ` : ""}${e.error.message}` : null,
+      }),
+    );
+  });
 
-  section("Timeline", () => timelineSection(w, events));
-  section("Sent to the payer", () => sendsSection(w, list));
-  section("Payer answers", () => answersSection(w, events, list));
+  section("Sent to the payer", () => {
+    if (!list.length) d.para("Nothing was sent to the payer.", { color: c.muted });
+    list.forEach(({ send, outbound }, i) => {
+      d.heading(`${i + 1}. ${send.title || humanize(send.workflow)}`, {
+        chipText: send.status === "failed" ? "Not accepted" : "Delivered",
+        meta: [formatDateTime(send.ts), send.nhcx_workflow_id && `Workflow ${send.nhcx_workflow_id}`, `Ref ${send.correlation_id}`].filter(Boolean).join("   |   "),
+      });
+      if (send.status === "failed" && send.error?.message) d.para(send.error.message, { color: c.bad, size: 8.5 });
+      if (!outbound) d.para("The request body was not kept for this send.", { color: c.muted, size: 8.5 });
+      else plainGroups(d, plainBundle(outbound, { forms }));
+      d.gap(10);
+    });
+  });
+
+  section("Payer answers", () => {
+    const answers = events.filter((e) => e.direction === "inbound");
+    if (!answers.length) d.para("No answers from the payer yet.", { color: c.muted });
+    answers.forEach((e) => {
+      d.heading(e.title || humanize(e.type || ""), { chipText: decisionWord(e), meta: formatDateTime(e.ts) });
+      if (e.summary) d.para(e.summary, { size: 9 });
+      const match = list.find((x) => x.inbound && x.send.correlation_id === e.correlation_id);
+      if (match) plainGroups(d, plainBundle(match.inbound, { forms, only: ANSWER_TYPES }));
+      d.gap(8);
+    });
+  });
+
   section("Documents", () => {
-    w.heading("Documents sent to the payer");
-    if (!files.length) w.text("No documents were sent with this case.");
-    files.forEach((f) => w.text(`${f.stage === "claim" ? "Claim" : "Pre-auth"}: ${f.title}`));
+    if (!files.length) d.para("No documents were sent with this case.", { color: c.muted });
+    else d.table({ columns: ["#", "Stage", "Document"], rows: files.map((f, i) => [String(i + 1), f.stage === "claim" ? "Claim" : "Pre-auth", f.title]) });
   });
 
   const skipped = [];
@@ -336,35 +584,30 @@ export async function buildClaimPack({ caseId, record, patient, facilityName, in
     if (!added) skipped.push(f.title);
   }
   if (skipped.length) {
-    w.newPage();
-    w.heading("Not included");
-    w.text(`Skipped, open from the case: ${skipped.join(", ")}.`);
+    d.section("Not included");
+    d.para(`Open these from the case: ${skipped.join(", ")}.`);
   }
-  if (includeFhir) section("Appendix: FHIR", () => fhirSection(w, list));
 
-  const outline = pdf.getPage(outlineIndex);
-  let y = PAGE[1] - MARGIN;
-  outline.drawText("Outline", { x: MARGIN, y, size: 15, font: fonts.bold });
-  y -= LINE * 2;
-  [["Summary", 1], ...starts].forEach(([title, pageNo]) => {
-    outline.drawText(plain(title), { x: MARGIN, y, size: SIZE + 1, font: fonts.regular });
-    const num = String(pageNo);
-    outline.drawText(num, { x: PAGE[0] - MARGIN - fonts.regular.widthOfTextAtSize(num, SIZE + 1), y, size: SIZE + 1, font: fonts.regular });
-    y -= LINE + 4;
-  });
-  y -= LINE;
-  outline.drawText(plain(`${list.length} requests sent, ${files.length} documents${includeFhir ? ", FHIR included" : ""}.`), { x: MARGIN, y, size: SIZE, font: fonts.regular });
+  if (includeFhir)
+    section("Appendix: FHIR", () => {
+      d.para("Each request as sent, then the payer's answer as received. File contents are left out and attached under Documents. Select and copy any block.", { color: c.muted, size: 8.5 });
+      d.gap(6);
+      list.forEach(({ send, outbound, inbound }, i) => {
+        d.heading(`${i + 1}. ${send.title || humanize(send.workflow)}`, { meta: formatDateTime(send.ts) });
+        if (outbound) d.code("request.json", JSON.stringify(withoutData(outbound), null, 2));
+        if (inbound) d.code("payer-answer.json", JSON.stringify(withoutData(inbound), null, 2));
+        if (!outbound && !inbound) d.para("No FHIR kept for this send.", { color: c.muted, size: 8.5 });
+      });
+    });
 
-  const total = pdf.getPageCount();
-  pdf.getPages().forEach((p, i) => {
-    p.drawText(plain(`${formatCaseRef(caseId)}  -  page ${i + 1} of ${total}`), { x: MARGIN, y: MARGIN / 2, size: 7, font: fonts.regular });
-  });
+  d.outline(outlineIndex, [["Summary", 1], ...starts], `${list.length} requests sent  |  ${files.length} documents${includeFhir ? "  |  FHIR included" : ""}`);
+  d.finish(caseRef);
 
   const bytes = await pdf.save();
   const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
   const a = document.createElement("a");
   a.href = url;
-  a.download = `claim-pack-${formatCaseRef(caseId)}.pdf`;
+  a.download = `claim-pack-${caseRef}.pdf`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
   return { files: files.length, skipped: skipped.length, sends: list.length };
