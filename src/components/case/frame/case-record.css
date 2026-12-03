@@ -69,37 +69,30 @@
 .cv-tab-count { padding: 1px 7px; border-radius: 99px; background: var(--warning-soft); color: var(--warning); font-size: 11.5px; font-weight: 700; }
 .cv-tab-dot { width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; }
 
-.cv-todo-group { padding: 16px 20px 10px; }
+.cv-todo-group { padding: 14px 24px 2px; }
 .cv-todo-group b { display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 700; }
 .cv-todo-group b span { padding: 1px 8px; border-radius: 99px; background: var(--neutral-soft); color: var(--cv-soft); font-size: 12px; }
 .cv-todo-group.is-need b span { background: var(--warning-soft); color: var(--warning); }
 .cv-todo-group small { font-size: 13px; color: var(--cv-soft); }
-.cv-todo-none { display: flex; align-items: center; gap: 8px; padding: 14px 20px 8px; color: var(--success); font-weight: 600; }
-.cv-todo-done { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 20px 18px; border-top: 1px solid var(--cv-line); }
-.cv-todo-done button {
-  display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border: 0; border-radius: 8px; background: var(--neutral-soft); color: var(--cv-ink);
-  font: inherit; font-size: 13px; cursor: pointer;
-}
-.cv-todo-done button:hover { background: var(--primary-light); }
-.cv-todo-done svg { color: var(--success); }
+.cv-todo-none { display: flex; align-items: center; gap: 8px; padding: 14px 24px 8px; color: var(--success); font-weight: 600; }
 
-.cv-subnav { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px; }
+.cv-subnav { display: flex; flex-direction: column; padding: 6px 14px; }
 .cv-subnav .cv-sub {
-  display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border: 1px solid var(--cv-line); border-radius: 99px;
-  background: var(--bg-card); color: var(--cv-ink); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: background 0.15s, border-color 0.15s;
+  display: flex; align-items: center; gap: 9px; width: 100%; min-height: 38px; padding: 7px 10px; border: 0; border-top: 1px solid var(--cv-line); border-radius: 0;
+  background: transparent; color: var(--cv-ink); font: inherit; font-size: 13.5px; font-weight: 500; text-align: left; cursor: pointer; transition: background 0.15s;
 }
-.cv-subnav .cv-sub:hover { border-color: var(--border-strong); }
-.cv-subnav .cv-sub small { font-size: 12.5px; color: var(--cv-soft); }
+.cv-subnav .cv-sub:first-child { border-top: 0; }
+.cv-subnav .cv-sub:hover { background: var(--bg-subtle, rgba(0, 0, 0, 0.03)); }
+.cv-subnav .cv-sub svg { flex: none; }
+.cv-subnav .cv-sub small { margin-left: auto; font-size: 13px; color: var(--cv-soft); text-align: right; }
 .cv-subnav .cv-sub.is-ok svg { color: var(--success); }
 .cv-subnav .cv-sub.is-warn svg,
 .cv-subnav .cv-sub.is-bad svg { color: var(--warning); }
+.cv-subnav .cv-sub.is-refused svg { color: var(--error, #b42318); }
 .cv-subnav .cv-sub.is-warn small,
 .cv-subnav .cv-sub.is-bad small { color: var(--warning); font-weight: 600; }
-.cv-subnav .cv-sub[aria-current="true"] { background: var(--primary-fill); border-color: var(--primary-fill); color: var(--on-fill); }
-.cv-subnav .cv-sub-act { margin-left: 4px; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface, #fff); color: var(--cv-ink); font-size: 12px; font-weight: 600; line-height: 18px; }
-.cv-subnav .cv-sub[aria-current="true"] .cv-sub-act { background: transparent; border-color: currentColor; color: inherit; }
-.cv-subnav .cv-sub[aria-current="true"] small,
-.cv-subnav .cv-sub[aria-current="true"] svg { color: color-mix(in srgb, var(--on-fill) 85%, transparent); }
+.cv-subnav .cv-sub[aria-current="true"] { background: color-mix(in srgb, var(--primary-light) 55%, transparent); box-shadow: inset 3px 0 0 var(--primary-fill); }
+.cv-subnav .cv-sub-act { flex: none; color: var(--primary); font-size: 13px; font-weight: 600; white-space: nowrap; }
 .cv-tabwork .cv-work-pane > [data-pane]:not([hidden]) { animation: cv-rise 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 
 .cv-btn { transition: transform 0.12s, background 0.15s, border-color 0.15s; }

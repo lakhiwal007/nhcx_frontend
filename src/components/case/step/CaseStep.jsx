@@ -126,20 +126,22 @@ export function Pane({ id, hidden = false, children }) {
 
 const MARKS = { ok: Check, warn: AlertTriangle, bad: AlertTriangle, refused: XCircle, wait: Clock, idle: Minus };
 
-function TodoLine({ row, onOpen }) {
+function ItemList({ rows, current = null, onOpen }) {
   return (
-    <li className={`cv-todo-line is-${row.tone}`}>
-      <span className="cv-todo-dot" aria-hidden="true" />
-      <span className="cv-todo-line-text">
-        {row.name}
-        {row.fact && <small> · {row.fact}</small>}
-      </span>
-      {(row.act || !row.note) && (
-        <button type="button" className="cv-link" onClick={() => (row.onClick ? row.onClick() : onOpen(row.id))}>
-          {row.act || "Open"}
-        </button>
-      )}
-    </li>
+    <div className="cv-subnav">
+      {rows.map((row) => {
+        const Mark = MARKS[row.tone] || Minus;
+        const act = chipAct(row);
+        return (
+          <button key={row.id} type="button" className={`cv-sub is-${row.tone}`} aria-current={current === row.id ? "true" : undefined} onClick={() => (row.onClick ? row.onClick() : onOpen(row.id))}>
+            <Mark size={14} aria-hidden="true" />
+            {row.name}
+            {row.fact && <small>{row.fact}</small>}
+            {act && <span className="cv-sub-act">{act}</span>}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -154,11 +156,7 @@ function CompactTodo({ need, good, waiting, done, label, onOpen }) {
               {label} <span>{open.length}</span>
             </b>
           </div>
-          <ul className="cv-todo-lines">
-            {open.map((row) => (
-              <TodoLine key={row.id} row={row} onOpen={onOpen} />
-            ))}
-          </ul>
+          <ItemList rows={open} onOpen={onOpen} />
         </>
       ) : (
         <div className="cv-todo-none">
@@ -172,13 +170,7 @@ function CompactTodo({ need, good, waiting, done, label, onOpen }) {
               Done <span>{done.length}</span>
             </b>
           </div>
-          <div className="cv-todo-done">
-            {done.map((row) => (
-              <button key={row.id} type="button" onClick={() => onOpen(row.id)}>
-                <Check size={13} aria-hidden="true" /> {row.name} · {row.fact}
-              </button>
-            ))}
-          </div>
+          <ItemList rows={done} onOpen={onOpen} />
         </>
       )}
     </div>
@@ -319,19 +311,7 @@ export default function CaseStep({
               <CompactTodo need={need} good={good} waiting={waiting} done={done} label={sendStep ? "Fix before sending" : "To fix"} onOpen={openRow} />
             ) : (
               tabRows.length > 0 && (
-                <div className="cv-subnav">
-                  {tabRows.map((row) => {
-                    const Mark = MARKS[row.tone] || Minus;
-                    return (
-                      <button key={row.id} type="button" className={`cv-sub is-${row.tone}`} aria-current={tabShown === row.id ? "true" : undefined} onClick={() => openRow(row.id)}>
-                        <Mark size={14} aria-hidden="true" />
-                        {row.name}
-                        <small>{row.fact}</small>
-                        {chipAct(row) && <span className="cv-sub-act">{chipAct(row)}</span>}
-                      </button>
-                    );
-                  })}
-                </div>
+                <ItemList rows={tabRows} current={tabShown} onOpen={openRow} />
               )
             )}
           </div>
