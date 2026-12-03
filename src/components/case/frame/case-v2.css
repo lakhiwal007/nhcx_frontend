@@ -733,7 +733,7 @@
 .bio-steps li.is-current .bio-step-dot { border-color: var(--cv-primary); background: var(--cv-primary); color: #fff; }
 .bio-steps li.is-done .bio-step-dot { border-color: var(--cv-ok); color: var(--cv-ok); }
 .bio-face { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-.bio-qr { padding: 8px; background: #fff; border: 1px solid var(--cv-line); border-radius: var(--radius-md); line-height: 0; flex: none; }
+.bio-qr { padding: 0; background: #fff; border: 1px solid var(--cv-line); border-radius: var(--radius-md); line-height: 0; flex: none; }
 .bio-face-text { flex: 1 1 240px; min-width: 0; }
 .bio-wait { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; }
 .bio-wait.is-done { color: var(--cv-ok); }

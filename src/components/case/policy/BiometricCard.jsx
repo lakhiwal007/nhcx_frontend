@@ -58,7 +58,7 @@ function FacePanel({ ids, qrUrl, captured, aadhaar, mobile, setAadhaar, setMobil
       <Steps steps={["Scan the code", "Enter Aadhaar and mobile", "Verify"]} current={captured ? 1 : 0} />
       <div className="bio-face">
         <div className="bio-qr">
-          <QRCodeSVG value={qrUrl} size={144} />
+          <QRCodeSVG value={qrUrl} size={240} level="M" marginSize={4} />
         </div>
         <div className="bio-face-text">
           <div className="cv-row-title">Ask the patient to scan this with the ABHA app</div>
