@@ -15,6 +15,7 @@ const METHODS = [
   { value: "IRIS", label: "Iris", icon: Eye, hint: "Iris device here, or a pasted PID block." },
 ];
 const METHOD_WORD = { FACE_AUTH: "face", FINGERPRINT: "fingerprint", IRIS: "iris" };
+const DEAD_TXN = /expired|not found|invalid transaction/i;
 const DEVICE_PROMPT = { FINGERPRINT: "Finger on the device, then capture.", IRIS: "Ask the patient to look into the device, then capture." };
 const TITLES = { Preauth: "Beneficiary verification", Discharge: "Discharge verification" };
 const POLL_MS = 4000;
@@ -170,9 +171,12 @@ function Card({ caseId, stage, readOnly, onVerified, onCard }) {
         .catch((err) => {
           if (signal.aborted) return;
           markHandled(err);
-          setError(err?.message || "The scan could not be checked. This page keeps trying.");
+          if (DEAD_TXN.test(err?.message || "")) {
+            setFailed(true);
+            setError("This code has expired. Get a new code to scan.");
+          } else setError(err?.message || "The scan could not be checked. This page keeps trying.");
         }),
-    { active: face && !captured ? attemptId : null, intervalMs: POLL_MS, immediate: false },
+    { active: face && !captured && !failed ? attemptId : null, intervalMs: POLL_MS, immediate: false },
   );
 
   const reset = () => {
@@ -278,6 +282,13 @@ function Card({ caseId, stage, readOnly, onVerified, onCard }) {
         <div className="cv-card-body">
           <div className="cv-notice is-bad" role="alert">
             <div className="cv-notice-body">{error}</div>
+            {failed && panel && !readOnly && (
+              <div className="cv-notice-actions">
+                <button type="button" className="cv-btn" disabled={working} onClick={start}>
+                  {busy === "start" ? "Starting…" : face ? "Get a new code" : "Start over"}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -320,11 +331,6 @@ function Card({ caseId, stage, readOnly, onVerified, onCard }) {
             <button type="button" className="cv-btn is-primary" disabled={working || !ready} title={ready ? undefined : face ? "Scan, then enter Aadhaar and mobile." : "Capture from the device or paste the PID block first."} onClick={verify}>
               {busy === "verify" ? "Verifying…" : "Verify"}
             </button>
-            {failed && (
-              <button type="button" className="cv-btn" disabled={working} onClick={start}>
-                Start over
-              </button>
-            )}
             <button type="button" className="cv-btn" disabled={working} onClick={reset}>
               Cancel
             </button>
