@@ -71,11 +71,13 @@ export default function TaskDrawer({ task, open, onClose, onDone, allFacilitiesM
     { success: "Pre-auth withdrawn from the previous payer", onDone },
   );
 
-  const complete = useSend(() => api.completeTask(taskId, { note: "Actioned from Work Queue" }), {
-    confirm: true,
-    success: "Task marked done",
-    onDone,
-  });
+  const complete = useSend(
+    async () => {
+      const res = await api.completeTask(taskId, { note: "Actioned from Work Queue" });
+      return res?.manual_completion ? "Task marked done" : "Already done";
+    },
+    { confirm: true, success: (msg) => msg, onDone },
+  );
 
   const undo = useSend(() => api.reopenTask(taskId), { success: "Task back in the queue", onDone });
   const reprioritise = useSend((value) => api.setTaskPriority(taskId, value), { success: "Priority changed", onDone });
