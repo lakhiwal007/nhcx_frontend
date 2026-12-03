@@ -35,7 +35,7 @@ const plain = (value) =>
     .replace(/[‘’]/g, "'")
     .replace(/[“”]/g, '"')
     .replace(/\t/g, "  ")
-    .replace(/[^\x20-\x7E\n]/g, "");
+    .replace(/[^\x20-\x7E\n\xA0-\xFF]+(?:\s+[^\x20-\x7E\n\xA0-\xFF]+)*/g, "[non-Latin text, see FHIR]");
 
 const rupees = (v) => (v == null || v === "" ? "-" : `Rs. ${Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`);
 
@@ -379,6 +379,44 @@ function makeDoc(pdf, fonts, c) {
       }
     },
 
+    attach(f, n) {
+      const label = `Document ${n}: ${f.title}`;
+      const band = (p) => {
+        const { width: pw, height: ph } = p.getSize();
+        p.drawRectangle({ x: 0, y: ph - 18, width: pw, height: 18, color: c.brand, opacity: 0.92 });
+        p.drawText(plain(label).slice(0, 110), { x: 10, y: ph - 12.5, size: 8, font: fonts.bold, color: c.white });
+      };
+      if (f.ready.kind === "pdf") {
+        f.ready.pages.forEach((p, i) => {
+          pdf.addPage(p);
+          if (i === 0) band(p);
+        });
+        page = null;
+        return;
+      }
+      newPage();
+      rect(0, H - 36, W, 36, c.brand);
+      text(label, M, H - 23, 11, fonts.bold, c.white);
+      y = H - 60;
+      if (f.ready.kind === "image") {
+        const img = f.ready.image;
+        const scale = Math.min(CW / img.width, (y - BOTTOM) / img.height);
+        page.drawImage(img, { x: M + (CW - img.width * scale) / 2, y: y - img.height * scale, width: img.width * scale, height: img.height * scale });
+        page = null;
+        return;
+      }
+      String(f.ready.text)
+        .split("\n")
+        .forEach((l) => {
+          wrap(l || " ", fonts.mono, 8, CW).forEach((w) => {
+            ensure(11);
+            text(w, M, y, 8, fonts.mono, c.ink);
+            y -= 11;
+          });
+        });
+      page = null;
+    },
+
     finish(caseRef) {
       const total = pdf.getPageCount();
       pdf.getPages().forEach((p, i) => {
@@ -409,35 +447,29 @@ function makeDoc(pdf, fonts, c) {
   };
 }
 
-async function appendFile(pdf, file, PDFDocument) {
+async function prepareFile(pdf, file, PDFDocument) {
   const data = file?.data;
-  if (!data) return false;
+  if (!data) return null;
   const bytes = Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0));
   const type = String(file.content_type || file.contentType || "").toLowerCase();
   if (type.includes("pdf")) {
     const source = await PDFDocument.load(bytes, { ignoreEncryption: true });
-    const pages = await pdf.copyPages(source, source.getPageIndices());
-    pages.forEach((p) => pdf.addPage(p));
-    return true;
+    return { kind: "pdf", pages: await pdf.copyPages(source, source.getPageIndices()) };
   }
-  if (type.includes("png") || type.includes("jpeg") || type.includes("jpg")) {
-    const image = type.includes("png") ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes);
-    const scale = Math.min(CW / image.width, (H - M * 2 - 30) / image.height, 1);
-    const p = pdf.addPage([W, H]);
-    p.drawImage(image, { x: M, y: H - M - image.height * scale, width: image.width * scale, height: image.height * scale });
-    return true;
-  }
-  return false;
+  if (type.includes("png")) return { kind: "image", image: await pdf.embedPng(bytes) };
+  if (type.includes("jpeg") || type.includes("jpg")) return { kind: "image", image: await pdf.embedJpg(bytes) };
+  if (type.startsWith("text/") || type.includes("json") || type.includes("xml")) return { kind: "text", text: new TextDecoder().decode(bytes) };
+  return null;
 }
 
-async function sentFiles(caseId) {
+async function sentFiles(caseId, pdf, PDFDocument) {
   const out = [];
   for (const stage of ["preauth", "claim"]) {
     const list = await api.getCaseFiles(caseId, stage).catch(() => null);
     for (const file of list?.files || []) {
       const full = await api.getCaseFile(caseId, { stage, sequence: file.sequence }).catch(() => null);
-      const type = String(full?.content_type || full?.contentType || "").toLowerCase();
-      out.push({ stage, title: file.title || full?.title || "Document", file: full, inPack: !!full?.data && /pdf|png|jpe?g/.test(type) });
+      const ready = await prepareFile(pdf, full, PDFDocument).catch(() => null);
+      out.push({ stage, title: file.title || full?.title || "Document", ready });
     }
   }
   return out;
@@ -479,16 +511,16 @@ function plainGroups(d, groups) {
 
 export async function buildClaimPack({ caseId, record, patient, facilityName, includeFhir = false }) {
   const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
+  const pdf = await PDFDocument.create();
   const [timeline, files, formLists] = await Promise.all([
     api.getCaseTimeline(caseId, { limit: 500 }).catch(() => null),
-    sentFiles(caseId),
+    sentFiles(caseId, pdf, PDFDocument),
     Promise.all(["preauth", "claim"].map((stage) => api.getPayerForms(caseId, stage).catch(() => null))),
   ]);
   const forms = formIndex(formLists);
   const events = [...(timeline?.events || [])].sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
   const list = await exchanges(caseId, sendsOf(events));
 
-  const pdf = await PDFDocument.create();
   const fonts = {
     regular: await pdf.embedFont(StandardFonts.Helvetica),
     bold: await pdf.embedFont(StandardFonts.HelveticaBold),
@@ -582,7 +614,7 @@ export async function buildClaimPack({ caseId, record, patient, facilityName, in
 
   section("Documents", () => {
     if (!files.length) d.para("No documents were sent with this case.", { color: c.muted });
-    else d.table({ columns: ["#", "Stage", "Document", "In this pack"], rows: files.map((f, i) => [String(i + 1), f.stage === "claim" ? "Claim" : "Pre-auth", f.title, f.inPack ? "Attached at the end" : "Open from the case"]) });
+    else d.table({ columns: ["#", "Stage", "Document", "In this pack"], rows: files.map((f, i) => [String(i + 1), f.stage === "claim" ? "Claim" : "Pre-auth", f.title, f.ready ? "Attached at the end" : "Could not be read, open from the case"]) });
   });
 
 
@@ -604,11 +636,8 @@ export async function buildClaimPack({ caseId, record, patient, facilityName, in
       });
     });
 
-  const skipped = [];
-  for (const f of files) {
-    const added = f.inPack && (await appendFile(pdf, f.file, PDFDocument).catch(() => false));
-    if (!added) skipped.push(f.title);
-  }
+  const skipped = files.filter((f) => !f.ready).map((f) => f.title);
+  files.forEach((f, i) => f.ready && d.attach(f, i + 1));
 
   d.outline(outlineSpot, [["Summary", 1], ...starts], `${list.length} requests sent  |  ${files.length} documents${includeFhir ? "  |  FHIR included" : ""}`);
   d.finish(caseRef);
