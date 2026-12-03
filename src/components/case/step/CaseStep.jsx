@@ -244,7 +244,10 @@ export default function CaseStep({
   const need = todo.filter((r) => r.blocks || r.tone === "refused");
   const good = todo.filter((r) => !r.blocks && r.tone !== "refused");
   const done = allRows.filter((r) => r.tone === "ok");
-  const hasTodoTab = todo.length + waiting.length + done.length > 0;
+  const single = checklist.length === 1 && extras.length === 0;
+  const hasTodoTab = !single && todo.length + waiting.length + done.length > 0;
+  const total = allRows.length + extras.length;
+  const ringText = `${done.length} of ${total} done${waiting.length ? `, ${waiting.length} waiting` : ""}`;
   const firstTab = (waiting[0] || allRows.find((r) => paneIds.includes(r.id)))?.tab ?? checklist[0]?.id;
   const openTab = allRows.find((r) => r.id === shown)?.tab ?? firstTab;
   const payerSpoke = todo.some((r) => r.tone === "refused");
@@ -295,20 +298,20 @@ export default function CaseStep({
                   To do {todo.length > 0 && <span className="cv-tab-count">{todo.length}</span>}
                 </button>
               )}
-              {checklist.map((g) => (
+              {!single && checklist.map((g) => (
                 <button key={g.id} type="button" role="tab" className="cv-tab" aria-selected={activeTab === g.id} onClick={() => openGroup(g)}>
                   {g.title}
                   {g.rows.some((r) => r.tone === "bad" || r.tone === "warn" || r.tone === "refused") && <span className="cv-tab-dot" aria-label="has open items" />}
                 </button>
               ))}
-              <span className="cv-tab-slider" aria-hidden="true" />
-              {todo.length + done.length > 0 && (
-                <span className="cv-tab-ring" title={`${done.length} of ${todo.length + done.length} done`}>
+              {!single && <span className="cv-tab-slider" aria-hidden="true" />}
+              {total > 0 && (
+                <span className="cv-tab-ring" title={ringText}>
                   <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
                     <circle cx="15" cy="15" r="12" className="cv-ring-track" />
-                    <circle cx="15" cy="15" r="12" className="cv-ring-fill" transform="rotate(-90 15 15)" style={{ strokeDashoffset: 75.4 * (1 - done.length / (todo.length + done.length)) }} />
+                    <circle cx="15" cy="15" r="12" className="cv-ring-fill" transform="rotate(-90 15 15)" style={{ strokeDashoffset: 75.4 * (1 - done.length / total) }} />
                   </svg>
-                  {done.length} of {todo.length + done.length} done
+                  {ringText}
                 </span>
               )}
             </div>
