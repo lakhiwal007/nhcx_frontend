@@ -150,20 +150,6 @@ function OpenLines({ rows, current = null, onOpen }) {
   );
 }
 
-function DonePills({ rows, current = null, onOpen }) {
-  return (
-    <div className="cv-bpills">
-      {rows.map((row) => (
-        <button key={row.id} type="button" className={`cv-bpill is-${row.tone}`} aria-current={current === row.id ? "true" : undefined} onClick={() => (row.onClick ? row.onClick() : onOpen(row.id))}>
-          {row.tone === "ok" && <Check size={13} strokeWidth={3} aria-hidden="true" />}
-          {row.name}
-          {row.fact && <small> · {row.fact}</small>}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 const isDone = (row) => row.tone === "ok" || row.tone === "idle";
 
 function ItemList({ rows, current = null, onOpen }) {
@@ -172,7 +158,7 @@ function ItemList({ rows, current = null, onOpen }) {
   return (
     <div className="cv-bbody">
       {open.length > 0 && <OpenLines rows={open} current={current} onOpen={onOpen} />}
-      {done.length > 0 && <DonePills rows={done} current={current} onOpen={onOpen} />}
+      {done.length > 0 && <OpenLines rows={done} current={current} onOpen={onOpen} />}
     </div>
   );
 }
@@ -198,7 +184,7 @@ function CompactTodo({ need, good, waiting, done, label, onOpen }) {
           <div className="cv-bgrp">
             Done <span className="cv-bcount">{done.length}</span>
           </div>
-          <DonePills rows={done} onOpen={onOpen} />
+          <OpenLines rows={done} onOpen={onOpen} />
         </>
       )}
     </div>
