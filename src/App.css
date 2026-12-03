@@ -269,18 +269,38 @@ h3,
     color: var(--primary);
 }
 
-/* Active item: a raised surface that slides between items (framer layoutId),
-   with a short accent bar on the leading edge. */
-.nav-active-pill {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: var(--bg-card);
-    border-radius: var(--radius-xs);
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 0 0 1px var(--shell-line);
+.sidebar-nav {
+    position: relative;
 }
 
-.nav-active-pill::before {
+.sidebar-nav a {
+    z-index: 1;
+}
+
+.nav-glass {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    opacity: 0;
+    border-radius: var(--radius-xs);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--bg-card) 92%, transparent), color-mix(in srgb, var(--bg-card) 62%, transparent));
+    border: 1px solid color-mix(in srgb, var(--shell-line) 80%, white 20%);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.7), 0 4px 12px rgba(15, 23, 42, 0.08);
+    backdrop-filter: blur(8px) saturate(170%);
+    -webkit-backdrop-filter: blur(8px) saturate(170%);
+}
+
+[data-theme="dark"] .nav-glass {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.3), 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.nav-glass::before {
     content: "";
     position: absolute;
     left: 0;
@@ -289,6 +309,27 @@ h3,
     width: 3px;
     border-radius: 0 3px 3px 0;
     background: var(--primary);
+}
+
+.nav-glass::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -70%;
+    width: 60%;
+    background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--primary) 22%, rgba(255, 255, 255, 0.6)), transparent);
+    transform: skewX(-20deg);
+}
+
+.nav-glass.is-shining::after {
+    animation: command-glass-shine 0.9s 0.35s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nav-glass.is-shining::after {
+        animation: none;
+    }
 }
 
 .nav-label {
@@ -368,7 +409,7 @@ h3,
     box-shadow: 0 0 0 2px var(--bg-canvas);
 }
 
-.sidebar.collapsed .nav-active-pill::before {
+.sidebar.collapsed .nav-glass::before {
     display: none;
 }
 
@@ -1930,7 +1971,7 @@ select.input-modern option {
         font-size: 0;
         box-shadow: 0 0 0 2px var(--bg-canvas);
     }
-    .sidebar .nav-active-pill::before,
+    .sidebar .nav-glass::before,
     .sidebar .sidebar-collapse-btn {
         display: none;
     }

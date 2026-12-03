@@ -1,7 +1,8 @@
-import { NavLink, Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { useRef } from "react";
+import { NavLink, Link, useLocation } from "react-router-dom";
 import { X, Building2, Globe, ChevronsUpDown, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import BrandMark from "./BrandMark";
+import useGlass from "./useGlass";
 import { SETTINGS_ITEM } from "../../shell/shellNav";
 
 export default function Sidebar({ items, collapsed, onToggleCollapse, mobileOpen, onCloseMobile, facility, urgent, reduceMotion }) {
@@ -9,6 +10,10 @@ export default function Sidebar({ items, collapsed, onToggleCollapse, mobileOpen
     { label: "Claims", items: items.filter((i) => i.to !== "/registry") },
     { label: "Records", items: items.filter((i) => i.to === "/registry") },
   ];
+  const location = useLocation();
+  const navRef = useRef(null);
+  const glassRef = useRef(null);
+  useGlass(navRef, glassRef, { selector: ".sidebar-nav-group > a.active", vertical: true, reduceMotion, watch: `${location.pathname}|${collapsed}` });
   return (
     <aside className={`sidebar${collapsed ? " collapsed" : ""}${mobileOpen ? " mobile-show" : ""}`} aria-label="Main navigation">
       <div className="sidebar-brand">
@@ -35,20 +40,16 @@ export default function Sidebar({ items, collapsed, onToggleCollapse, mobileOpen
         </Link>
       )}
 
-      <nav className="sidebar-nav">
+      <nav className="sidebar-nav" ref={navRef}>
+        <span className="nav-glass" ref={glassRef} aria-hidden="true" />
         {groups.map((group) => (
           <div key={group.label} className="sidebar-nav-group">
             <div className="sidebar-nav-label">{group.label}</div>
             {group.items.map(({ to, icon: Icon, label, badgeLabel, badgeTone }) => (
               <NavLink key={to} to={to} title={label} onClick={onCloseMobile} className={({ isActive }) => (isActive ? "active" : "")}>
-                {({ isActive }) => (
-                  <>
-                    {isActive && <motion.span className="nav-active-pill" layoutId={reduceMotion ? undefined : "sidebar-active-pill"} transition={{ type: "spring", stiffness: 500, damping: 42 }} />}
-                    <Icon className="nav-icon" size={18} strokeWidth={1.9} aria-hidden="true" />
-                    <span className="nav-label">{label}</span>
-                    {badgeLabel && <span className={`nav-badge nav-badge--${badgeTone === "info" ? "info" : urgent ? "urgent" : "warning"}`}>{badgeLabel}</span>}
-                  </>
-                )}
+                <Icon className="nav-icon" size={18} strokeWidth={1.9} aria-hidden="true" />
+                <span className="nav-label">{label}</span>
+                {badgeLabel && <span className={`nav-badge nav-badge--${badgeTone === "info" ? "info" : urgent ? "urgent" : "warning"}`}>{badgeLabel}</span>}
               </NavLink>
             ))}
           </div>

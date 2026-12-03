@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { ChevronDown, Settings, SlidersHorizontal, Moon, Sun } from "lucide-react";
 import TipsToggle from "../../help/TipsToggle";
+import useGlass from "./useGlass";
 
 const GAP = 4;
 
@@ -23,47 +24,6 @@ function Pill({ item, urgent }) {
       <Badge badge={badge} tone={badgeTone} urgent={urgent} />
     </NavLink>
   );
-}
-
-function useGlass(navRef, glassRef, reduceMotion, pathname, fit) {
-  const last = useRef(null);
-  useLayoutEffect(() => {
-    const nav = navRef.current;
-    const glass = glassRef.current;
-    if (!nav || !glass) return undefined;
-    const place = (animate) => {
-      const pill = nav.querySelector(":scope > .command-nav-pill.active, :scope > .command-more > .command-nav-pill.active");
-      if (!pill) {
-        glass.style.opacity = "0";
-        last.current = null;
-        return;
-      }
-      const next = { left: pill.offsetLeft, width: pill.offsetWidth };
-      const prev = last.current;
-      glass.style.opacity = "1";
-      glass.style.left = `${next.left}px`;
-      glass.style.width = `${next.width}px`;
-      last.current = next;
-      if (!animate || reduceMotion || !prev || (prev.left === next.left && prev.width === next.width)) return;
-      const from = Math.min(prev.left, next.left);
-      const to = Math.max(prev.left + prev.width, next.left + next.width);
-      glass.animate(
-        [
-          { left: `${prev.left}px`, width: `${prev.width}px` },
-          { left: `${from}px`, width: `${to - from}px`, offset: 0.45 },
-          { left: `${next.left}px`, width: `${next.width}px` },
-        ],
-        { duration: 620, easing: "cubic-bezier(.5,0,.2,1)" },
-      );
-      glass.classList.remove("is-shining");
-      void glass.offsetWidth;
-      glass.classList.add("is-shining");
-    };
-    place(true);
-    const observer = new ResizeObserver(() => place(false));
-    observer.observe(nav);
-    return () => observer.disconnect();
-  }, [navRef, glassRef, reduceMotion, pathname, fit]);
 }
 
 function useDismiss(open, setOpen, ref) {
@@ -128,7 +88,7 @@ export default function CommandNav({ items, urgent, reduceMotion }) {
     overflow = [bumped, ...overflow.filter((i) => i !== activeHidden)];
   }
   const glassRef = useRef(null);
-  useGlass(navRef, glassRef, reduceMotion, location.pathname, fit);
+  useGlass(navRef, glassRef, { selector: ":scope > .command-nav-pill.active, :scope > .command-more > .command-nav-pill.active", reduceMotion, watch: `${location.pathname}|${fit}` });
   const overflowBadge = overflow.reduce((sum, i) => sum + (i.badge > 0 ? i.badge : 0), 0);
 
   return (
