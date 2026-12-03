@@ -14,7 +14,8 @@ const named = (cc) => {
 const money = (m) => (m?.value == null ? "" : formatMoney(m.value));
 const when = (v) => {
   if (!v) return "";
-  return /T\d\d:\d\d/.test(v) && !/T00:00:00/.test(v) ? formatDateTime(v) : formatDate(v);
+  const out = /T\d\d:\d\d/.test(v) && !/T00:00:00/.test(v) ? formatDateTime(v, "") : formatDate(v, "");
+  return out || String(v);
 };
 const period = (p) => [when(p?.start), when(p?.end)].filter(Boolean).join(" to ");
 const ISO = /^\d{4}-\d{2}-\d{2}(T[\d:.]+([+-]\d{2}:\d{2}|Z)?)?$/;
@@ -320,12 +321,13 @@ const EXTRACT = {
 
 function context(bundle, forms) {
   const byRef = {};
-  (bundle?.entry || []).forEach((e) => {
+  const entries = (bundle?.entry || []).filter((e) => e?.resource);
+  entries.forEach((e) => {
     if (!e?.resource) return;
     if (e.fullUrl) byRef[e.fullUrl] = e.resource;
     byRef[`${e.resource.resourceType}/${e.resource.id}`] = e.resource;
   });
-  const main = (bundle?.entry || []).map((e) => e.resource).find((r) => ["Claim", "CoverageEligibilityRequest", "ClaimResponse", "CoverageEligibilityResponse"].includes(r?.resourceType));
+  const main = entries.map((e) => e.resource).find((r) => ["Claim", "CoverageEligibilityRequest", "ClaimResponse", "CoverageEligibilityResponse"].includes(r?.resourceType));
   const refOf = (x) => x?.reference;
   return {
     orgName: (ref) => ref?.display || byRef[refOf(ref)]?.name || "",
