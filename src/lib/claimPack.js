@@ -168,10 +168,17 @@ function makeDoc(pdf, fonts, c) {
     },
 
     section(title) {
-      const at = newPage();
-      rect(0, H - 64, W, 64, c.brand);
-      text(title, M, H - 42, 18, fonts.bold, c.white);
-      y = H - 92;
+      if (!page || room() < 140) newPage();
+      else y -= 14;
+      rect(M, y - 8, CW, 24, c.brand);
+      text(title, M + 10, y, 12, fonts.bold, c.white);
+      y -= 30;
+      return pdf.getPageCount();
+    },
+
+    reserve(h) {
+      const at = { page: pdf.getPageCount() - 1, y };
+      y -= h;
       return at;
     },
 
@@ -230,9 +237,9 @@ function makeDoc(pdf, fonts, c) {
         });
         y -= h;
         page.drawLine({ start: { x: M, y: y + 4 }, end: { x: W - M, y: y + 4 }, thickness: 0.4, color: c.line });
-        y -= 8;
+        y -= 3;
       }
-      y -= 4;
+      y -= 2;
     },
 
     table({ title, columns, rows, align = [] }) {
@@ -309,7 +316,7 @@ function makeDoc(pdf, fonts, c) {
       y -= h;
     },
 
-    code(caption, json) {
+    code(json) {
       const size = 6.8;
       const step = 8.6;
       const cw = fonts.mono.widthOfTextAtSize("M", size);
@@ -360,7 +367,6 @@ function makeDoc(pdf, fonts, c) {
         page.drawCircle({ x: M + 9, y: y + 0.5, size: 2.6, color: c.bad });
         page.drawCircle({ x: M + 18, y: y + 0.5, size: 2.6, color: c.warn });
         page.drawCircle({ x: M + 27, y: y + 0.5, size: 2.6, color: c.ok });
-        text(firstBlock ? caption : `${caption} (continued)`, M + 38, y - 2, 7, fonts.bold, c.codeText);
         let yy = y - head - 2;
         chunk.forEach((l) => {
           drawLine(l, yy);
@@ -383,22 +389,22 @@ function makeDoc(pdf, fonts, c) {
       });
     },
 
-    outline(pageIndex, entries, note) {
-      const p = pdf.getPage(pageIndex);
-      p.drawRectangle({ x: 0, y: H - 64, width: W, height: 64, color: c.brand });
-      p.drawText("Contents", { x: M, y: H - 42, size: 18, font: fonts.bold, color: c.white });
-      let yy = H - 110;
+    outline(spot, entries, note) {
+      const p = pdf.getPage(spot.page);
+      p.drawText("CONTENTS", { x: M, y: spot.y - 4, size: 7.5, font: fonts.bold, color: c.brand });
+      p.drawLine({ start: { x: M, y: spot.y - 8 }, end: { x: W - M, y: spot.y - 8 }, thickness: 0.6, color: c.brandLight });
+      let yy = spot.y - 24;
       entries.forEach(([title, num], i) => {
         const t = `${String(i + 1).padStart(2, "0")}   ${plain(title)}`;
-        p.drawText(t, { x: M, y: yy, size: 11, font: fonts.regular, color: c.ink });
+        p.drawText(t, { x: M, y: yy, size: 9.5, font: fonts.regular, color: c.ink });
         const n = String(num);
-        const nx = W - M - fonts.bold.widthOfTextAtSize(n, 11);
-        const start = M + fonts.regular.widthOfTextAtSize(t, 11) + 8;
+        const nx = W - M - fonts.bold.widthOfTextAtSize(n, 9.5);
+        const start = M + fonts.regular.widthOfTextAtSize(t, 9.5) + 8;
         for (let x = start; x < nx - 8; x += 5) p.drawCircle({ x, y: yy + 3, size: 0.6, color: c.muted });
-        p.drawText(n, { x: nx, y: yy, size: 11, font: fonts.bold, color: c.brand });
-        yy -= 26;
+        p.drawText(n, { x: nx, y: yy, size: 9.5, font: fonts.bold, color: c.brand });
+        yy -= 16;
       });
-      p.drawText(plain(note), { x: M, y: yy - 10, size: 9, font: fonts.regular, color: c.muted });
+      p.drawText(plain(note), { x: M, y: yy - 4, size: 8, font: fonts.regular, color: c.muted });
     },
   };
 }
@@ -430,7 +436,8 @@ async function sentFiles(caseId) {
     const list = await api.getCaseFiles(caseId, stage).catch(() => null);
     for (const file of list?.files || []) {
       const full = await api.getCaseFile(caseId, { stage, sequence: file.sequence }).catch(() => null);
-      out.push({ stage, title: file.title || full?.title || "Document", file: full });
+      const type = String(full?.content_type || full?.contentType || "").toLowerCase();
+      out.push({ stage, title: file.title || full?.title || "Document", file: full, inPack: !!full?.data && /pdf|png|jpe?g/.test(type) });
     }
   }
   return out;
@@ -526,7 +533,7 @@ export async function buildClaimPack({ caseId, record, patient, facilityName, in
       ["OPD visit", stay.visited_at && formatDate(stay.visited_at)],
     ].filter(([, v]) => v),
   );
-  const outlineIndex = d.newPage() - 1;
+  const outlineSpot = d.reserve(150);
 
   const starts = [];
   const section = (title, fn) => {
@@ -575,32 +582,35 @@ export async function buildClaimPack({ caseId, record, patient, facilityName, in
 
   section("Documents", () => {
     if (!files.length) d.para("No documents were sent with this case.", { color: c.muted });
-    else d.table({ columns: ["#", "Stage", "Document"], rows: files.map((f, i) => [String(i + 1), f.stage === "claim" ? "Claim" : "Pre-auth", f.title]) });
+    else d.table({ columns: ["#", "Stage", "Document", "In this pack"], rows: files.map((f, i) => [String(i + 1), f.stage === "claim" ? "Claim" : "Pre-auth", f.title, f.inPack ? "Attached at the end" : "Open from the case"]) });
   });
 
-  const skipped = [];
-  for (const f of files) {
-    const added = await appendFile(pdf, f.file, PDFDocument).catch(() => false);
-    if (!added) skipped.push(f.title);
-  }
-  if (skipped.length) {
-    d.section("Not included");
-    d.para(`Open these from the case: ${skipped.join(", ")}.`);
-  }
 
   if (includeFhir)
     section("Appendix: FHIR", () => {
-      d.para("Each request as sent, then the payer's answer as received. File contents are left out and attached under Documents. Select and copy any block.", { color: c.muted, size: 8.5 });
+      d.para("Each request as sent, then the payer's answer as received. File contents are left out; the files are attached at the end.", { color: c.muted, size: 8.5 });
       d.gap(6);
       list.forEach(({ send, outbound, inbound }, i) => {
         d.heading(`${i + 1}. ${send.title || humanize(send.workflow)}`, { meta: formatDateTime(send.ts) });
-        if (outbound) d.code("request.json", JSON.stringify(withoutData(outbound), null, 2));
-        if (inbound) d.code("payer-answer.json", JSON.stringify(withoutData(inbound), null, 2));
+        if (outbound) {
+          d.para("Request", { size: 8, color: c.muted, font: fonts.bold });
+          d.code(JSON.stringify(withoutData(outbound), null, 2));
+        }
+        if (inbound) {
+          d.para("Payer answer", { size: 8, color: c.muted, font: fonts.bold });
+          d.code(JSON.stringify(withoutData(inbound), null, 2));
+        }
         if (!outbound && !inbound) d.para("No FHIR kept for this send.", { color: c.muted, size: 8.5 });
       });
     });
 
-  d.outline(outlineIndex, [["Summary", 1], ...starts], `${list.length} requests sent  |  ${files.length} documents${includeFhir ? "  |  FHIR included" : ""}`);
+  const skipped = [];
+  for (const f of files) {
+    const added = f.inPack && (await appendFile(pdf, f.file, PDFDocument).catch(() => false));
+    if (!added) skipped.push(f.title);
+  }
+
+  d.outline(outlineSpot, [["Summary", 1], ...starts], `${list.length} requests sent  |  ${files.length} documents${includeFhir ? "  |  FHIR included" : ""}`);
   d.finish(caseRef);
 
   const bytes = await pdf.save();
