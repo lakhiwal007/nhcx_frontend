@@ -15,10 +15,11 @@ import { StageTrack } from "../ui/caseJourney";
 import { SEARCH_FIELD_OPTIONS, SEARCH_FIELD_PLACEHOLDERS, normalizeMobile } from "../../domain/searchFields";
 import CommunicationDetailDrawer from "../communications/CommunicationDetail";
 import PatientHeader, { Avatar } from "./PatientHeader";
-import { AdmissionsLedger, CasesLedger, MessagesLedger, AdmissionDrawer, CaseDrawer } from "./CaseLedger";
+import { AdmissionsLedger, OpdLedger, CasesLedger, MessagesLedger, AdmissionDrawer, CaseDrawer } from "./CaseLedger";
+import VisitKindToggle from "../ui/VisitKindToggle";
 import StartCasePrompt from "./StartCasePrompt";
 import StartVisitPrompt from "./StartVisitPrompt";
-import { currentAdmission, isOpenCase, sortedVisits, patientCases, casesOfVisit, estimatedBill } from "./registryUtil";
+import { currentAdmission, isOpenCase, sortedVisits, patientCases, casesOfVisit, estimatedBill, admissionsOf, opdVisitsOf, startVisitState } from "./registryUtil";
 
 const PAGE_SIZE = 20;
 
@@ -52,6 +53,7 @@ function PatientDetail({ patient }) {
   const readOnly = useReadOnly();
   const [extra, setExtra] = useState({ key: null, tasks: [], communications: [], error: null });
   const [tab, setTab] = useState("admissions");
+  const [visitKind, setVisitKind] = useState(null);
   const [openVisit, setOpenVisit] = useState(null);
   const [openCase, setOpenCase] = useState(null);
   const [drawerComm, setDrawerComm] = useState(null);
@@ -76,6 +78,9 @@ function PatientDetail({ patient }) {
 
   const visits = sortedVisits(patient);
   const current = currentAdmission(visits);
+  const stays = admissionsOf(visits);
+  const opdVisits = opdVisitsOf(visits);
+  const shownKind = visitKind || (!stays.length && opdVisits.length ? "opd" : "ipd");
   const cases = patientCases(patient);
   const caseCount = Math.max(patient.cashless_cases_count || 0, cases.length);
   const sameCase = (t, c) => c.cashless_case_id != null && String(t.cashless_case_id) === String(c.cashless_case_id);
@@ -84,7 +89,7 @@ function PatientDetail({ patient }) {
   const from = `/registry?child_id=${childId}`;
 
   const goStartCase = (visit) => {
-    navigate(`/case/${childId}/payer`, { state: { admission_id: visit?.admission_id ?? visit?.admission_no ?? null, newCase: true, estimatedBillAmount: estimatedBill(visit), from } });
+    navigate(`/case/${childId}/payer`, { state: { ...startVisitState(visit), newCase: true, estimatedBillAmount: estimatedBill(visit), from } });
   };
   const startCase = (visit) => {
     const ofVisit = casesOfVisit(visit).map((c) => String(c.cashless_case_id));
@@ -119,7 +124,7 @@ function PatientDetail({ patient }) {
   const unread = communications.filter((c) => !c.provider_read).length;
   const sortedComms = [...communications].sort((a, b) => String(b.received_at || b.sent_at || "").localeCompare(String(a.received_at || a.sent_at || "")));
   const tabs = [
-    { key: "admissions", label: "Admissions", count: visits.length },
+    { key: "admissions", label: "Visits", count: visits.length },
     { key: "cases", label: "Cashless cases", count: caseCount, alert: tasks.length ? `${tasks.length} task${tasks.length === 1 ? "" : "s"}` : null },
     { key: "messages", label: "Payer messages", count: extraLoaded ? communications.length : "–", alert: unread ? `${unread} unread` : null },
   ];
@@ -145,7 +150,14 @@ function PatientDetail({ patient }) {
               <div className="cv-notice-body">Pending tasks and payer messages could not be read, so the counts may be wrong: {extra.error}</div>
             </div>
           )}
-          {tab === "admissions" && <AdmissionsLedger visits={visits} onOpen={setOpenVisit} />}
+          {tab === "admissions" && (
+            <>
+              <div className="pt-visit-head">
+                <VisitKindToggle value={shownKind} onChange={setVisitKind} counts={{ ipd: stays.length, opd: opdVisits.length }} />
+              </div>
+              {shownKind === "opd" ? <OpdLedger visits={opdVisits} onOpen={setOpenVisit} /> : <AdmissionsLedger visits={stays} onOpen={setOpenVisit} />}
+            </>
+          )}
           {tab === "cases" && (
             <>
               <CasesLedger cases={cases} tasksFor={tasksFor} onOpen={setOpenCase} />
@@ -434,7 +446,7 @@ export default function PatientProfile() {
         onCancel={() => setVisitPrompt(null)}
         onStart={(child, visit) => {
           setVisitPrompt(null);
-          navigate(`/case/${child.child_id}/payer`, { state: { newCase: true, admission_id: visit?.admission_id ?? visit?.admission_no ?? null, estimatedBillAmount: estimatedBill(visit), from: "/registry" } });
+          navigate(`/case/${child.child_id}/payer`, { state: { newCase: true, ...startVisitState(visit), estimatedBillAmount: estimatedBill(visit), from: "/registry" } });
         }}
       />
     </div>

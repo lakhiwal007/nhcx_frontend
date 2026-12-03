@@ -86,11 +86,14 @@ function CaseWorkspace({ reportCase }) {
 
   const isNewCase = !!location.state?.newCase || (!!saved && !saved.cashless_case_id);
   const navAdmissionId = location.state?.admission_id ?? saved?.admission_id ?? null;
+  const navAppointmentId = location.state?.appointment_id ?? saved?.appointment_id ?? null;
 
   const [caseState, setCaseState] = useState({
     payer: null,
     policy: null,
     admission_id: location.state?.admission_id || null,
+    appointment_id: location.state?.appointment_id || null,
+    visit_type: location.state?.visit_type || (location.state?.appointment_id ? "opd" : "ipd"),
     estimatedBillAmount: location.state?.estimatedBillAmount || null,
     cashless_case_id: resumeCaseId || null,
     claim_id: location.state?.claim_id || null,
@@ -256,7 +259,7 @@ function CaseWorkspace({ reportCase }) {
         setPatient(child);
         const prior = child.latest_claim;
         const priorMatchesTarget =
-          !!prior && !isNewCase && (resumeCaseId ? String(prior.cashless_case_id) === String(resumeCaseId) : !navAdmissionId || String(prior.admission_id ?? "") === String(navAdmissionId));
+          !!prior && !isNewCase && (resumeCaseId ? String(prior.cashless_case_id) === String(resumeCaseId) : navAppointmentId ? String(prior.appointment_id ?? "") === String(navAppointmentId) : !navAdmissionId || String(prior.admission_id ?? "") === String(navAdmissionId));
         if (priorMatchesTarget) {
           setSeed(prior);
           updateCaseState({
@@ -435,7 +438,7 @@ function CaseWorkspace({ reportCase }) {
   const expiry = effectiveCase?.policy_expiry || null;
   const clockLate = !!clock?.overdue;
   const stageWord = clock ? { preauth: "Pre-auth", discharge: "Discharge", claim: "Claim" }[clock.stage] || "Answer" : null;
-  const EXPIRY_WORDS = { expired_before_admission: "Policy ended before admission", ends_during_stay: "Policy ends during the stay", ends_soon: "Policy ends soon" };
+  const EXPIRY_WORDS = { expired_before_admission: effectiveCase?.visit_type === "opd" ? "Policy ended before the visit" : "Policy ended before admission", ends_during_stay: "Policy ends during the stay", ends_soon: "Policy ends soon" };
 
   return (
     <div className="cv-root">

@@ -8,7 +8,22 @@ const sum = (list, pick) => list.reduce((s, x) => s + (Number(pick(x)) || 0), 0)
 
 export const sortedVisits = (patient) => [...(patient?.visits || [])].sort((a, b) => String(b.started_at || "").localeCompare(String(a.started_at || "")));
 
-export const currentAdmission = (visits) => visits.find((v) => !v.ended_at) || visits[0] || null;
+export const isOpd = (v) => v?.visit_type === "opd";
+
+export const admissionsOf = (visits) => visits.filter((v) => !isOpd(v));
+
+export const opdVisitsOf = (visits) => visits.filter(isOpd);
+
+export const currentAdmission = (visits) => {
+  const stays = admissionsOf(visits);
+  return stays.find((v) => !v.ended_at) || stays[0] || null;
+};
+
+export const visitKey = (v) => (isOpd(v) ? `opd:${v.appointment_id}` : `ipd:${v.admission_id ?? v.admission_no ?? v.started_at}`);
+
+export const visitDiagnoses = (v) => (v?.diagnoses?.length ? v.diagnoses : v?.diagnosis ? [v.diagnosis] : []);
+
+export const startVisitState = (visit) => (isOpd(visit) ? { visit_type: "opd", appointment_id: visit.appointment_id, admission_id: null } : { visit_type: "ipd", admission_id: visit?.admission_id ?? visit?.admission_no ?? null });
 
 export const isOpenCase = (c) => !!c && !isSettled(c) && !/CANCELLED/i.test(c.preauth_status || "") && c.status !== "superseded" && c.status !== "closed";
 

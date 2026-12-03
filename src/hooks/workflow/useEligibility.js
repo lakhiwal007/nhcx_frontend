@@ -46,7 +46,7 @@ function usePlannedPackages(correlationId, codes) {
 
 export function useEligibility(ctx) {
   const { patient, caseState, updateCaseState, applyCase, caseRecord: full, caseLoading, caseError, reloadCase } = ctx;
-  const { payer, policy, admission_id: admissionId, cashless_case_id: caseId } = caseState;
+  const { payer, policy, admission_id: admissionId, appointment_id: appointmentId, cashless_case_id: caseId } = caseState;
   const childId = patient?.child_id;
 
   const needsPrepare = !caseId && !!payer && !!policy && !!childId;
@@ -56,7 +56,7 @@ export function useEligibility(ctx) {
 
   useEffect(() => {
     if (!needsPrepare) return undefined;
-    const key = `${childId}|${payer.code}|${policy.policy_number}|${admissionId || ""}|${prep.attempt}`;
+    const key = `${childId}|${payer.code}|${policy.policy_number}|${appointmentId ? `opd${appointmentId}` : admissionId || ""}|${prep.attempt}`;
     if (prepKey.current === key) return undefined;
     prepKey.current = key;
     setPrep((p) => (p.status === "idle" ? p : { ...p, status: "idle", error: null, sumInsured: null }));
@@ -67,7 +67,7 @@ export function useEligibility(ctx) {
           child_id: childId,
           payer_id: payer.code,
           policy_number: policy.policy_number,
-          ...(admissionId ? { admission_id: admissionId } : {}),
+          ...(appointmentId ? { appointment_id: appointmentId } : admissionId ? { admission_id: admissionId } : {}),
         });
         if (cancelled) return;
         applyCase(res);
@@ -85,7 +85,7 @@ export function useEligibility(ctx) {
       cancelled = true;
       if (prepKey.current === key) prepKey.current = null;
     };
-  }, [needsPrepare, childId, payer, policy, admissionId, prep.attempt, applyCase, updateCaseState]);
+  }, [needsPrepare, childId, payer, policy, admissionId, appointmentId, prep.attempt, applyCase, updateCaseState]);
 
   const retryPrepare = () => setPrep((p) => ({ status: "idle", error: null, sumInsured: null, attempt: p.attempt + 1 }));
 
@@ -129,7 +129,7 @@ export function useEligibility(ctx) {
             child_id: childId,
             payer_id: payer.code,
             policy_number: policy.policy_number,
-            ...(admissionId ? { admission_id: admissionId } : {}),
+            ...(appointmentId ? { appointment_id: appointmentId } : admissionId ? { admission_id: admissionId } : {}),
             force_refresh: true,
           });
       applyCase(res);

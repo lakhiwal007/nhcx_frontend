@@ -9,7 +9,8 @@ import { CaseStatusChip, StageTrack } from "../ui/caseJourney";
 import { formatDate, formatMoney, formatCaseRef, formatRelative, humanize, priorityLabel } from "../../lib/format.js";
 import { taskLabel } from "../../domain/tasks";
 import { commHeadline, commPreview } from "../../domain/communications";
-import { admissionMoney, amountOf, billingLabel, casesOfVisit, daysBetween, isOpenCase, money } from "./registryUtil";
+import DiagnosisList from "../ui/DiagnosisList";
+import { admissionMoney, amountOf, billingLabel, casesOfVisit, daysBetween, isOpd, isOpenCase, money, visitDiagnoses } from "./registryUtil";
 
 function Ledger({ columns, rows, label, empty }) {
   if (!rows.length) return <p className="pt-empty">{empty}</p>;
@@ -97,7 +98,7 @@ export function AdmissionsLedger({ visits, onOpen }) {
         ),
         care: (
           <>
-            <div className="pt-clip" title={v.diagnosis || undefined}>{v.diagnosis || "—"}</div>
+            <div><DiagnosisList names={visitDiagnoses(v)} /></div>
             <div className="pt-sub">{[v.primary_doctor?.name, v.primary_doctor?.specialization].filter(Boolean).join(" · ") || "—"}</div>
           </>
         ),
@@ -111,6 +112,38 @@ export function AdmissionsLedger({ visits, onOpen }) {
     };
   });
   return <Ledger columns={columns} rows={rows} label="Admissions" empty="No admissions yet." />;
+}
+
+export function OpdLedger({ visits, onOpen }) {
+  const columns = [
+    { key: "visit", label: "OPD visit" },
+    { key: "care", label: "Diagnosis · doctor" },
+    { key: "bill", label: "Bill", num: true },
+  ];
+  const rows = visits.map((v, i) => {
+    const m = admissionMoney(v);
+    const linked = casesOfVisit(v).map((c) => c.cashless_case_id).filter(Boolean);
+    return {
+      key: `opd${v.appointment_id ?? i}`,
+      onOpen: () => onOpen(v),
+      cells: {
+        visit: (
+          <>
+            <span className="pt-strong">{formatDate(v.started_at)}</span>
+            <div className="pt-sub mono">{linked.length ? linked.map((id) => formatCaseRef(id)).join(", ") : v.reason || "No case"}</div>
+          </>
+        ),
+        care: (
+          <>
+            <div><DiagnosisList names={visitDiagnoses(v)} empty="No diagnosis yet" /></div>
+            <div className="pt-sub">{[v.primary_doctor?.name, v.primary_doctor?.specialization].filter(Boolean).join(" · ") || "—"}</div>
+          </>
+        ),
+        bill: <span className="mono">{m.invoices.length ? formatMoney(m.finalBill) : "—"}</span>,
+      },
+    };
+  });
+  return <Ledger columns={columns} rows={rows} label="OPD visits" empty="No OPD visits yet." />;
 }
 
 export function CasesLedger({ cases, tasksFor, onOpen }) {
@@ -199,12 +232,15 @@ export function AdmissionDrawer({ visit, onClose, onStart, onResume, readOnly })
   const cases = casesOfVisit(v);
   const openCase = cases.find(isOpenCase) || null;
   const days = daysBetween(v.started_at, v.ended_at);
+  const opd = isOpd(v);
+  const stayLine = v.started_at ? `${formatDate(v.started_at)}${v.ended_at ? ` – ${formatDate(v.ended_at)} · ${days} day${days === 1 ? "" : "s"}` : ` · in hospital, day ${(days ?? 0) + 1}`}` : null;
+  const dx = visitDiagnoses(v);
   return (
     <Drawer
       open={open}
       onClose={onClose}
-      title={v.admission_no || "Admission"}
-      subtitle={v.started_at ? `${formatDate(v.started_at)}${v.ended_at ? ` – ${formatDate(v.ended_at)} · ${days} day${days === 1 ? "" : "s"}` : ` · in hospital, day ${(days ?? 0) + 1}`}` : null}
+      title={opd ? "OPD visit" : v.admission_no || "Admission"}
+      subtitle={opd ? formatDate(v.started_at) : stayLine}
       width={720}
       footer={
         !readOnly && (
@@ -215,7 +251,7 @@ export function AdmissionDrawer({ visit, onClose, onStart, onResume, readOnly })
               </Button>
             ) : (
               <Button variant="primary" write icon={Plus} onClick={() => onStart(v)}>
-                Start case for this admission
+                {opd ? "Start a case for this visit" : "Start case for this admission"}
               </Button>
             )}
           </div>
@@ -223,7 +259,7 @@ export function AdmissionDrawer({ visit, onClose, onStart, onResume, readOnly })
       }
     >
       <div className="cv-card-body pt-drawer-facts">
-        <div className="cv-kv"><span>Diagnosis</span><span>{v.diagnosis || "—"}</span></div>
+        <div className="cv-kv"><span>Diagnos{dx.length > 1 ? "es" : "is"}</span><span>{dx.length ? dx.join(", ") : "—"}</span></div>
         <div className="cv-kv"><span>Doctor</span><span>{[v.primary_doctor?.name, v.primary_doctor?.specialization].filter(Boolean).join(" · ") || "—"}</span></div>
         {v.reason && <div className="cv-kv"><span>Reason</span><span>{v.reason}</span></div>}
         {procedures.length > 0 && (
@@ -236,7 +272,7 @@ export function AdmissionDrawer({ visit, onClose, onStart, onResume, readOnly })
         {cases.length > 0 && <div className="cv-kv"><span>Cases</span><span className="mono">{cases.map((c) => formatCaseRef(c.cashless_case_id)).join(", ")}</span></div>}
       </div>
       {invoices.length === 0 ? (
-        <p className="pt-empty">No bill for this admission yet.</p>
+        <p className="pt-empty">{opd ? "No bill for this visit yet." : "No bill for this admission yet."}</p>
       ) : (
         <>
           <section className="cv-card">

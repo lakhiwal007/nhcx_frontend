@@ -143,6 +143,7 @@ export async function buildClaimPack({ caseId, record, patient, facilityName }) 
   w.row("Payer", record?.payer_name || (record?.payer_id && (await lookup(record.payer_id))) || record?.payer_id);
   w.row("Policy", record?.policy_number);
   w.row("Member id", record?.beneficiary_member_id);
+  if (stay.visited_at) w.row("OPD visit", formatDate(stay.visited_at));
   w.row("Admission", [stay.admission_no, stay.admitted_at && formatDate(stay.admitted_at)].filter(Boolean).join(" - "));
   w.row("Discharge", [stay.discharged_at && formatDate(stay.discharged_at), stay.discharge_how].filter(Boolean).join(" - "));
   const givenUp = !preauth.decision && (preauth.errors || []).some((e) => e?.code === "NO_ANSWER");

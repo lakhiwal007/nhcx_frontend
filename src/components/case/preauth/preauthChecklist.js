@@ -31,7 +31,7 @@ function clinicalRows(f) {
       : { tone: "ok", fact: `${f.teamCount} ${f.teamCount === 1 ? "doctor" : "doctors"}` };
   const coded = f.justification.reduce((sum, [, codes]) => sum + codes.length, 0);
   return [
-    { id: "admission", group: "clinical", name: "Admission date", ...(f.admissionDate ? { tone: "ok", fact: formatDate(f.admissionDate) } : { tone: "warn", fact: "Date missing" }) },
+    { id: "admission", group: "clinical", name: f.outpatient ? "Visit date" : "Admission date", ...(f.admissionDate ? { tone: "ok", fact: formatDate(f.admissionDate) } : { tone: "warn", fact: "Date missing" }) },
     { id: "diagnosis", group: "clinical", name: "Diagnosis", act: "Choose", ...diagnosis },
     { id: "justification", group: "clinical", name: "Reason for treatment", act: "Add detail", ...(coded ? { tone: "ok", fact: `${coded} coded` } : { tone: "warn", fact: "Needs a little more detail", his: true }) },
     { id: "team", group: "clinical", name: "Treating team", ...team },

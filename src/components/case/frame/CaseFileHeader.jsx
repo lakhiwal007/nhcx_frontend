@@ -94,6 +94,7 @@ export default function CaseFileHeader({ patient, caseState, effectiveCase, prea
   const amount = (value) => (value != null ? formatMoney(value) : null);
   const facts = [
     caseRef && { label: "Case", term: "cashless", value: caseRef, copy: true, fit: true },
+    stay.visited_at && { label: "OPD visit", value: when(stay.visited_at), extra: true },
     (stay.admitted_at || stay.admission_no) && { label: "Admission", value: when(stay.admitted_at) || stay.admission_no, note: stay.admitted_at ? admittedNote : null, extra: true },
     preauthRef && { label: "Pre-auth ref", term: "preauth", value: preauthRef, copy: true, extra: true },
     caseState.claim_id && { label: "Claim", term: "claim", value: caseState.claim_id, copy: true, fit: true, extra: true },

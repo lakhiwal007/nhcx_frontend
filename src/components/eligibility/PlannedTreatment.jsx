@@ -6,12 +6,13 @@ import PackageLines from "./PackageLines";
 const yes = (v) => /^(y|yes|true|1)$/i.test(String(v ?? "").trim());
 
 const VISIT_ROWS = [
-  ["Diagnosis", (v) => v.diagnosis || v.diagnoses?.join(", ")],
-  ["Reason for admission", (v) => v.reason],
+  ["Diagnoses", (v) => (v.diagnoses?.length ? v.diagnoses.join(", ") : v.diagnosis)],
+  ["Reason for admission", (v) => (v.visit_type === "opd" ? null : v.reason)],
   ["Procedures recorded", (v) => v.procedures?.join(", ")],
   ["Doctor", (v) => [v.doctor, v.speciality].filter(Boolean).join(" · ")],
   ["Ward", (v) => [v.ward, v.ward_speciality].filter(Boolean).join(" · ")],
-  ["Admission", (v) => [v.admission_no, v.admitted_on && formatDate(v.admitted_on)].filter(Boolean).join(" · ")],
+  ["Admission", (v) => (v.visit_type === "opd" ? null : [v.admission_no, v.admitted_on && formatDate(v.admitted_on)].filter(Boolean).join(" · "))],
+  ["OPD visit", (v) => (v.visit_type === "opd" && v.admitted_on ? formatDate(v.admitted_on) : null)],
 ];
 
 function ChoosePackage({ choice, visit, plan, planCorrelationId, startQuery }) {

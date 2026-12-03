@@ -122,6 +122,7 @@ export default function PreauthDraft({ ctx }) {
 
   const draft = d.draft;
   const accommodation = draft?.accommodation || {};
+  const opd = draft?.visit_type === "opd";
   const known = {
     abha: draft?.patient?.abha,
     member_id: draft?.patient?.member_id,
@@ -206,6 +207,24 @@ export default function PreauthDraft({ ctx }) {
         )}
 
         <Pane id="admission">
+          {opd ? (
+          <section className="cv-card" aria-label="OPD visit">
+            <div className="cv-card-head">
+              <h2 className="cv-card-title">OPD visit</h2>
+              <span className="cv-card-meta">From the hospital records.</span>
+            </div>
+            <div className="cv-card-body cv-cols">
+              <div>
+                <div className="cv-kv"><span>Visit date</span><span>{draft?.admission_date ? formatDate(draft.admission_date) : "—"}</span></div>
+                <div className="cv-kv"><span>Visit type</span><span>Out-patient</span></div>
+              </div>
+              <div>
+                <div className="cv-kv"><span>Priority</span><span>{draft?.urgent ? "Urgent" : "Routine"}</span></div>
+                <div className="cv-kv"><span>Member ID</span><span className="cv-mono">{draft?.patient?.member_id || "—"}</span></div>
+              </div>
+            </div>
+          </section>
+          ) : (
           <section className="cv-card" aria-label="Admission">
             <div className="cv-card-head">
               <h2 className="cv-card-title">Admission</h2>
@@ -227,6 +246,7 @@ export default function PreauthDraft({ ctx }) {
               </div>
             </div>
           </section>
+          )}
         </Pane>
 
         <Pane id="diagnosis">
@@ -238,6 +258,7 @@ export default function PreauthDraft({ ctx }) {
             </div>
             <DiagnosesEditor
               diagnoses={d.displayDiagnoses}
+              outpatient={opd}
               locked={locked || preauthAlreadyLive}
               onChange={d.updateDiagnosis}
               onPick={d.pickDiagnosis}

@@ -158,6 +158,7 @@ export default function ClaimsScreen({ ctx }) {
   const [autoDismissed, setAutoDismissed] = useState(false);
 
   const draft = c.draft;
+  const opd = draft?.visit_type === "opd";
   const data = c.final.data;
   const view = c.claimView;
   const autoAction = location.state?.openAction;
@@ -450,11 +451,20 @@ export default function ClaimsScreen({ ctx }) {
         )}
 
         <Pane id="stay">
-          <Card title="Stay & pre-auth" meta="From hospital records. Fix mistakes there.">
+          <Card title={opd ? "Visit & pre-auth" : "Stay & pre-auth"} meta="From hospital records. Fix mistakes there.">
             <div className="cv-card-body cv-cols">
               <div>
-                <div className="cv-kv"><span>Admitted</span><span>{draft?.admission_date ? formatDate(draft.admission_date) : "—"}</span></div>
-                <div className="cv-kv"><span>Discharged</span><span>{draft?.discharge_date ? formatDate(draft.discharge_date) : "Not yet"}</span></div>
+                {opd ? (
+                  <div className="cv-kv"><span>OPD visit</span><span>{draft?.admission_date ? formatDate(draft.admission_date) : "—"}</span></div>
+                ) : (
+                  <>
+                    <div className="cv-kv"><span>Admitted</span><span>{draft?.admission_date ? formatDate(draft.admission_date) : "—"}</span></div>
+                    <div className="cv-kv"><span>Discharged</span><span>{draft?.discharge_date ? formatDate(draft.discharge_date) : "Not yet"}</span></div>
+                  </>
+                )}
+                {draft?.diagnoses?.length > 0 && (
+                  <div className="cv-kv"><span>Diagnos{draft.diagnoses.length > 1 ? "es" : "is"}</span><span>{draft.diagnoses.map((dx) => [dx.code, dx.name].filter(Boolean).join(" ")).join(", ")}</span></div>
+                )}
                 {draft?.discharge_summary && (
                   <>
                     <div className="cv-kv"><span>Condition</span><span>{draft.discharge_summary.condition || "—"}</span></div>

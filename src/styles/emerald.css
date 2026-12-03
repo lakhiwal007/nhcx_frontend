@@ -18,11 +18,6 @@
 .command-nav-pill.active,
 .command-more > .command-nav-pill.is-open { color: #fff; }
 .command-more > .command-nav-pill.is-open { background: rgba(255, 255, 255, 0.14); }
-.command-nav-active {
-  background: rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 -2px 0 #fff;
-  transition: left 0.35s var(--ease-out), width 0.35s var(--ease-out);
-}
 .command-facility-btn {
   background: rgba(255, 255, 255, 0.1);
   color: #fff;
