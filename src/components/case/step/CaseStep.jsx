@@ -304,13 +304,13 @@ export default function CaseStep({
                   To do {todo.length > 0 && <span className="cv-tab-count">{todo.length}</span>}
                 </button>
               )}
-              {!single && checklist.map((g) => (
+              {checklist.map((g) => (
                 <button key={g.id} type="button" role="tab" className="cv-tab" aria-selected={activeTab === g.id} onClick={() => openGroup(g)}>
                   {g.title}
                   {g.rows.some((r) => r.tone === "bad" || r.tone === "warn" || r.tone === "refused") && <span className="cv-tab-dot" aria-label="has open items" />}
                 </button>
               ))}
-              {!single && <span className="cv-tab-slider" aria-hidden="true" />}
+              <span className="cv-tab-slider" aria-hidden="true" />
               {total > 0 && (
                 <span className="cv-tab-ring" title={ringText}>
                   <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
