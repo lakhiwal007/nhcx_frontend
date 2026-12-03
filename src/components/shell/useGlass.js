@@ -38,6 +38,12 @@ export default function useGlass(navRef, glassRef, { selector, vertical = false,
     place(true);
     const observer = new ResizeObserver(() => place(false));
     observer.observe(nav);
-    return () => observer.disconnect();
+    Array.from(nav.children).forEach((child) => child !== glass && observer.observe(child));
+    let live = true;
+    document.fonts?.ready.then(() => live && place(false));
+    return () => {
+      live = false;
+      observer.disconnect();
+    };
   }, [navRef, glassRef, selector, vertical, reduceMotion, watch]);
 }
