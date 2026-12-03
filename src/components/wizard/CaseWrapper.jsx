@@ -34,6 +34,7 @@ import CaseTimeline from "./CaseTimeline";
 import ErrorBoundary from "../ui/ErrorBoundary";
 import { formatCaseRef, formatDate, formatDuration, formatTime } from "../../lib/format.js";
 import { buildClaimPack } from "../../lib/claimPack.js";
+import ConfirmModal from "../ui/ConfirmModal";
 import { toast } from "../../lib/toast";
 
 const COMMS_POLL_MS = 60_000;
@@ -77,6 +78,7 @@ function CaseWorkspace({ reportCase }) {
 
   const [patient, setPatient] = useState(null);
   const [packBusy, setPackBusy] = useState(false);
+  const [packAsk, setPackAsk] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const childSaved = loadWorkflow(id);
@@ -369,11 +371,12 @@ function CaseWorkspace({ reportCase }) {
     }
   };
 
-  const downloadPack = async () => {
+  const downloadPack = async (includeFhir) => {
     if (packBusy) return;
+    setPackAsk(null);
     setPackBusy(true);
     try {
-      const res = await buildClaimPack({ caseId: ledgerCaseId, record: { ...effectiveCase, preauth: caseRecord.full?.preauth ?? effectiveCase?.preauth, claim: caseRecord.full?.claim ?? effectiveCase?.claim }, patient, facilityName: effectiveCase?.facility_name });
+      const res = await buildClaimPack({ caseId: ledgerCaseId, record: { ...effectiveCase, preauth: caseRecord.full?.preauth ?? effectiveCase?.preauth, claim: caseRecord.full?.claim ?? effectiveCase?.claim }, patient, facilityName: effectiveCase?.facility_name, includeFhir });
       toast.success(res.skipped ? `Claim pack downloaded. ${res.skipped} file${res.skipped === 1 ? "" : "s"} skipped.` : "Claim pack downloaded");
     } catch (err) {
       markHandled(err);
@@ -384,7 +387,7 @@ function CaseWorkspace({ reportCase }) {
   };
 
   const stageTools = [];
-  if (ledgerCaseId && cashlessCase) stageTools.push({ label: packBusy ? "Building claim pack…" : "Download claim pack", onClick: downloadPack });
+  if (ledgerCaseId && cashlessCase) stageTools.push({ label: packBusy ? "Building claim pack…" : "Download claim pack", onClick: () => !packBusy && setPackAsk({ fhir: false }) });
   if (ledgerCaseId && cashlessCase && !readOnly && !caseClosed) stageTools.push({ label: "Close case", danger: true, write: true, onClick: () => setCloseOpen(true) });
   const onTimeline = currentStepPath === "timeline";
   const openHistory = () => navigate(`/case/${id}/timeline${location.search}`, { state: location.state });
@@ -542,6 +545,21 @@ function CaseWorkspace({ reportCase }) {
         </div>
         </div>
       </div>
+
+      <ConfirmModal
+        open={!!packAsk}
+        title="Download claim pack"
+        subtitle="Save a PDF: summary, timeline, values sent, payer answers, files."
+        confirmLabel="Download"
+        onCancel={() => setPackAsk(null)}
+        onConfirm={() => downloadPack(!!packAsk?.fhir)}
+      >
+        <label className="pack-fhir">
+          <input type="checkbox" checked={!!packAsk?.fhir} onChange={(e) => setPackAsk({ fhir: e.target.checked })} />
+          Include the FHIR bundles
+        </label>
+        <p className="pack-note">Adds raw requests and payer answers. PDF gets much longer.</p>
+      </ConfirmModal>
 
       <CloseCaseModal
         open={closeOpen}

@@ -5276,6 +5276,8 @@ tr.en-excluded td {
 
 .confirm-body { font-size: 14px; color: var(--text-main); }
 .confirm-body p { margin: 0 0 12px; }
+.pack-fhir { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.confirm-body .pack-note { margin: 6px 0 0 24px; color: var(--text-muted); font-size: 13px; }
 .confirm-error { margin-top: 12px; }
 .confirm-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
 
