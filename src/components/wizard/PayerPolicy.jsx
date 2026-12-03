@@ -252,8 +252,7 @@ export default function PayerPolicy({ ctx }) {
   ].map((row) => (locked ? asRecord(row) : row));
 
   const checklist = [
-    { id: "policy", title: "Policy", rows: rows.filter((r) => r.group === "policy") },
-    { id: "more", title: "Not found?", rows: rows.filter((r) => r.group === "more") },
+    { id: "payer", title: "Payer", rows },
   ];
   const open = pane.picked ?? (selectedPolicy ? "chosen" : "find");
 

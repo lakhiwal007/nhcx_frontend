@@ -26,7 +26,7 @@ import DropToAttach from "../case/step/DropToAttach";
 import { burst } from "../../lib/confetti";
 import SendMessageDrawer, { OUTBOUND_COMMUNICATIONS_ENABLED } from "../communications/SendMessageDrawer";
 import { fieldList } from "../case/forms/fieldLabels";
-import { firstClaimItem } from "../case/claim/claimChecklist";
+import { firstClaimItem, SEND_ROWS } from "../case/claim/claimChecklist";
 
 const SOFT_WARNING_MS = 180_000;
 const GATEWAY_RECOVERY_MS = 600_000;
@@ -721,7 +721,7 @@ export default function ClaimsScreen({ ctx }) {
                 ["Files going with it", c.attached.length],
               ]
         }
-        rows={c.groups.flatMap((g) => g.rows).filter((row) => row.group !== "send")}
+        rows={c.groups.flatMap((g) => g.rows).filter((row) => !SEND_ROWS.includes(row.id))}
         onCancel={() => setConfirm(null)}
         onConfirm={() => {
           setConfirm(null);

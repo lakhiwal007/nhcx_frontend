@@ -1,12 +1,9 @@
 import { formatMoney, humanize } from "../../../lib/format.js";
 import { asRecord } from "../step/useCasePane";
+import { SUBJECTS } from "../step/checklistShared";
 
-const GROUPS = [
-  ["patient", "Patient"],
-  ["claim", "Claim"],
-  ["documents", "Documents"],
-  ["send", "Send"],
-];
+const GROUPS = SUBJECTS;
+export const SEND_ROWS = ["discharge", "final", "decision"];
 
 const LEFT_LABELS = { DTH: "Home", DTM: "Death", LAMA: "LAMA", DAMA: "DAMA" };
 
@@ -36,21 +33,21 @@ function patientRows(f) {
 }
 
 function stayRow(f) {
-  const row = { id: "stay", group: "claim", name: "Stay & pre-auth" };
+  const row = { id: "stay", group: "treatment", name: "Stay & pre-auth" };
   if (!f.hasPreauthRef) return { ...row, tone: "bad", fact: "No pre-auth", blocks: true, his: true };
   if (!f.dischargeDate) return { ...row, tone: "warn", fact: "Not discharged", his: true };
   return { ...row, tone: "ok", fact: f.preauthRef };
 }
 
 function billRow(f) {
-  const row = { id: "bill", group: "claim", name: "Final bill" };
+  const row = { id: "bill", group: "treatment", name: "Final bill" };
   if (f.hisBlocked) return { ...row, tone: "bad", fact: "Records incomplete", blocks: true, his: true };
   if (f.ceilingExcess > 0) return { ...row, tone: "warn", fact: `${formatMoney(f.ceilingExcess)} over`, blocks: !f.ackOverCeiling };
   return { ...row, tone: "ok", fact: f.authorised != null ? "Within authorised" : formatMoney(f.total) };
 }
 
 function asksRow(f) {
-  const row = { id: "asks", group: "documents", name: "What the payer needs" };
+  const row = { id: "asks", group: "documents", name: "What the payer needs", act: "Open the list" };
   const open = f.asks.filter((a) => a.status !== "attached" && a.status !== "answered").length;
   if (f.blockingAsks) return { ...row, tone: "bad", fact: f.locked ? `${open} open` : `${f.blockingAsks} needed before you can send`, blocks: true };
   if (open) return { ...row, tone: "warn", fact: `${open} open` };
@@ -58,14 +55,14 @@ function asksRow(f) {
 }
 
 function filesRow(f) {
-  const row = { id: "files", group: "documents", name: "Other files" };
+  const row = { id: "files", group: "documents", name: "Other files", act: "Attach" };
   if (f.hasMissingDocs) return { ...row, tone: "bad", fact: "A file is missing", blocks: true };
   return { ...row, tone: "ok", fact: `${f.attachedFiles} attached` };
 }
 
 function dischargeRow(f) {
   if (!f.dischargeIntimation) return null;
-  const row = { id: "discharge", group: "send", name: "Discharge claim" };
+  const row = { id: "discharge", group: "payer", name: "Discharge claim" };
   if (f.dischargeRejected) return { ...row, tone: "refused", fact: "Rejected" };
   if (f.dischargeFailed) return { ...row, tone: "refused", fact: "Not delivered" };
   if (f.dischargePolling) return { ...row, tone: "wait", fact: "Waiting" };
@@ -75,13 +72,13 @@ function dischargeRow(f) {
 }
 
 function finalRow(f) {
-  const row = { id: "final", group: "send", name: "Final claim" };
+  const row = { id: "final", group: "payer", name: "Final claim" };
   if (f.finalFailed) return { ...row, tone: "refused", fact: "Not delivered" };
   return f.finalSent ? { ...row, tone: "ok", fact: "Sent" } : { ...row, tone: "idle", fact: "Not sent" };
 }
 
 function decisionRow(f) {
-  const row = { id: "decision", group: "send", name: "Decision" };
+  const row = { id: "decision", group: "payer", name: "Decision" };
   if (f.decision === "APPROVED") return { ...row, tone: "ok", fact: "Approved" };
   if (f.decision === "PARTIALLY_APPROVED") return { ...row, tone: "warn", fact: "Part approved" };
   if (f.decision === "QUERIED") return { ...row, tone: "warn", fact: "Queried" };
@@ -95,7 +92,7 @@ export function buildClaimChecklist(f) {
   const yours = [
     ...patientRows(f),
     stayRow(f),
-    { id: "justification", group: "claim", name: "Reason for treatment", ...(f.justified ? { tone: "ok", fact: `${f.justified} coded` } : { tone: "warn", fact: "Thin", his: true }) },
+    { id: "justification", group: "treatment", name: "Reason for treatment", ...(f.justified ? { tone: "ok", fact: `${f.justified} coded` } : { tone: "warn", fact: "Thin", his: true }) },
     billRow(f),
     asksRow(f),
     filesRow(f),
@@ -108,7 +105,7 @@ export function firstClaimItem(groups, { finalSent, locked, blockers }) {
   const rows = groups.flatMap((g) => g.rows);
   if (finalSent) return "decision";
   const blocker = !locked && (blockers ? blockers[0] : rows.find((r) => r.blocks));
-  const attention = rows.find((r) => r.group === "send" && ["bad", "refused", "warn"].includes(r.tone));
+  const attention = rows.find((r) => SEND_ROWS.includes(r.id) && ["bad", "refused", "warn"].includes(r.tone));
   const look = rows.find((r) => r.group === "patient" && r.tone === "warn");
   return (blocker || attention || look || { id: "bill" }).id;
 }

@@ -1,23 +1,19 @@
 import { formatMoney } from "../../../lib/format.js";
 import { cutLines } from "../step/verdict";
-import { groupRows } from "../step/checklistShared";
+import { groupRows, SUBJECTS } from "../step/checklistShared";
 import { asRecord } from "../step/useCasePane";
 
-const GROUPS = [
-  ["grounds", "Grounds"],
-  ["evidence", "Evidence"],
-  ["decision", "Decision"],
-  ["appeal", "Appeal"],
-];
+const GROUPS = SUBJECTS;
+const ANSWER_ROWS = ["decision", "amounts", "lines", "notes"];
 
 const formRows = (f) => [
-  { id: "reason", group: "grounds", name: "Reason", tone: "ok", fact: f.reasonShort },
-  { id: "explanation", group: "grounds", name: "Explanation", ...(f.explained ? { tone: "ok", fact: "Written" } : { tone: "bad", fact: "Empty", blocks: true }) },
-  { id: "documents", group: "evidence", name: "Documents", ...(f.attached ? { tone: "ok", fact: `${f.attached} attached` } : { tone: "warn", fact: "None attached" }) },
+  { id: "reason", group: "payer", name: "Reason", tone: "ok", fact: f.reasonShort },
+  { id: "explanation", group: "payer", name: "Explanation", ...(f.explained ? { tone: "ok", fact: "Written" } : { tone: "bad", fact: "Empty", blocks: true }) },
+  { id: "documents", group: "documents", name: "Documents", ...(f.attached ? { tone: "ok", fact: `${f.attached} attached` } : { tone: "warn", fact: "None attached" }) },
 ];
 
 function decisionRows(f) {
-  const group = "decision";
+  const group = "payer";
   if (f.failed) return [{ id: "decision", group, name: "Delivery", tone: "refused", fact: f.refused ? "Refused by the payer" : "Not delivered" }];
   if (f.notFound) return [{ id: "decision", group, name: "Payer's record", tone: "warn", fact: "No record" }];
   if (!f.complete) return [{ id: "decision", group, name: "Payer's answer", tone: "wait", fact: "Waiting" }];
@@ -34,7 +30,7 @@ function decisionRows(f) {
 
 export function buildReprocessChecklist(f) {
   const rows = f.sent
-    ? [...decisionRows(f), { id: "details", group: "appeal", name: "What was sent", tone: "idle", fact: f.failed && !f.refused ? "Not sent" : "Sent" }]
+    ? [...decisionRows(f), { id: "details", group: "payer", name: "What was sent", tone: "idle", fact: f.failed && !f.refused ? "Not sent" : "Sent" }]
     : f.locked
       ? formRows(f).map((r) => ({ ...asRecord(r), blocks: false }))
       : formRows(f);
@@ -44,5 +40,5 @@ export function buildReprocessChecklist(f) {
 export function firstReprocessItem(groups, picked) {
   const rows = groups.flatMap((g) => g.rows);
   if (rows.some((r) => r.id === picked)) return picked;
-  return (rows.find((r) => r.blocks) || rows.find((r) => r.group === "decision") || rows.find((r) => r.tone === "warn") || rows[0])?.id;
+  return (rows.find((r) => r.blocks) || rows.find((r) => ANSWER_ROWS.includes(r.id)) || rows.find((r) => r.tone === "warn") || rows[0])?.id;
 }

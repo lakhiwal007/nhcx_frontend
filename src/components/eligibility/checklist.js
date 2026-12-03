@@ -1,23 +1,20 @@
 import { missingRequired } from "./planProfile";
 import { asRecord } from "../case/step/useCasePane";
+import { SUBJECTS } from "../case/step/checklistShared";
 
-const GROUPS = [
-  ["patient", "Patient"],
-  ["treatment", "Treatment"],
-  ["payer", "Payer"],
-];
+const GROUPS = SUBJECTS;
 
 const ATTENTION = new Set(["warn", "bad"]);
 
 function verifyRow(biometric) {
   if (!biometric?.required) return null;
-  const row = { id: "verify", group: "patient", name: "Verify the patient" };
+  const row = { id: "verify", group: "patient", name: "Verify the patient", act: "Verify" };
   if (biometric.current) return { ...row, tone: "ok", fact: "Verified" };
   return { ...row, tone: "warn", fact: biometric.latest?.status === "verified" ? "Lapsed" : "Not verified" };
 }
 
 function whoRow(members, chosenId, newborn) {
-  const row = { id: "who", group: "patient", name: "Who is admitted" };
+  const row = { id: "who", group: "patient", name: "Who is admitted", act: "Choose" };
   if (members.length === 0) return { ...row, tone: "idle", fact: "Not listed yet" };
   const chosen = members.find((m) => m.member_id === chosenId);
   if (!chosen) return { ...row, tone: "warn", fact: "Choose one", blocks: members.length > 1 };
@@ -25,7 +22,7 @@ function whoRow(members, chosenId, newborn) {
 }
 
 function treatmentRow(procedures, checks, packages, planReady, choice) {
-  const row = { id: "treatment", group: "treatment", name: "Treatment" };
+  const row = { id: "treatment", group: "treatment", name: "Treatment", act: "Choose" };
   if (choice?.active) {
     const n = choice.chosen.length;
     return n ? { ...row, tone: "ok", fact: `${n} chosen` } : { ...row, tone: "warn", fact: "Choose a package" };
@@ -62,7 +59,7 @@ function benefitsRow(checks) {
 }
 
 function authRow(checks, requirements) {
-  const row = { id: "auth", group: "payer", name: "What the payer needs" };
+  const row = { id: "auth", group: "payer", name: "What the payer needs", act: "Open the list" };
   const open = checkStateRow(checks?.auth, row, checks?.waitingOn);
   if (open) return open;
   if (requirements.length) return { ...row, tone: "warn", fact: `${requirements.length} ${requirements.length === 1 ? "item" : "items"}` };

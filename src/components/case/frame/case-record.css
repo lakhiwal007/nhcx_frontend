@@ -96,6 +96,8 @@
 .cv-subnav .cv-sub.is-warn small,
 .cv-subnav .cv-sub.is-bad small { color: var(--warning); font-weight: 600; }
 .cv-subnav .cv-sub[aria-current="true"] { background: var(--primary-fill); border-color: var(--primary-fill); color: var(--on-fill); }
+.cv-subnav .cv-sub-act { margin-left: 4px; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface, #fff); color: var(--cv-ink); font-size: 12px; font-weight: 600; line-height: 18px; }
+.cv-subnav .cv-sub[aria-current="true"] .cv-sub-act { background: transparent; border-color: currentColor; color: inherit; }
 .cv-subnav .cv-sub[aria-current="true"] small,
 .cv-subnav .cv-sub[aria-current="true"] svg { color: color-mix(in srgb, var(--on-fill) 85%, transparent); }
 .cv-tabwork .cv-work-pane > [data-pane]:not([hidden]) { animation: cv-rise 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }

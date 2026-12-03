@@ -1,6 +1,13 @@
 import { formatMoney } from "../../../lib/format.js";
 import { cutLines } from "./verdict";
 
+export const SUBJECTS = [
+  ["patient", "Patient"],
+  ["treatment", "Treatment"],
+  ["payer", "Payer"],
+  ["documents", "Documents"],
+];
+
 export const groupRows = (groups, rows) =>
   groups
     .map(([id, title]) => ({ id, title, rows: rows.filter(Boolean).filter((r) => r.group === id) }))

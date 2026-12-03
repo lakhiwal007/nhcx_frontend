@@ -1,12 +1,8 @@
 import { formatDate, formatMoney } from "../../../lib/format.js";
 import { asRecord } from "../step/useCasePane";
+import { SUBJECTS } from "../step/checklistShared";
 
-const GROUPS = [
-  ["patient", "Patient"],
-  ["clinical", "About the stay"],
-  ["cost", "Treatment and cost"],
-  ["documents", "Files and forms"],
-];
+const GROUPS = SUBJECTS;
 
 function verifyRow(biometric) {
   if (!biometric?.required) return null;
@@ -31,16 +27,16 @@ function clinicalRows(f) {
       : { tone: "ok", fact: `${f.teamCount} ${f.teamCount === 1 ? "doctor" : "doctors"}` };
   const coded = f.justification.reduce((sum, [, codes]) => sum + codes.length, 0);
   return [
-    { id: "admission", group: "clinical", name: f.outpatient ? "Visit date" : "Admission date", ...(f.admissionDate ? { tone: "ok", fact: formatDate(f.admissionDate) } : { tone: "warn", fact: "Date missing" }) },
-    { id: "diagnosis", group: "clinical", name: "Diagnosis", act: "Choose", ...diagnosis },
-    { id: "justification", group: "clinical", name: "Reason for treatment", act: "Add detail", ...(coded ? { tone: "ok", fact: `${coded} coded` } : { tone: "warn", fact: "Needs a little more detail", his: true }) },
-    { id: "team", group: "clinical", name: "Treating team", ...team },
-    f.hasDischargeSummary && { id: "discharge", group: "clinical", name: "Discharge summary", tone: "ok", fact: "On record" },
+    { id: "admission", group: "treatment", name: f.outpatient ? "Visit date" : "Admission date", ...(f.admissionDate ? { tone: "ok", fact: formatDate(f.admissionDate) } : { tone: "warn", fact: "Date missing" }) },
+    { id: "diagnosis", group: "treatment", name: "Diagnosis", act: "Choose", ...diagnosis },
+    { id: "justification", group: "treatment", name: "Reason for treatment", act: "Add detail", ...(coded ? { tone: "ok", fact: `${coded} coded` } : { tone: "warn", fact: "Needs a little more detail", his: true }) },
+    { id: "team", group: "treatment", name: "Treating team", ...team },
+    f.hasDischargeSummary && { id: "discharge", group: "treatment", name: "Discharge summary", tone: "ok", fact: "On record" },
   ];
 }
 
 function linesRow(f) {
-  const row = { id: "lines", group: "cost", name: "Treatments" };
+  const row = { id: "lines", group: "treatment", name: "Treatments" };
   if (!f.lines || f.total <= 0 || f.linesBlocked) return { ...row, tone: "bad", fact: f.lines ? "No amount yet" : "No treatments yet", blocks: true };
   if (f.unnamedLines) return { ...row, tone: "bad", fact: "Name the procedure", blocks: true };
   if (f.unbilled) return { ...row, tone: "warn", fact: `${f.unbilled} not billed yet` };
@@ -48,7 +44,7 @@ function linesRow(f) {
 }
 
 function planRow(f) {
-  const row = { id: "plan", group: "cost", name: "What the plan covers", act: "See what is covered" };
+  const row = { id: "plan", group: "payer", name: "What the plan covers", act: "See what is covered" };
   if (f.planBlocked) return { ...row, tone: "bad", fact: "Cannot be sent as it is", blocks: true };
   if (!f.planChecked) return { ...row, tone: "warn", fact: "Not checked yet", his: true };
   return f.planNotes ? { ...row, tone: "warn", fact: `${f.planNotes} to check` } : { ...row, tone: "ok", fact: "No issues" };

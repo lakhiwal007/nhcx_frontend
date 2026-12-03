@@ -9,6 +9,9 @@ import StageBar from "./StageBar";
 
 const ShowTodo = createContext(null);
 
+const chipAct = (row) =>
+  row.tone === "bad" || row.tone === "warn" ? row.act || "Fix" : row.tone === "refused" ? row.act || "See why" : null;
+
 function ActionButton({ action, primary = false }) {
   const readOnly = useReadOnly();
   const showTodo = useContext(ShowTodo);
@@ -312,7 +315,7 @@ export default function CaseStep({
             {activeTab === "todo" ? (
               <CompactTodo need={need} good={good} waiting={waiting} done={done} label={sendStep ? "Fix before sending" : "To fix"} onOpen={openRow} />
             ) : (
-              tabRows.length > 1 && (
+              tabRows.length > 0 && (
                 <div className="cv-subnav">
                   {tabRows.map((row) => {
                     const Mark = MARKS[row.tone] || Minus;
@@ -321,6 +324,7 @@ export default function CaseStep({
                         <Mark size={14} aria-hidden="true" />
                         {row.name}
                         <small>{row.fact}</small>
+                        {chipAct(row) && <span className="cv-sub-act">{chipAct(row)}</span>}
                       </button>
                     );
                   })}
