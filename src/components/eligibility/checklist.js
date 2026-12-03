@@ -2,22 +2,22 @@ import { missingRequired } from "./planProfile";
 import { asRecord } from "../case/step/useCasePane";
 
 const GROUPS = [
-  ["you", "Needs you"],
-  ["plan", "Plan"],
-  ["payer", "Payer checks"],
+  ["patient", "Patient"],
+  ["treatment", "Treatment"],
+  ["payer", "Payer"],
 ];
 
 const ATTENTION = new Set(["warn", "bad"]);
 
 function verifyRow(biometric) {
   if (!biometric?.required) return null;
-  const row = { id: "verify", group: "you", name: "Verify the patient" };
+  const row = { id: "verify", group: "patient", name: "Verify the patient" };
   if (biometric.current) return { ...row, tone: "ok", fact: "Verified" };
   return { ...row, tone: "warn", fact: biometric.latest?.status === "verified" ? "Lapsed" : "Not verified" };
 }
 
 function whoRow(members, chosenId, newborn) {
-  const row = { id: "who", group: "you", name: "Who is admitted" };
+  const row = { id: "who", group: "patient", name: "Who is admitted" };
   if (members.length === 0) return { ...row, tone: "idle", fact: "Not listed yet" };
   const chosen = members.find((m) => m.member_id === chosenId);
   if (!chosen) return { ...row, tone: "warn", fact: "Choose one", blocks: members.length > 1 };
@@ -25,7 +25,7 @@ function whoRow(members, chosenId, newborn) {
 }
 
 function treatmentRow(procedures, checks, packages, planReady, choice) {
-  const row = { id: "treatment", group: "you", name: "Treatment" };
+  const row = { id: "treatment", group: "treatment", name: "Treatment" };
   if (choice?.active) {
     const n = choice.chosen.length;
     return n ? { ...row, tone: "ok", fact: `${n} chosen` } : { ...row, tone: "warn", fact: "Choose a package" };
@@ -70,7 +70,7 @@ function authRow(checks, requirements) {
 }
 
 function planRow(plan, state) {
-  const row = { id: "plan", group: "plan", name: "Insurance plan" };
+  const row = { id: "plan", group: "payer", name: "Insurance plan" };
   switch (state.key) {
     case "ready": {
       const packages = plan?.benefit_count;
@@ -98,12 +98,12 @@ export function buildChecklist({ biometric, members, chosenId, newborn, procedur
   const yours = [verifyRow(biometric), whoRow(members, chosenId, newborn), treatmentRow(procedures, checks, packages, state.key === "ready", choice)];
   const planFirst = { ...planRow(plan, state), unsettled: state.key !== "ready" };
   const rows = [...(locked ? yours.map((r) => r && { ...asRecord(r), blocks: false }) : yours), planFirst, validationRow(checks), benefitsRow(checks), authRow(checks, requirements)].filter(Boolean);
-  return GROUPS.map(([id, title]) => ({ id, title: locked && id === "you" ? "Patient" : title, rows: rows.filter((r) => r.group === id) }));
+  return GROUPS.map(([id, title]) => ({ id, title, rows: rows.filter((r) => r.group === id) })).filter((g) => g.rows.length > 0);
 }
 
 export function firstOpen(groups) {
   const rows = groups.flatMap((g) => g.rows);
-  const blocker = rows.find((r) => (r.tone === "bad" || r.tone === "refused") && r.group !== "plan");
-  const yours = rows.find((r) => r.group === "you" && ATTENTION.has(r.tone));
+  const blocker = rows.find((r) => (r.tone === "bad" || r.tone === "refused") && r.id !== "plan");
+  const yours = rows.find((r) => (r.group === "patient" || r.group === "treatment") && ATTENTION.has(r.tone));
   return (blocker || yours || rows.find((r) => r.tone === "bad") || rows.find((r) => r.unsettled) || { id: "validation" }).id;
 }
