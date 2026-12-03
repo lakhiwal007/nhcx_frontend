@@ -150,30 +150,15 @@ function OpenLines({ rows, current = null, onOpen }) {
   );
 }
 
-function Heading({ text, count, warn = false }) {
-  return (
-    <div className="cv-bgrp">
-      {text} <span className={`cv-bcount${warn ? " is-warn" : ""}`}>{count}</span>
-    </div>
-  );
-}
+const isDone = (row) => row.tone === "ok" || row.tone === "idle";
 
-function ItemList({ rows, current = null, onOpen, headed = false, openLabel = "To do" }) {
-  const open = rows.filter((r) => r.tone !== "ok" && r.tone !== "idle");
-  const done = rows.filter((r) => r.tone === "ok");
-  const info = rows.filter((r) => r.tone === "idle");
-  const part = (list, text, warn) =>
-    list.length > 0 && (
-      <>
-        {headed && <Heading text={text} count={list.length} warn={warn} />}
-        <OpenLines rows={list} current={current} onOpen={onOpen} />
-      </>
-    );
+function ItemList({ rows, current = null, onOpen }) {
+  const open = rows.filter((r) => !isDone(r));
+  const done = rows.filter(isDone);
   return (
     <div className="cv-bbody">
-      {part(open, openLabel, true)}
-      {part(done, "Done", false)}
-      {part(info, "Other", false)}
+      {open.length > 0 && <OpenLines rows={open} current={current} onOpen={onOpen} />}
+      {done.length > 0 && <OpenLines rows={done} current={current} onOpen={onOpen} />}
     </div>
   );
 }
@@ -340,7 +325,7 @@ export default function CaseStep({
               <CompactTodo need={need} good={good} waiting={waiting} done={done} label={sendStep ? "Fix before sending" : "To fix"} onOpen={openRow} />
             ) : (
               tabRows.length > 0 && (
-                <ItemList rows={tabRows} current={tabShown} onOpen={openRow} headed={single} openLabel={sendStep ? "Fix before sending" : "To do"} />
+                <ItemList rows={tabRows} current={tabShown} onOpen={openRow} />
               )
             )}
           </div>
