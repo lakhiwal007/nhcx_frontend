@@ -1,6 +1,6 @@
 import { Children, cloneElement, createContext, isValidElement, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { AlertTriangle, Check, Clock, Minus, MoreHorizontal, XCircle } from "lucide-react";
+import { Check, MoreHorizontal } from "lucide-react";
 import { useReadOnly, READ_ONLY_TITLE } from "../../../lib/readOnly";
 import { LoadingBlock } from "../../ui/Common";
 import RefreshButton from "../../ui/RefreshButton";
@@ -124,23 +124,55 @@ export function Pane({ id, hidden = false, children }) {
   );
 }
 
-const MARKS = { ok: Check, warn: AlertTriangle, bad: AlertTriangle, refused: XCircle, wait: Clock, idle: Minus };
 
-function ItemList({ rows, current = null, onOpen }) {
+function OpenLines({ rows, current = null, onOpen }) {
   return (
-    <div className="cv-subnav">
+    <ul className="cv-blist">
       {rows.map((row) => {
-        const Mark = MARKS[row.tone] || Minus;
-        const act = chipAct(row);
+        const act = chipAct(row) || (row.tone === "wait" ? null : row.act);
+        const go = () => (row.onClick ? row.onClick() : onOpen(row.id));
         return (
-          <button key={row.id} type="button" className={`cv-sub is-${row.tone}`} aria-current={current === row.id ? "true" : undefined} onClick={() => (row.onClick ? row.onClick() : onOpen(row.id))}>
-            <Mark size={14} aria-hidden="true" />
-            {row.name}
-            {row.fact && <small>{row.fact}</small>}
-            {act && <span className="cv-sub-act">{act}</span>}
-          </button>
+          <li key={row.id} className={`cv-bline is-${row.tone}`} aria-current={current === row.id ? "true" : undefined}>
+            <span className="cv-bdot" aria-hidden="true" />
+            <button type="button" className="cv-btext" onClick={go}>
+              {row.name}
+              {row.fact && <small> · {row.fact}</small>}
+            </button>
+            {act && (
+              <button type="button" className="cv-link cv-bact" onClick={go}>
+                {act}
+              </button>
+            )}
+          </li>
         );
       })}
+    </ul>
+  );
+}
+
+function DonePills({ rows, current = null, onOpen }) {
+  return (
+    <div className="cv-bpills">
+      {rows.map((row) => (
+        <button key={row.id} type="button" className={`cv-bpill is-${row.tone}`} aria-current={current === row.id ? "true" : undefined} onClick={() => (row.onClick ? row.onClick() : onOpen(row.id))}>
+          {row.tone === "ok" && <Check size={13} strokeWidth={3} aria-hidden="true" />}
+          {row.name}
+          {row.fact && <small> · {row.fact}</small>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const isDone = (row) => row.tone === "ok" || row.tone === "idle";
+
+function ItemList({ rows, current = null, onOpen }) {
+  const open = rows.filter((r) => !isDone(r));
+  const done = rows.filter(isDone);
+  return (
+    <div className="cv-bbody">
+      {open.length > 0 && <OpenLines rows={open} current={current} onOpen={onOpen} />}
+      {done.length > 0 && <DonePills rows={done} current={current} onOpen={onOpen} />}
     </div>
   );
 }
@@ -148,15 +180,13 @@ function ItemList({ rows, current = null, onOpen }) {
 function CompactTodo({ need, good, waiting, done, label, onOpen }) {
   const open = [...need, ...waiting, ...good];
   return (
-    <div className="cv-todo">
+    <div className="cv-bbody">
       {open.length > 0 ? (
         <>
-          <div className="cv-todo-group is-need">
-            <b>
-              {label} <span>{open.length}</span>
-            </b>
+          <div className="cv-bgrp">
+            {label} <span className="cv-bcount is-warn">{open.length}</span>
           </div>
-          <ItemList rows={open} onOpen={onOpen} />
+          <OpenLines rows={open} onOpen={onOpen} />
         </>
       ) : (
         <div className="cv-todo-none">
@@ -165,12 +195,10 @@ function CompactTodo({ need, good, waiting, done, label, onOpen }) {
       )}
       {done.length > 0 && (
         <>
-          <div className="cv-todo-group">
-            <b>
-              Done <span>{done.length}</span>
-            </b>
+          <div className="cv-bgrp">
+            Done <span className="cv-bcount">{done.length}</span>
           </div>
-          <ItemList rows={done} onOpen={onOpen} />
+          <DonePills rows={done} onOpen={onOpen} />
         </>
       )}
     </div>
