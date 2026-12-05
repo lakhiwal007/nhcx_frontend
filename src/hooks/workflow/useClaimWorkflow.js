@@ -124,7 +124,7 @@ export function useClaimWorkflow(ctx, { navState = {}, biometric = null, locked 
   });
 
   const fetchRecord = useCallback((recordId) => api.fetchHealthRecord("claim", draftParams(caseId, claimId), recordId), [caseId, claimId]);
-  const documents = useCaseDocuments(ctx, { key: filesKey, seed: draft?.supporting_documents, records: draft?.health_records, fetchRecord });
+  const documents = useCaseDocuments(ctx, { key: filesKey, seed: draft?.supporting_documents, records: draft?.health_records, fetchRecord, persist: caseId ? { caseId, stage: "claim" } : null });
   const docs = documents.documents;
   const asks = liveAsks(draft?.payer_asks, docs, askForms);
   const askCodes = asks.filter((a) => a.kind === "document").map((a) => String(a.code));

@@ -99,7 +99,7 @@ export function usePreauthDraft(ctx, { submit, locked = false, biometric = null,
   };
 
   const fetchRecord = useCallback((recordId) => api.fetchHealthRecord("preauth", params(), recordId), [params]);
-  const documents = useCaseDocuments(ctx, { key: filesKey, seed: draft?.supporting_documents, records: draft?.health_records, fetchRecord });
+  const documents = useCaseDocuments(ctx, { key: filesKey, seed: draft?.supporting_documents, records: draft?.health_records, fetchRecord, persist: cashless_case_id ? { caseId: cashless_case_id, stage: "preauth" } : null });
 
   useEffect(() => {
     if (locked) return undefined;

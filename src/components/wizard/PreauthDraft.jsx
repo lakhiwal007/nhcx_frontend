@@ -30,7 +30,8 @@ export default function PreauthDraft({ ctx }) {
   const { caseState, cashlessCase } = ctx;
   const { cashless_case_id, claim_id } = caseState;
   const lock = useCaseLock(ctx, "review");
-  const preauthAlreadyLive = !!(caseState.preauthCorrelationId || caseState.preauthDecision || cashlessCase?.preauth_status || cashlessCase?.preauth?.correlation_id);
+  const preauthRefused = cashlessCase?.legs?.preauth === "error";
+  const preauthAlreadyLive = !preauthRefused && !!(caseState.preauthCorrelationId || caseState.preauthDecision || cashlessCase?.preauth_status || cashlessCase?.preauth?.correlation_id);
   const locked = lock.viewOnly || lock.settled;
   const sentCorrelationId = caseState.preauthCorrelationId || cashlessCase?.preauth?.correlation_id || null;
 

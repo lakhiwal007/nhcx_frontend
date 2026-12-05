@@ -223,6 +223,8 @@ const announceWrite = () => {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(WRITE_EVENT));
 };
 
+const MOCK_DRAFT_FILES = {};
+
 const http = {
   get: async (path, params = {}, opts = {}) => {
     const merged = { request_id: generateRequestId(), ...params };
@@ -1376,6 +1378,21 @@ const mock = {
   getCaseFiles: async (cashless_case_id, stage = "preauth") => {
     await delay(250);
     return { status: "complete", cashless_case_id, stage, correlation_id: `mock-${stage}-sent`, files: MOCK_SENT_FILES.map((f) => ({ sequence: f.sequence, code: f.code, category: f.category, title: f.title, content_type: f.content_type })) };
+  },
+  getDraftFiles: async (cashless_case_id, stage = "preauth") => {
+    await delay(200);
+    return { status: "complete", cashless_case_id, stage, files: Object.values(MOCK_DRAFT_FILES[`${cashless_case_id}:${stage}`] || {}) };
+  },
+  saveDraftFile: async (cashless_case_id, { stage = "preauth", ...file }) => {
+    await delay(200);
+    const key = `${cashless_case_id}:${stage}`;
+    MOCK_DRAFT_FILES[key] = { ...(MOCK_DRAFT_FILES[key] || {}), [file.code]: file };
+    return { status: "complete", file };
+  },
+  removeDraftFile: async (cashless_case_id, { stage = "preauth", code }) => {
+    await delay(150);
+    delete (MOCK_DRAFT_FILES[`${cashless_case_id}:${stage}`] || {})[code];
+    return { status: "complete", code };
   },
   getCaseFile: async (cashless_case_id, params = {}) => {
     await delay(400);
@@ -3996,6 +4013,9 @@ const real = {
   verifyBiometric: (cashless_case_id, id, data) => http.post(`/cashless/${cashless_case_id}/biometric/${id}/verify`, data),
   getPayerForms: (cashless_case_id, stage = "preauth") => http.get(`/cashless/${cashless_case_id}/forms`, { stage }),
   getCaseFiles: (cashless_case_id, stage = "preauth") => http.get(`/cashless/${cashless_case_id}/files`, { stage }),
+  getDraftFiles: (cashless_case_id, stage = "preauth") => http.get(`/cashless/${cashless_case_id}/draft-files`, { stage }),
+  saveDraftFile: (cashless_case_id, body) => http.put(`/cashless/${cashless_case_id}/draft-files`, body),
+  removeDraftFile: (cashless_case_id, body) => http.delete(`/cashless/${cashless_case_id}/draft-files`, body),
   getCaseFile: (cashless_case_id, params) => http.get(`/cashless/${cashless_case_id}/files`, params).then((res) => res?.file || null),
   savePayerForm: (cashless_case_id, data) => http.post(`/cashless/${cashless_case_id}/forms`, data),
   listCaseNotes: (cashless_case_id) => http.get(`/cashless/${cashless_case_id}/notes`),
