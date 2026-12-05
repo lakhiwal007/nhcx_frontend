@@ -16,6 +16,7 @@ import PayerAnswer from "../eligibility/EligibilityResponses";
 import Members from "../eligibility/Members";
 import FormDrawer from "../eligibility/FormDrawer";
 import PlannedTreatment from "../eligibility/PlannedTreatment";
+import { WithHisRecord } from "../eligibility/HisRecord";
 import { deriveChecks } from "../eligibility/checks";
 import { planState } from "../eligibility/planProfile";
 import { buildChecklist, firstOpen } from "../eligibility/checklist";
@@ -417,6 +418,7 @@ export default function EligibilityPrep({ ctx }) {
           )}
         </Pane>
         <Pane id="treatment">
+          <WithHisRecord visit={choosing ? null : visit}>
           <PlannedTreatment
             procedures={procedures}
             packages={e.plannedPackages}
@@ -431,6 +433,7 @@ export default function EligibilityPrep({ ctx }) {
             planCorrelationId={state.key === "ready" ? plan?.correlation_id : null}
             startQuery={startQuery}
           />
+          </WithHisRecord>
         </Pane>
         <Pane id="plan">
           <PlanCard

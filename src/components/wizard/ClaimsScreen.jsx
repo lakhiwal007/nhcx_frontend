@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { WithHisRecord } from "../eligibility/HisRecord";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ArrowRight, Send, Wifi, MessageSquare, Wallet } from "lucide-react";
 import { DocumentChecklist, NextStep, Tip } from "../ui/Common";
@@ -500,6 +501,7 @@ export default function ClaimsScreen({ ctx }) {
         </Pane>
 
         <Pane id="bill">
+          <WithHisRecord visit={ctx.caseRecord?.visit}>
           <Card
             title="Final bill against the authorised amount"
             chip={c.overCeiling ? <span className="cv-chip is-warn">{formatMoney(c.ceilingExcess)} over</span> : c.authorizedCeiling != null ? <span className="cv-chip is-ok">Within</span> : null}
@@ -520,6 +522,7 @@ export default function ClaimsScreen({ ctx }) {
               </div>
             </div>
           )}
+          </WithHisRecord>
         </Pane>
 
         <Pane id="asks">

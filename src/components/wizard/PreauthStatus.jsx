@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { WithHisRecord } from "../eligibility/HisRecord";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ArrowRight, RefreshCw, PlusCircle, X, Wifi, Send, MessageSquare } from "lucide-react";
 import { NextStep, Tip } from "../ui/Common";
@@ -322,6 +323,7 @@ export default function PreauthStatus({ ctx }) {
           </section>
         </Pane>
         <Pane id="lines">
+          <WithHisRecord visit={ctx.caseRecord?.visit}>
           <section className="cv-card">
             <div className="cv-card-head">
               <h2 className="cv-card-title">Line by line</h2>
@@ -331,6 +333,7 @@ export default function PreauthStatus({ ctx }) {
               <AdjudicationTable items={lines} totals={totals} names={names} />
             </div>
           </section>
+          </WithHisRecord>
         </Pane>
         <Pane id="notes">
           <section className="cv-card">

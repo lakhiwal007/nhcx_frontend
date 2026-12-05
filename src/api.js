@@ -2076,6 +2076,21 @@ const mock = {
       current_step: journey.current_step,
       next_actions: journey.next_actions,
       stay: { admission_no: "IPD-2026-0412", admitted_at: "2026-05-04T10:40:00+05:30", admission_type: "emergency", ...(journey.claim_id ? { discharged_at: "2026-05-08T11:30:00+05:30", discharge_how: "Home, after surgery" } : {}) },
+      visit: {
+        admission_no: "IPD-2026-0412",
+        admitted_on: "2026-05-04",
+        diagnoses: ["Calculus of gallbladder with cholecystitis", "Iron deficiency anaemia"],
+        procedures: ["Laparoscopic cholecystectomy"],
+        coded_diagnoses: [
+          { name: "Calculus of gallbladder with cholecystitis", icd10: "K80.1", snomed: "16809401000119106" },
+          { name: "Iron deficiency anaemia" },
+        ],
+        coded_procedures: [{ name: "Laparoscopic cholecystectomy", snomed: "45595009" }],
+        coded_investigations: [{ name: "Haemoglobin", snomed: "38082009", loinc: "718-7" }],
+        doctor: "Dr. Meera Nair",
+        speciality: "General Surgery",
+        ward: "Surgical ward 1",
+      },
       procedures: {
         source: "claim_db",
         items: [

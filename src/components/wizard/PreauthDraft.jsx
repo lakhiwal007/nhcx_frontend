@@ -15,6 +15,7 @@ import DropToAttach from "../case/step/DropToAttach";
 import { burst } from "../../lib/confetti";
 import LinesEditor from "../case/forms/LinesEditor";
 import PackageLines from "../eligibility/PackageLines";
+import { WithHisRecord } from "../eligibility/HisRecord";
 import DiagnosesEditor from "../case/forms/DiagnosesEditor";
 import CaseStep, { Pane, Verdict } from "../case/step/CaseStep";
 import { useCasePane } from "../case/step/useCasePane";
@@ -340,6 +341,7 @@ export default function PreauthDraft({ ctx }) {
         )}
 
         <Pane id="lines">
+          <WithHisRecord visit={ctx.caseRecord?.visit}>
           <section className="cv-card" aria-label="Treatment and cost">
             <div className="cv-card-head">
               <h2 className="cv-card-title">Treatment and cost</h2>
@@ -372,6 +374,7 @@ export default function PreauthDraft({ ctx }) {
               <LinesEditor items={d.displayItems} total={d.effectiveTotal} unspecifiedCodes={d.unspecifiedCodes} onPick={d.pickItemCode} locked={locked || preauthAlreadyLive} onChange={d.updateItem} />
             )}
           </section>
+          </WithHisRecord>
         </Pane>
 
         <Pane id="plan">

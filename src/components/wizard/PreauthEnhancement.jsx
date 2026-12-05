@@ -14,6 +14,7 @@ import { useCasePane } from "../case/step/useCasePane";
 import { useCaseLock } from "../../hooks/case/useCaseLock";
 import { useEnhancement } from "../../hooks/workflow/useEnhancement";
 import PackageLines from "../eligibility/PackageLines";
+import { WithHisRecord } from "../eligibility/HisRecord";
 import PackagePicker from "../eligibility/PackagePicker";
 import { useSendGate } from "../../hooks/util/useSendGate";
 import { fieldList } from "../case/forms/fieldLabels";
@@ -179,6 +180,7 @@ export default function PreauthEnhancement({ ctx }) {
         )}
 
         <Pane id="procedures">
+          <WithHisRecord visit={ctx.caseRecord?.visit}>
           <section className="cv-card" aria-label="New procedures">
             <div className="cv-card-head">
               <h2 className="cv-card-title">New procedures</h2>
@@ -221,6 +223,7 @@ export default function PreauthEnhancement({ ctx }) {
               />
             </div>
           )}
+          </WithHisRecord>
         </Pane>
 
         <Pane id="lines">
