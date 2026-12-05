@@ -8,6 +8,7 @@ import { captureFromDevice, sealAadhaar } from "../../../domain/biometric";
 import { formatDateTime } from "../../../lib/format";
 import RefreshButton from "../../ui/RefreshButton";
 import CopyButton from "../../ui/CopyButton";
+import ConfirmModal from "../../ui/ConfirmModal";
 
 const METHODS = [
   { value: "FACE_AUTH", label: "Face", icon: ScanFace, hint: "The patient scans a code with the ABHA app on their phone." },
@@ -38,6 +39,36 @@ function cardState(card) {
   if (held) return { label: "Verified", tone: "ok", text: `Verified by ${METHOD_WORD[held.auth_method] || "biometrics"} at ${formatDateTime(held.verified_at)}.` };
   if (card?.latest?.status === "verified") return { label: "Lapsed", tone: "warn", text: "Verification lapsed. Verify again or use the consent form." };
   return { label: "Not verified", tone: "warn", text: "The consent form counts until verified." };
+}
+
+function ago(at) {
+  const mins = Math.round((Date.now() - new Date(at).getTime()) / 60000);
+  if (!(mins >= 0)) return null;
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours} h ago`;
+  return null;
+}
+
+function Verified({ held, readOnly, onAgain }) {
+  const when = ago(held.verified_at);
+  return (
+    <div className="cv-card-body bio-done">
+      <CheckCircle2 size={28} className="bio-done-icon" aria-hidden="true" />
+      <div className="bio-done-text">
+        <div className="bio-done-title">Patient verified{when ? ` ${when}` : ""}</div>
+        <div className="cv-card-meta">
+          By {METHOD_WORD[held.auth_method] || "biometrics"} at {formatDateTime(held.verified_at)}. The payer gets this with the next send.
+        </div>
+      </div>
+      {!readOnly && (
+        <button type="button" className="cv-link bio-done-again" onClick={onAgain}>
+          Verify again
+        </button>
+      )}
+    </div>
+  );
 }
 
 function Steps({ steps, current }) {
@@ -141,6 +172,8 @@ function Card({ caseId, stage, readOnly, onVerified, onCard }) {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
   const [failed, setFailed] = useState(false);
+  const [askAgain, setAskAgain] = useState(false);
+  const [again, setAgain] = useState(false);
 
   const load = useCallback(() => {
     return api
@@ -181,6 +214,7 @@ function Card({ caseId, stage, readOnly, onVerified, onCard }) {
 
   const reset = () => {
     setPanel(null);
+    setAgain(false);
     setCaptured(false);
     setDeviceCaptured(false);
     setAadhaar("");
@@ -268,13 +302,15 @@ function Card({ caseId, stage, readOnly, onVerified, onCard }) {
   const picked = METHODS.find((m) => m.value === method) || METHODS[0];
   const ready = panel ? (face ? captured && /^\d{12}$/.test(aadhaar) && /^\d{10}$/.test(mobile) : pid.trim().length > 0) : false;
   const working = !!busy;
+  const held = !card.sessions && card.current ? card.current : null;
+  const heldAgo = held ? ago(held.verified_at) : null;
 
   return (
     <section className="cv-card" aria-label={title}>
       <div className="cv-card-head">
         <h2 className="cv-card-title">{title}</h2>
         <span className={`cv-chip is-${state.tone}`}>{state.label}</span>
-        <span className="cv-card-meta">{state.text}</span>
+        {!(held && !panel) && <span className="cv-card-meta">{state.text}</span>}
         <RefreshButton iconOnly label="Refresh the verification" onClick={load} />
       </div>
 
@@ -293,7 +329,9 @@ function Card({ caseId, stage, readOnly, onVerified, onCard }) {
         </div>
       )}
 
-      {!readOnly && !panel && !state.closed && (
+      {held && !panel && !again && <Verified held={held} readOnly={readOnly} onAgain={() => setAskAgain(true)} />}
+
+      {!readOnly && !panel && !state.closed && (!held || again) && (
         <div className="cv-card-body bio-start">
           <div className="cv-field-stack">
             <span className="cv-field-key">How to verify</span>
@@ -308,7 +346,7 @@ function Card({ caseId, stage, readOnly, onVerified, onCard }) {
           </div>
           <div className="cv-pane-action">
             <button type="button" className="cv-btn" disabled={working} onClick={start}>
-              {busy === "start" ? "Starting…" : card.sessions ? "Record a session" : card.current ? "Verify again" : "Verify the patient"}
+              {busy === "start" ? "Starting…" : card.sessions ? "Record a session" : held ? "Start the new scan" : "Verify the patient"}
             </button>
           </div>
         </div>
@@ -337,6 +375,23 @@ function Card({ caseId, stage, readOnly, onVerified, onCard }) {
           </div>
         </div>
       )}
+      <ConfirmModal
+        open={askAgain}
+        title="Already verified"
+        confirmLabel="Verify again"
+        cancelLabel="Keep it"
+        onCancel={() => setAskAgain(false)}
+        onConfirm={() => {
+          setAskAgain(false);
+          setAgain(true);
+        }}
+      >
+        {held && (
+          <p className="cv-card-meta">
+            The patient was verified by {METHOD_WORD[held.auth_method] || "biometrics"} {heldAgo || `at ${formatDateTime(held.verified_at)}`}. A new scan replaces it.
+          </p>
+        )}
+      </ConfirmModal>
     </section>
   );
 }

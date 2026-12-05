@@ -752,6 +752,11 @@
 .tl-actor svg { color: var(--cv-soft); }
 
 .bio-start { display: flex; flex-direction: column; gap: 4px; }
+.bio-done { display: flex; align-items: center; gap: 12px; background: color-mix(in srgb, var(--cv-ok) 8%, transparent); }
+.bio-done-icon { color: var(--cv-ok); flex: none; }
+.bio-done-text { display: grid; gap: 2px; min-width: 0; }
+.bio-done-title { color: var(--cv-ok); font-size: 15px; font-weight: 600; }
+.bio-done-again { margin-left: auto; white-space: nowrap; }
 .bio-methods { display: flex; flex-wrap: wrap; gap: 8px; }
 .bio-method { display: inline-flex; align-items: center; gap: 6px; }
 .bio-panel { display: flex; flex-direction: column; gap: 14px; }

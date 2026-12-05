@@ -7,7 +7,7 @@ const GROUPS = SUBJECTS;
 function verifyRow(biometric) {
   if (!biometric?.required) return null;
   const row = { id: "verify", group: "patient", name: "Verify the patient", act: "Verify" };
-  if (biometric.current) return { ...row, tone: "ok", fact: "Verified" };
+  if (biometric.current) return { ...row, tone: "ok", fact: "Verified", act: "View" };
   return { ...row, tone: "warn", fact: biometric.latest?.status === "verified" ? "The check has run out" : "Not verified yet" };
 }
 
