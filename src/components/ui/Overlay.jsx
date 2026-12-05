@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 
@@ -47,7 +48,7 @@ function Header({ title, subtitle, extra, onClose }) {
 
 export function Drawer({ open, onClose, title, subtitle, titleExtra, footer, width = 560, stack = false, children }) {
   useEscape(open, onClose);
-  return (
+  return createPortal(
     <AnimatePresence>
       {open && (
         <>
@@ -75,13 +76,14 @@ export function Drawer({ open, onClose, title, subtitle, titleExtra, footer, wid
           </motion.div>
         </>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 
 export function Modal({ open, onClose, title, subtitle, width = 520, children }) {
   useEscape(open, onClose);
-  return (
+  return createPortal(
     <AnimatePresence>
       {open && (
         <div className="ov-modal-wrap">
@@ -107,6 +109,7 @@ export function Modal({ open, onClose, title, subtitle, width = 520, children })
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
