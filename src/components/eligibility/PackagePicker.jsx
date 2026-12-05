@@ -7,15 +7,15 @@ const PAGE = 8;
 const yes = (v) => /^(y|yes|true|1)$/i.test(String(v ?? "").trim());
 const count = (n) => (n == null ? "—" : Number(n).toLocaleString("en-IN"));
 
-export default function PackagePicker({ correlationId, plan, startQuery = "", chosenCodes, onChoose, onBrowse }) {
+export default function PackagePicker({ correlationId, plan, startQuery = "", chosenCodes, onChoose, onBrowse, implantFor = "", onClearImplant }) {
   const categories = (plan?.categories || []).filter((c) => c.code);
   const [query, setQuery] = useState(startQuery);
   const [category, setCategory] = useState("");
   const [page, setPage] = useState(0);
-  const [kind, setKind] = useState("Procedure");
+  const [kind, setKind] = useState(implantFor ? "Implant" : "Procedure");
   const implants = kind === "Implant";
   const term = query.trim().length >= 2 ? query.trim() : "";
-  const { loading, rows, total, error } = usePlanPackages(correlationId, { category, q: term, kind, limit: PAGE, offset: page * PAGE });
+  const { loading, rows, total, error } = usePlanPackages(correlationId, { category, q: term, kind, parent: implants ? implantFor : "", limit: PAGE, offset: page * PAGE });
   const pages = Math.max(1, Math.ceil(total / PAGE));
 
   return (
@@ -27,10 +27,15 @@ export default function PackagePicker({ correlationId, plan, startQuery = "", ch
       <div className="cv-card-body cv-picker">
         <div className="cv-picker-filters">
           {[["Procedure", "Packages"], ["Implant", "Implants"]].map(([value, label]) => (
-            <button key={value} type="button" className="cv-fchip" aria-pressed={kind === value} onClick={() => { setKind(value); setQuery(""); setPage(0); }}>
+            <button key={value} type="button" className="cv-fchip" aria-pressed={kind === value} onClick={() => { setKind(value); setQuery(""); setPage(0); if (value !== "Implant") onClearImplant?.(); }}>
               {label}
             </button>
           ))}
+          {implants && implantFor && (
+            <button type="button" className="cv-fchip" aria-pressed="true" onClick={() => { onClearImplant?.(); setPage(0); }}>
+              For {implantFor} · Show all
+            </button>
+          )}
         </div>
         <div className="cv-picker-filters">
           <input

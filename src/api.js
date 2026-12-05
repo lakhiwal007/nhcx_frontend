@@ -2563,7 +2563,7 @@ const mock = {
     if (!url) return { correlation_id, forms };
     return MOCK_PLAN_FORMS.find((f) => f.url === url) || null;
   },
-  getInsurancePlanBenefits: async (correlation_id, { category, q, kind, procedure_type, flags, limit = 50, offset = 0 } = {}) => {
+  getInsurancePlanBenefits: async (correlation_id, { category, q, kind, procedure_type, parent, flags, limit = 50, offset = 0 } = {}) => {
     await delay(300);
     const term = String(q || "").trim().toLowerCase();
     const wanted = String(flags || "").split(",").filter(Boolean);
@@ -2571,6 +2571,7 @@ const mock = {
     const rows = source.filter(
       (b) =>
         (!category || b.category_code === category) &&
+        (!parent || String(b.conditions?.ParentProcedure || "").toUpperCase().split(/[ ,]+/).includes(String(parent).toUpperCase())) &&
         (term.length < 2 || b.code.toLowerCase().includes(term) || b.display.toLowerCase().includes(term)) &&
         (!procedure_type || String(b.conditions?.ProcedureType || "").toLowerCase() === procedure_type.toLowerCase()) &&
         wanted.every((f) => !MOCK_BENEFIT_FLAGS[f] || MOCK_BENEFIT_FLAGS[f](b)),

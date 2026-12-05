@@ -67,6 +67,12 @@ function ChoosePackage({ choice, visit, plan, planCorrelationId, startQuery }) {
                   />
                   </div>
                 )}
+                {choice.implantMissing?.has(String(pkg.code)) && (
+                  <div className="cv-tier is-need">
+                    <span className="cv-tier-ask">Needs an implant. The payer requires it.</span>
+                    <button type="button" className="cv-btn" onClick={() => choice.onFindImplant(pkg.code)}>Add an implant</button>
+                  </div>
+                )}
                 {pkg.unspecified && <input className="cv-ctl" aria-label={`Procedure name for ${pkg.code}`} placeholder="Procedure name" value={pkg.name} onChange={(ev) => choice.onEdit(pkg.code, { name: ev.target.value })} />}
                 {pkg.typed && <input className="cv-ctl cv-mono" type="number" min="0" aria-label={`Amount for ${pkg.code}`} placeholder="Amount for one" value={pkg.amount ?? ""} onChange={(ev) => choice.onEdit(pkg.code, { amount: ev.target.value })} />}
                 <div className="cv-card-meta">{price != null ? `${formatMoney(price)}${pkg.typed ? "" : " at the plan's rate"}` : pkg.typed ? "No plan price. Enter the amount." : "The plan lists no rate."}</div>
@@ -77,6 +83,9 @@ function ChoosePackage({ choice, visit, plan, planCorrelationId, startQuery }) {
         </div>
       </section>
       <PackagePicker
+        key={choice.implantFor || "all"}
+        implantFor={choice.implantFor || ""}
+        onClearImplant={() => choice.onFindImplant("")}
         correlationId={planCorrelationId}
         plan={plan}
         startQuery={startQuery}

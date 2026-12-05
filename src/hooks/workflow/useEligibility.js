@@ -203,7 +203,7 @@ export function useEligibility(ctx) {
   const procedures = full?.procedures?.items || [];
   const plannedPackages = usePlannedPackages(
     planCorrelationId,
-    procedures.map((p) => String(p.code ?? "")).filter((c) => c.length >= 2),
+    [...new Set([...procedures, ...(full?.treatment || [])].map((p) => String(p.code ?? "")).filter((c) => c.length >= 2))],
   );
 
   const loading = needsPrepare ? prep.status === "idle" : !!caseId && caseLoading && !full;
