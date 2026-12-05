@@ -19,41 +19,62 @@ const readFile = (file) =>
     reader.readAsDataURL(file);
   });
 
-function Question({ item, value, file, loadFile, disabled, onChange, onFile }) {
-  const id = `pf-${item.linkId}`;
-  if (NO_INPUT.includes(item.type)) {
-    return <div className={item.type === "group" ? "ep-detail-title" : "ep-muted"}>{item.text}</div>;
-  }
-  const label = (
-    <label htmlFor={id} className="cv-row-title">
-      {item.text || item.linkId}
-      {item.required ? " *" : ""}
-    </label>
+function DropZone({ id, file, loadFile, disabled, onFile }) {
+  const [over, setOver] = useState(false);
+  return (
+    <div className="pf-attach">
+      {file && (
+        <div className="pf-attached">
+          <span>{file.title}</span>
+          <ViewFile key={file.data ? "picked" : "saved"} file={file} load={loadFile} />
+        </div>
+      )}
+      {!disabled && (
+        <label
+          htmlFor={id}
+          className={`pf-drop${over ? " is-over" : ""}`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setOver(true);
+          }}
+          onDragLeave={() => setOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setOver(false);
+            onFile(e.dataTransfer.files?.[0]);
+          }}
+        >
+          <strong>{file ? "Drop another file to replace it, or browse" : "Drop the file here or browse"}</strong>
+          <span>PDF, JPG or PNG, up to 2 MB</span>
+          <input id={id} className="pf-file-input" type="file" accept="application/pdf,image/jpeg,image/png" onChange={(e) => onFile(e.target.files?.[0])} />
+        </label>
+      )}
+    </div>
   );
+}
+
+function Question({ item, number, value, file, loadFile, disabled, onChange, onFile }) {
+  const id = `pf-${item.linkId}`;
+  if (item.type === "group") return <div className="pf-group" style={{ marginLeft: `${(item.depth || 0) * 16}px` }}>{item.text}</div>;
+  if (item.type === "display") return <div className="pf-display" style={{ marginLeft: `${(item.depth || 0) * 16}px` }}>{item.text}</div>;
   let input;
   if (item.type === "attachment") {
+    input = <DropZone id={id} file={file} loadFile={loadFile} disabled={disabled} onFile={onFile} />;
+  } else if (item.type === "boolean" || (item.options?.length && item.options.length <= 3 && item.options.every((o) => String(o).length <= 24))) {
+    const choices = item.type === "boolean" ? [["yes", "Yes"], ["no", "No"]] : item.options.map((o) => [o, o]);
     input = (
-      <div>
-        {file && (
-          <div className="ep-muted">
-            Attached: {file.title} <ViewFile key={file.data ? "picked" : "saved"} file={file} load={loadFile} />
-          </div>
-        )}
-        <input id={id} className="pf-file" type="file" accept="application/pdf,image/jpeg,image/png" disabled={disabled} onChange={(e) => onFile(e.target.files?.[0])} />
+      <div className="pf-choice" role="radiogroup" aria-labelledby={`${id}-label`}>
+        {choices.map(([v, text]) => (
+          <button key={v} type="button" role="radio" aria-checked={value === v} className={`pf-choice-btn${value === v ? " is-on" : ""}`} disabled={disabled} onClick={() => onChange(value === v ? "" : v)}>
+            {text}
+          </button>
+        ))}
       </div>
-    );
-  } else if (item.type === "boolean") {
-    input = (
-      <select id={id} className="cv-ctl" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
-        <option value="">—</option>
-        <option value="yes">Yes</option>
-        <option value="no">No</option>
-      </select>
     );
   } else if (item.options?.length) {
     input = (
       <select id={id} className="cv-ctl" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
-        <option value="">—</option>
+        <option value="">Choose</option>
         {item.options.map((o) => (
           <option key={o} value={o}>
             {o}
@@ -71,11 +92,15 @@ function Question({ item, value, file, loadFile, disabled, onChange, onFile }) {
       );
   }
   return (
-    <div className="pf-question" style={{ paddingLeft: `${(item.depth || 0) * 16}px`, marginBottom: "var(--space-3)" }}>
-      {label}
+    <div className="pf-question">
+      <label htmlFor={id} id={`${id}-label`} className="pf-label">
+        <span className="pf-num">{number}</span>
+        <span>{item.text || item.linkId}</span>
+        {item.required && <span className="pf-req">Required</span>}
+      </label>
       {input}
-      {item.initial && !value && item.type !== "attachment" && <div className="ep-muted">The payer's default: {item.initial}</div>}
-      {item.suggested && value === item.suggested && <div className="ep-muted">Filled from {item.suggested_source}. Check it before saving.</div>}
+      {item.initial && !value && item.type !== "attachment" && <div className="pf-hint">The payer's default: {item.initial}</div>}
+      {item.suggested && value === item.suggested && <div className="pf-hint">Filled from {item.suggested_source}. Check it before saving.</div>}
     </div>
   );
 }
@@ -118,6 +143,9 @@ export default function FormEditor({ caseId, stage, form, readOnly, lockedBy, on
     }
   };
 
+  const asked = form.items.filter((it) => !NO_INPUT.includes(it.type));
+  const answered = asked.filter((it) => (it.type === "attachment" ? files[it.linkId] || it.file : String(values[it.linkId] ?? "").trim())).length;
+  const numbers = Object.fromEntries(asked.map((it, i) => [it.linkId, i + 1]));
   const suggestedCount = form.items.filter((it) => it.suggested && values[it.linkId] === it.suggested).length;
 
   return (
@@ -129,9 +157,12 @@ export default function FormEditor({ caseId, stage, form, readOnly, lockedBy, on
       subtitle={form.consent ? "The scheme's consent form for this leg" : `Answered for the ${LEG_LABEL[stage]}`}
       footer={
         !readOnly && (
-          <Button write variant="primary" onClick={save} disabled={saving}>
-            {saving ? "Saving…" : "Save answers"}
-          </Button>
+          <>
+            <span className="pf-count">{answered} of {asked.length} answered</span>
+            <Button write variant="primary" onClick={save} disabled={saving}>
+              {saving ? "Saving…" : "Save answers"}
+            </Button>
+          </>
         )
       }
     >
@@ -151,10 +182,12 @@ export default function FormEditor({ caseId, stage, form, readOnly, lockedBy, on
         </div>
       )}
       {error && <div className="ep-notice is-bad">{error}</div>}
+      <div className="pf-form">
       {form.items.map((it) => (
         <Question
           key={it.linkId}
           item={it}
+          number={numbers[it.linkId]}
           value={values[it.linkId] ?? ""}
           file={files[it.linkId] || it.file}
           loadFile={it.file ? () => api.getCaseFile(caseId, { stage, form_url: form.url, link_id: it.linkId }) : undefined}
@@ -163,6 +196,7 @@ export default function FormEditor({ caseId, stage, form, readOnly, lockedBy, on
           onFile={(f) => pickFile(it.linkId, f)}
         />
       ))}
+      </div>
     </Drawer>
   );
 }
