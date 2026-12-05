@@ -26,6 +26,8 @@ const tiersOf = (benefit) => (benefit?.extras || []).filter((x) => x.code && Num
 
 const parentsOf = (benefit) => String(benefit?.conditions?.ParentProcedure || "").toUpperCase().split(/[ ,]+/).filter((c) => c && c !== "NA");
 
+const implantsOf = (benefit) => (benefit?.extras || []).filter((x) => /implant/i.test(String(x.type || "")) && x.code).map((x) => String(x.code).toUpperCase());
+
 const packageChoice = (benefit) => ({
   code: benefit.code,
   name: benefit.display || benefit.code,
@@ -36,6 +38,7 @@ const packageChoice = (benefit) => ({
   kind: benefit.kind,
   needsImplant: benefit.kind !== "Implant" && yes(benefit.conditions?.ImplantApplicable),
   parents: parentsOf(benefit),
+  implantCodes: implantsOf(benefit),
   quantity: 1,
   typed: yes(benefit.conditions?.Unspecified) || /^[A-Z]{2}(U100|215)$/i.test(String(benefit.code)) || (benefit.kind === "Implant" && !(Number(benefit.rate) > 0)),
   rate: benefit.rate,
@@ -111,6 +114,7 @@ export default function EligibilityPrep({ ctx }) {
     kind: line.kind,
     needsImplant: line.kind !== "Implant" && yes(e.plannedPackages[String(line.code)]?.conditions?.ImplantApplicable),
     parents: parentsOf(e.plannedPackages[String(line.code)]),
+    implantCodes: implantsOf(e.plannedPackages[String(line.code)]),
     quantity: line.quantity ?? 1,
     typed: !!line.unspecified,
     amount: line.unspecified ? line.unit_price : undefined,
@@ -130,7 +134,7 @@ export default function EligibilityPrep({ ctx }) {
       box.querySelector("button, select")?.focus({ preventScroll: true });
     }, 80);
   };
-  const implantMissing = chosen.filter((p) => p.needsImplant && !chosen.some((i) => i.kind === "Implant" && i.parents?.includes(String(p.code).toUpperCase())));
+  const implantMissing = chosen.filter((p) => p.needsImplant && !chosen.some((i) => i.kind === "Implant" && (p.implantCodes?.includes(String(i.code).toUpperCase()) || i.parents?.includes(String(p.code).toUpperCase()))));
   const findImplant = (code) => {
     setImplantFor(code ? String(code) : "");
     pane.setPicked("treatment");

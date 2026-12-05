@@ -2571,7 +2571,7 @@ const mock = {
     const rows = source.filter(
       (b) =>
         (!category || b.category_code === category) &&
-        (!parent || String(b.conditions?.ParentProcedure || "").toUpperCase().split(/[ ,]+/).includes(String(parent).toUpperCase())) &&
+        (!parent || String(b.conditions?.ParentProcedure || "").toUpperCase().split(/[ ,]+/).includes(String(parent).toUpperCase()) || MOCK_PMJAY_BENEFITS.some((x) => String(x.code).toUpperCase() === String(parent).toUpperCase() && (x.extras || []).some((e) => e.type === "Implant" && e.code === b.code))) &&
         (term.length < 2 || b.code.toLowerCase().includes(term) || b.display.toLowerCase().includes(term)) &&
         (!procedure_type || String(b.conditions?.ProcedureType || "").toLowerCase() === procedure_type.toLowerCase()) &&
         wanted.every((f) => !MOCK_BENEFIT_FLAGS[f] || MOCK_BENEFIT_FLAGS[f](b)),
