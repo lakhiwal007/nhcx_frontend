@@ -1,4 +1,4 @@
-import { formatDate } from "../../lib/format.js";
+import { formatDate, formatMoney } from "../../lib/format.js";
 
 function Code({ row }) {
   const tags = [
@@ -34,6 +34,27 @@ function Rows({ label, rows }) {
   );
 }
 
+function Bill({ bill }) {
+  if (!bill?.items?.length) return null;
+  return (
+    <>
+      <div className="cv-sub cv-his-billhead">
+        <span>Hospital bill</span>
+        <span>{formatMoney(bill.total)}</span>
+      </div>
+      {bill.items.map((line, i) => (
+        <div key={`${line.name}-${i}`} className="cv-his-row">
+          <span>
+            {line.name}
+            <span className="cv-his-billmeta">{[line.category, line.quantity > 1 && `${line.quantity} × ${formatMoney(line.unit_price)}`].filter(Boolean).join(" · ")}</span>
+          </span>
+          <span className="cv-his-amount">{line.net_amount != null ? formatMoney(line.net_amount) : "—"}</span>
+        </div>
+      ))}
+    </>
+  );
+}
+
 export function WithHisRecord({ visit, children }) {
   if (!visit) return children;
   return (
@@ -50,7 +71,7 @@ export default function HisRecord({ visit }) {
   const procedures = visit.coded_procedures?.length ? visit.coded_procedures : (visit.procedures || []).map((name) => ({ name }));
   const tests = visit.coded_investigations || [];
   const facts = [visit.doctor, visit.speciality, visit.ward, visit.admitted_on && `Admitted ${formatDate(visit.admitted_on)}`].filter(Boolean);
-  if (!diagnoses.length && !procedures.length && !facts.length) return null;
+  if (!diagnoses.length && !procedures.length && !facts.length && !visit.bill?.items?.length) return null;
   return (
     <section className="cv-card" aria-label="From the hospital system">
       <div className="cv-card-head">
@@ -60,6 +81,7 @@ export default function HisRecord({ visit }) {
         <Rows label="Diagnoses" rows={diagnoses} />
         <Rows label="Procedures" rows={procedures} />
         <Rows label="Tests" rows={tests} />
+        <Bill bill={visit.bill} />
         {!diagnoses.length && !procedures.length && <div className="cv-card-meta">No diagnosis or procedure recorded yet.</div>}
         {facts.length > 0 && <div className="cv-his-facts">{facts.join(" · ")}</div>}
       </div>

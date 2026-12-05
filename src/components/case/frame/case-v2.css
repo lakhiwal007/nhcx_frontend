@@ -343,6 +343,9 @@
 .cv-his-sys { opacity: .7; font-size: 10.5px; letter-spacing: .03em; }
 .cv-with-his-main { display: grid; gap: 12px; min-width: 0; }
 .cv-his-nocode { font-size: 12px; color: var(--cv-warn); background: color-mix(in srgb, var(--cv-warn) 12%, transparent); border-radius: 4px; padding: 1px 6px; white-space: nowrap; }
+.cv-his-billhead { display: flex; justify-content: space-between; margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--cv-line); }
+.cv-his-billmeta { display: block; color: var(--cv-soft); font-size: 12px; }
+.cv-his-amount { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cv-his-facts { color: var(--cv-soft); font-size: 13px; border-top: 1px solid var(--cv-line); padding-top: 8px; }
 @media (max-width: 1279px) { .cv-with-his { grid-template-columns: minmax(0, 1fr); } }
 .cv-browser-nav { flex: 0 1 230px; min-width: 200px; border: 1px solid var(--cv-line); border-radius: var(--radius-md); overflow: hidden; }

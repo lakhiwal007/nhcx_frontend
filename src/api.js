@@ -2087,6 +2087,7 @@ const mock = {
         ],
         coded_procedures: [{ name: "Laparoscopic cholecystectomy", snomed: "45595009" }],
         coded_investigations: [{ name: "Haemoglobin", snomed: "38082009", loinc: "718-7" }],
+        bill: { total: 52000, items: [{ name: "Laparoscopic cholecystectomy package", category: "Procedure", quantity: 1, unit_price: 50000, net_amount: 50000 }, { name: "Haemoglobin", category: "Test", quantity: 2, unit_price: 1000, net_amount: 2000 }] },
         doctor: "Dr. Meera Nair",
         speciality: "General Surgery",
         ward: "Surgical ward 1",
