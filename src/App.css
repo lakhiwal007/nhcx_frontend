@@ -3789,6 +3789,11 @@ tr.en-excluded td {
     box-sizing: border-box;
 }
 
+.wq-toolbar .btn-modern {
+    height: 38px;
+    border-color: var(--border-hover);
+}
+
 .wq-chips {
     display: flex;
     flex-wrap: wrap;
@@ -4626,6 +4631,7 @@ tr.en-excluded td {
     display: flex;
     flex-direction: column;
     gap: 2px;
+    right: 0;
     min-width: 100%;
     max-height: 340px;
     overflow-y: auto;
@@ -4646,7 +4652,8 @@ tr.en-excluded td {
     border-radius: var(--radius-sm);
     color: var(--text-main);
     font-size: 13px;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
     cursor: pointer;
 }
 
