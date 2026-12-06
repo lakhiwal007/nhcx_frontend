@@ -19,6 +19,7 @@ import { AdmissionsLedger, OpdLedger, CasesLedger, MessagesLedger, AdmissionDraw
 import VisitKindToggle from "../ui/VisitKindToggle";
 import StartCasePrompt from "./StartCasePrompt";
 import StartVisitPrompt from "./StartVisitPrompt";
+import { isPaymentPending } from "../../domain/caseStatus.js";
 import { currentAdmission, isOpenCase, sortedVisits, patientCases, casesOfVisit, estimatedBill, admissionsOf, opdVisitsOf, startVisitState } from "./registryUtil";
 
 const PAGE_SIZE = 20;
@@ -276,11 +277,6 @@ export default function PatientProfile() {
       {list.error && (
         <div className="cv-notice is-warn" role="alert">
           <div className="cv-notice-body">The patients could not be loaded{list.children.length ? ", so the list may be out of date" : ""}: {list.error}</div>
-          <div className="cv-notice-actions">
-            <button type="button" className="cc-act" onClick={() => apply({})}>
-              Retry
-            </button>
-          </div>
         </div>
       )}
 
@@ -422,7 +418,7 @@ export default function PatientProfile() {
                                   : setVisitPrompt(child)
                               }
                             >
-                              {open ? "Resume case" : "Start case"}
+                              {open ? (isPaymentPending(claim) ? "View case" : "Resume case") : "Start case"}
                             </button>
                           )}
                         </div>
