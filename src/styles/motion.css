@@ -1,8 +1,7 @@
 @keyframes mo-up { from { opacity: 0; transform: translateY(6px); } }
-@keyframes mo-leave {
-  40% { opacity: 0; transform: translateX(16px); }
-  to { opacity: 0; transform: translateX(16px); }
-}
+@keyframes mo-leave { to { opacity: 0; } }
+
+.wq-table-scroll { overflow-y: hidden; }
 @keyframes mo-bob { 50% { transform: translateY(-3px); } }
 @keyframes mo-tick { to { stroke-dashoffset: 0; } }
 @keyframes mo-flash { 0% { box-shadow: 0 0 0 0 var(--primary); transform: scale(1); } 15% { transform: scale(1.06); } 100% { box-shadow: 0 0 0 10px transparent; transform: scale(1); } }
