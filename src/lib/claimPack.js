@@ -501,6 +501,25 @@ const actor = (e) => (e.actor?.kind === "payer" || e.direction === "inbound" ? "
 
 const decisionWord = (e) => e.decision?.derived_decision || (e.status === "failed" ? "Failed" : null);
 
+const resourcesOf = (bundle, type) => (bundle?.entry || []).map((e) => e?.resource).filter((r) => r?.resourceType === type);
+const amountOf = (m) => (m?.value == null ? null : Number(m.value));
+const itemName = (item) => item?.productOrService?.text || item?.productOrService?.coding?.[0]?.display || item?.productOrService?.coding?.[0]?.code || `Line ${item?.sequence ?? ""}`;
+const adjudicated = (adj, code) => amountOf((adj || []).find((a) => (a?.category?.coding || []).some((c) => c?.code === code))?.amount);
+
+function lineRows(list) {
+  const pair = [...list].reverse().find((x) => x.inbound && resourcesOf(x.outbound, "Claim").some((cl) => cl.use === "claim") && resourcesOf(x.inbound, "ClaimResponse").some((r) => (r.item || []).length));
+  if (!pair) return [];
+  const claim = resourcesOf(pair.outbound, "Claim").find((cl) => cl.use === "claim");
+  const answer = resourcesOf(pair.inbound, "ClaimResponse").find((r) => (r.item || []).length);
+  return (claim.item || []).map((item) => {
+    const billed = amountOf(item.net) ?? (amountOf(item.unitPrice) != null ? amountOf(item.unitPrice) * Number(item.quantity?.value ?? 1) : null);
+    const adj = (answer.item || []).find((a) => Number(a.itemSequence) === Number(item.sequence))?.adjudication;
+    const approved = adjudicated(adj, "benefit") ?? adjudicated(adj, "eligible") ?? adjudicated(adj, "approved");
+    const cut = billed != null && approved != null ? Math.max(0, billed - approved) : null;
+    return [itemName(item), rupees(billed), approved == null ? "Not answered" : rupees(approved), cut ? rupees(cut) : "-"];
+  });
+}
+
 function plainGroups(d, groups) {
   groups.forEach((g) => {
     d.label(g.title);
@@ -572,6 +591,30 @@ export async function buildClaimPack({ caseId, record, patient, facilityName, in
     starts.push([title, d.section(title)]);
     fn();
   };
+
+  const settled = ledger.settlement;
+  const lines = lineRows(list);
+  if (settled || lines.length || ledger.patient_payable) {
+    section("Money", () => {
+      d.label("Settlement");
+      d.kv(
+        [
+          ["Approved", ledger.approved?.value != null && rupees(ledger.approved.value)],
+          ["Gross paid", settled && rupees(settled.gross)],
+          ["TDS deducted", settled?.tds ? rupees(settled.tds) : null],
+          ["Net credited", settled && rupees(settled.net)],
+          ["UTR", settled?.utr],
+          ["Payments", settled?.payments != null && String(settled.payments)],
+          ["Short of approved", settled?.shortfall ? rupees(settled.shortfall) : null],
+          ["Patient share", ledger.patient_payable?.value != null && rupees(ledger.patient_payable.value)],
+          ["Advances paid at the hospital", ledger.advances_paid?.value ? rupees(ledger.advances_paid.value) : null],
+          ["Still to collect from patient", ledger.reconciliation?.to_collect_from_patient != null && rupees(ledger.reconciliation.to_collect_from_patient)],
+        ].filter(([, v]) => v),
+      );
+      if (!settled) d.para("No payment has cleared yet.", { color: c.muted, size: 8.5 });
+      if (lines.length) d.table({ title: "Bill lines", columns: ["Item", "Billed", "Approved", "Disallowed"], rows: lines });
+    });
+  }
 
   section("Timeline", () => {
     if (!events.length) d.para("No events recorded.", { color: c.muted });
