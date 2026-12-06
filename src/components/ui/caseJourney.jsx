@@ -1,9 +1,21 @@
+import { useEffect, useState } from "react";
 import { resolveCaseStatus, STAGES, caseStep, stageIndex, isSettled, needsAttention } from "../../domain/caseStatus.js";
 
 export function CaseStatusChip({ claim }) {
   const cfg = resolveCaseStatus({ ...claim, current_step: caseStep(claim) });
+  const [seen, setSeen] = useState(cfg.label);
+  const [flash, setFlash] = useState(false);
+  if (seen !== cfg.label) {
+    setSeen(cfg.label);
+    setFlash(true);
+  }
+  useEffect(() => {
+    if (!flash) return undefined;
+    const t = setTimeout(() => setFlash(false), 1400);
+    return () => clearTimeout(t);
+  }, [flash]);
   return (
-    <span className={`badge-modern cc-status-chip ${cfg.badgeClass}`} title={cfg.label}>
+    <span className={`badge-modern cc-status-chip ${cfg.badgeClass}${flash ? " is-changed" : ""}`} title={cfg.label}>
       {cfg.label}
     </span>
   );
