@@ -167,7 +167,7 @@ export default function App() {
             const match = clinicId ? facilities.find((f) => String(f.facility_code) === String(clinicId)) : facilities.length === 1 ? facilities[0] : null;
             chooseFacility(match || null);
           })
-          .catch(() => {});
+          .catch(() => chooseFacility(null));
       }
     };
     window.addEventListener("api-error", handleApiError);
