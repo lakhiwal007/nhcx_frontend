@@ -3799,7 +3799,7 @@ tr.en-excluded td {
     display: flex;
     align-items: center;
     gap: 6px;
-    height: 30px;
+    height: 38px;
     padding: 0 10px;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-sm);
@@ -4305,6 +4305,11 @@ tr.en-excluded td {
     white-space: nowrap;
     cursor: pointer;
     transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.cc-actions .cc-act {
+    min-width: 100px;
+    text-align: center;
 }
 
 .cc-act:hover:not(:disabled) {
@@ -5283,7 +5288,7 @@ tr.en-excluded td {
 
 .wq-screen .inline-error-banner { margin: 0; }
 .wq-seg { display: inline-flex; border: 1px solid var(--border-color); border-radius: var(--radius-sm); overflow: hidden; }
-.wq-seg-btn { height: 30px; padding: 0 12px; border: 0; background: var(--bg-card); color: var(--text-muted); font: var(--fw-semibold) 12px var(--font-sans); cursor: pointer; }
+.wq-seg-btn { height: 36px; padding: 0 12px; border: 0; background: var(--bg-card); color: var(--text-muted); font: var(--fw-semibold) 12px var(--font-sans); cursor: pointer; }
 .wq-seg-btn + .wq-seg-btn { border-left: 1px solid var(--border-color); }
 .wq-seg-btn.is-on { background: var(--primary-light); color: var(--primary); }
 .wq-chip-dot.is-all { background: var(--text-muted); }
