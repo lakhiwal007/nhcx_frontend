@@ -432,6 +432,7 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
           />
         ) : visible.length === 0 ? (
           <div className="wq-empty">
+            <CheckCircle2 className="wq-empty-icon" size={28} aria-hidden="true" />
             <div className="wq-empty-title">No tasks match these filters</div>
             {filtersActive && (
               <Button variant="outline" size="small" onClick={clearFilters}>

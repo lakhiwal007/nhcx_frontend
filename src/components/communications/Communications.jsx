@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Paperclip, Send, RefreshCw } from "lucide-react";
+import { Paperclip, Send, RefreshCw, MessageSquare } from "lucide-react";
 import { api, markHandled } from "../../api";
 import { Button, SkeletonTable, TablePagination, Tip } from "../ui/Common";
 import PageActions from "../ui/PageActions";
@@ -176,6 +176,7 @@ export default function Communications({ allFacilitiesMode = false }) {
           <SkeletonTable rows={5} cols={4} />
         ) : filtered.length === 0 ? (
           <div className="wq-empty">
+            <MessageSquare className="wq-empty-icon" size={28} aria-hidden="true" />
             <div className="wq-empty-title">{current.key === "unread" && communications.length > 0 && !q && !payerFilter ? "No unread messages" : communications.length === 0 ? "No payer messages yet" : "No messages match these filters"}</div>
             {communications.length > 0 && <div className="cc-empty-hint">{current.key === "unread" && !q && !payerFilter ? `All ${communications.length} payer message${communications.length === 1 ? " has" : "s have"} read.` : "Try a different search, payer or view."}</div>}
             {communications.length > 0 && current.key !== "all" && (

@@ -403,6 +403,7 @@ export default function Dashboard({ allFacilitiesMode = false }) {
           <EmptyState icon={Inbox} title="No cashless cases yet" description="Start one from the Patient Registry." />
         ) : filtered.length === 0 ? (
           <div className="wq-empty">
+            <Inbox className="wq-empty-icon" size={28} aria-hidden="true" />
             <div className="wq-empty-title">{caseFilter ? `${formatCaseRef(caseFilter)} is not in this list` : "No cases match these filters"}</div>
             <div className="cc-empty-hint">{caseFilter ? "It may be in another facility." : "Try a different search term or stage."}</div>
             {filtersActive && (
