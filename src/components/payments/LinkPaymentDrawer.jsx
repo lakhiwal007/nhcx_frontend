@@ -8,6 +8,24 @@ import { formatCaseRef, formatDate, formatMoney } from "../../lib/format.js";
 
 const OTHER = "__other__";
 
+const caseKey = (c) => String(c.cashless_case_id ?? c.id);
+
+function likelyCases(payment, list) {
+  if (!payment) return [];
+  const paid = Number(payment.total_payment_amount ?? payment.net_payment_amount) || 0;
+  return list
+    .filter((c) => c.claim_id != null && String(c.payer_id || "") === String(payment.payer_id || "") && !/SETTLED/i.test(c.payment_status || ""))
+    .map((c) => {
+      const approved = Number(c.approved_amount);
+      const gap = approved > 0 && paid > 0 ? Math.abs(approved - paid) / approved : null;
+      const reason = gap == null ? "Same payer, not paid yet" : gap <= 0.02 ? `Approved ${formatMoney(approved)}, matches the payment` : gap <= 0.15 ? `Approved ${formatMoney(approved)}, close to the payment` : null;
+      return reason && { c, reason, score: gap == null ? 0.5 : 1 - gap };
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
+}
+
 export default function LinkPaymentDrawer({ payment, onClose, onLinked }) {
   const open = !!payment;
   const [cases, setCases] = useState({ loaded: false, list: [] });
@@ -43,7 +61,8 @@ export default function LinkPaymentDrawer({ payment, onClose, onLinked }) {
   ];
   const caseId = choice && choice !== OTHER ? Number(choice) : Number(typed.trim().replace(/^case-/i, ""));
   const valid = caseId > 0;
-  const chosen = cases.list.find((c) => String(c.cashless_case_id ?? c.id) === choice);
+  const chosen = cases.list.find((c) => caseKey(c) === choice);
+  const likely = cases.loaded ? likelyCases(payment, cases.list) : [];
 
   const link = useSend(
     async () => {
@@ -86,8 +105,24 @@ export default function LinkPaymentDrawer({ payment, onClose, onLinked }) {
             <div className="cv-kv"><span>Net credited</span><span className="money">{formatMoney(payment.net_payment_amount)}</span></div>
             <div className="cv-kv"><span>Paid on</span><span>{payment.payment_date ? formatDate(payment.payment_date) : "—"}</span></div>
           </div>
+          {likely.length > 0 && (
+            <div className="cv-field-stack">
+              <span className="cv-field-key">Cases this may pay for</span>
+              <ul className="cc-close-list" role="radiogroup" aria-label="Cases this may pay for">
+                {likely.map(({ c, reason }) => (
+                  <li key={caseKey(c)} className="cc-close-row">
+                    <label className="cv-radio-label">
+                      <input type="radio" name="likely-case" checked={choice === caseKey(c)} onChange={() => setChoice(caseKey(c))} />
+                      <span className="cc-close-ref">{formatCaseRef(c.cashless_case_id ?? c.id)} · {c.patient_name || c.child_name || "—"}</span>
+                    </label>
+                    <span>{reason}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="cv-field-stack">
-            <span className="cv-field-key">Case</span>
+            <span className="cv-field-key">{likely.length ? "Or choose another case" : "Case"}</span>
             {cases.loaded ? <Dropdown ariaLabel="Case" value={choice} options={options} placeholder="Choose the case this pays for" onChange={setChoice} /> : <span className="cv-card-meta">Loading the cases…</span>}
             {choice === OTHER && <input className="cv-ctl cv-ctl-fill" aria-label="Case number" placeholder="Case number, e.g. CASE-41" value={typed} onChange={(e) => setTyped(e.target.value)} />}
           </div>
