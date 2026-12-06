@@ -46,7 +46,7 @@ export default function ReleaseDrawer({ open, onClose, owed, initialAmount, rele
         </>
       }
     >
-      {owed > 0 && <p className="cv-drawer-intro">The payer approved {formatMoney(owed)} less than was claimed.</p>}
+      {owed > 0 && <p className="cv-drawer-intro">The payer paid {formatMoney(owed)} less than was claimed.</p>}
       <label className="cv-field-stack">
         <span className="cv-field-key">Amount still owed (INR)</span>
         <input className="cv-ctl" type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />

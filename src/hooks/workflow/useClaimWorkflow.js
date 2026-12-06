@@ -18,7 +18,7 @@ const answerBody = (answer) =>
 const draftParams = (caseId, claimId) => (caseId ? { cashless_case_id: caseId } : claimId ? { claim_id: claimId } : null);
 
 export function useClaimWorkflow(ctx, { navState = {}, biometric = null, locked = false, onDischargeSent, onFinalSent } = {}) {
-  const { caseState, updateCaseState, cashlessCase, caseRecord, moneyLedger, timelineEvents, refreshTimeline, reloadCase, caseClosed, setDraftFiles } = ctx;
+  const { caseState, updateCaseState, cashlessCase, caseRecord, moneyLedger, timelineEvents, refreshTimeline, reloadCase, setDraftFiles } = ctx;
   const claimId = caseState.claim_id || navState.claim_id || null;
   const caseId = caseState.cashless_case_id || navState.cashless_case_id || null;
   const anchor = caseId || claimId || null;
@@ -168,11 +168,10 @@ export function useClaimWorkflow(ctx, { navState = {}, biometric = null, locked 
   const isPartial = claimView.decision === "PARTIALLY_APPROVED";
   const isQueried = claimView.decision === "QUERIED";
   const isRejected = claimView.decision === "REJECTED";
-  const balanceOwed = claimRequested != null && claimApproved != null ? claimRequested - claimApproved : 0;
   const settledGross = moneyLedger?.settlement?.gross;
   const releaseAnswer = release.data?.answer || caseRecord?.release?.answer || null;
   const releaseCanRepeat = !releaseId || release.data?.status === "failed" || caseRecord?.release?.status === "failed" || releaseAnswer === "refused";
-  const releaseOwed = caseClosed ? (claimApproved != null && settledGross != null ? Math.max(0, claimApproved - settledGross) : 0) : balanceOwed;
+  const releaseOwed = settledGross != null && claimRequested != null ? Math.max(0, claimRequested - settledGross) : 0;
 
   const justification = [
     ["Chief complaints", draft?.chief_complaints],
