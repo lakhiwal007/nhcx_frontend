@@ -3899,6 +3899,11 @@ tr.en-excluded td {
     border-bottom: 1px solid var(--border-color);
 }
 
+.wq-table tbody:last-child > tr:last-child > td,
+.pt-ledger tbody:last-child > tr:last-child > td {
+    border-bottom: 0;
+}
+
 .wq-table th:last-child,
 .wq-table td:last-child {
     padding-right: 14px;
