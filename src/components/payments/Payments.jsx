@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { Download, RefreshCw } from "lucide-react";
+import { Download, RefreshCw, Wallet } from "lucide-react";
+import CountUp from "../ui/CountUp";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, markHandled } from "../../api";
 import { useReadOnly } from "../../lib/readOnly";
@@ -96,6 +97,7 @@ export default function Payments() {
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState(null);
   const [linking, setLinking] = useState(null);
+  const [leaving, setLeaving] = useState(null);
 
   useEffect(() => {
     let live = true;
@@ -140,6 +142,14 @@ export default function Payments() {
     setPage(0);
   };
   const openCase = (p) => navigate(caseLink(p));
+  const linked = (p) => {
+    if (tile !== "unlinked" || !p) return refresh();
+    setLeaving(p.group_key);
+    setTimeout(() => {
+      setLeaving(null);
+      refresh();
+    }, 380);
+  };
 
   return (
     <div className="cc-screen payments-screen">
@@ -174,8 +184,8 @@ export default function Payments() {
               <span className="skeleton-line cc-kpi-skeleton" />
             ) : (
               <span className="cc-kpi-value">
-                {tileRows[t.key].length}
-                <span className="pm-kpi-sub">{formatMoney(net(tileRows[t.key]))}</span>
+                <CountUp value={tileRows[t.key].length} format={String} />
+                <span className="pm-kpi-sub"><CountUp value={net(tileRows[t.key])} /></span>
               </span>
             )}
           </button>
@@ -273,6 +283,7 @@ export default function Payments() {
           <SkeletonTable rows={5} cols={6} />
         ) : filtered.length === 0 ? (
           <div className="wq-empty">
+            <Wallet className="wq-empty-icon" size={28} aria-hidden="true" />
             <div className="wq-empty-title">{payments.length ? "No payments match these filters" : "No payments yet"}</div>
             <div className="cc-empty-hint">{payments.length ? "Try a different search, stage or payer." : "Payments show here after approval."}</div>
           </div>
@@ -292,11 +303,13 @@ export default function Payments() {
                   </tr>
                 </thead>
                 <tbody>
-                  {paged.map((pay) => {
+                  {paged.map((pay, i) => {
                     const ack = ackState(pay);
                     return (
                       <tr
                         key={pay.group_key}
+                        className={leaving === pay.group_key ? "is-leaving" : undefined}
+                        style={{ "--i": Math.min(i, 12) }}
                         tabIndex={0}
                         onClick={() => setSelected(pay)}
                         onKeyDown={(e) => {
@@ -367,7 +380,7 @@ export default function Payments() {
         }}
         onChanged={refresh}
       />
-      <LinkPaymentDrawer payment={linking} onClose={() => setLinking(null)} onLinked={refresh} />
+      <LinkPaymentDrawer payment={linking} onClose={() => setLinking(null)} onLinked={() => linked(linking)} />
     </div>
   );
 }

@@ -31,12 +31,14 @@ export default function LinkPaymentDrawer({ payment, onClose, onLinked }) {
   const [cases, setCases] = useState({ loaded: false, list: [] });
   const [choice, setChoice] = useState("");
   const [typed, setTyped] = useState("");
+  const [done, setDone] = useState(false);
 
   const [openedFor, setOpenedFor] = useState(null);
   if ((payment?.id ?? null) !== openedFor) {
     setOpenedFor(payment?.id ?? null);
     setChoice("");
     setTyped("");
+    setDone(false);
     if (payment) setCases({ loaded: false, list: [] });
   }
 
@@ -67,6 +69,8 @@ export default function LinkPaymentDrawer({ payment, onClose, onLinked }) {
   const link = useSend(
     async () => {
       const res = await api.linkPayment(payment.id, { cashless_case_id: caseId });
+      setDone(true);
+      await new Promise((r) => setTimeout(r, 700));
       onLinked?.(res);
       onClose();
       return res;
@@ -90,8 +94,12 @@ export default function LinkPaymentDrawer({ payment, onClose, onLinked }) {
           <button type="button" className="cv-btn" onClick={close} disabled={link.busy}>
             Cancel
           </button>
-          <button type="button" className="cv-btn is-primary" disabled={!valid || link.busy} onClick={link.run}>
-            {link.busy ? "Linking…" : valid ? `Link to ${formatCaseRef(caseId)}` : "Link"}
+          <button type="button" className="cv-btn is-primary" disabled={!valid || link.busy} aria-busy={link.busy && !done} onClick={link.run}>
+            {done ? (
+              <>
+                <svg className="cv-btn-tick" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg> Linked
+              </>
+            ) : link.busy ? "Linking…" : valid ? `Link to ${formatCaseRef(caseId)}` : "Link"}
           </button>
         </div>
       }
