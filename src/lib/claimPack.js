@@ -1,5 +1,5 @@
 import { api } from "../api";
-import { lookup } from "../components/ui/PayerName.jsx";
+import { lookup } from "./payerNames";
 import { formatCaseRef, formatDate, formatDateTime, humanize } from "./format.js";
 import { withoutData } from "./fhirValues.js";
 import { formIndex, plainBundle } from "./fhirPlain.js";

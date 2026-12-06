@@ -124,7 +124,7 @@ export default function CaseFileHeader({ patient, caseState, effectiveCase, prea
               </svg>
             </span>
             <span className="cv-rec-payer-name">
-              <PayerName id={payerId} name={payerName} />
+              <PayerName id={payerId} name={payerName} showCode />
             </span>
           </div>
         )}

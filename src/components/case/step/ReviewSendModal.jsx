@@ -18,7 +18,7 @@ export default function ReviewSendModal({ ctx, open, facts, rows, sendLabel, onC
       onConfirm={onConfirm}
     >
       <div className="cv-review-facts">
-        {[["Patient", ctx.patient?.name], ["Payer", (payerId || payerName) && <PayerName id={payerId} name={payerName} />], ...facts]
+        {[["Patient", ctx.patient?.name], ["Payer", (payerId || payerName) && <PayerName id={payerId} name={payerName} showCode />], ...facts]
           .filter((f) => f && f[1] != null && f[1] !== "")
           .map(([label, value]) => (
             <div key={label} className="cv-rkv">

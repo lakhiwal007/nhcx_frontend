@@ -6,6 +6,7 @@ import { Button, EmptyState, SkeletonTable, TablePagination, Tip } from "../ui/C
 import PageActions from "../ui/PageActions";
 import Dropdown from "../ui/Dropdown";
 import PayerName from "../ui/PayerName";
+import { payerLabel } from "../../lib/payerNames";
 import RowMenu from "./RowMenu";
 import { useMediaQuery } from "../../hooks/util/useMediaQuery";
 import { formatMoney, formatDate, formatRelative, formatCaseRef } from "../../lib/format.js";
@@ -223,7 +224,7 @@ export default function Dashboard({ allFacilitiesMode = false }) {
   const searched = list.filter((c) => {
     if (caseFilter) return String(c.cashless_case_id ?? c.id) === String(caseFilter);
     if (!q) return true;
-    return c.patient_name?.toLowerCase().includes(q) || c.child_name?.toLowerCase().includes(q) || formatCaseRef(c.id).toLowerCase().includes(q) || String(c.id).includes(q) || c.payer_name?.toLowerCase().includes(q) || c.payer_id?.toString().toLowerCase().includes(q) || c.policy_number?.toLowerCase().includes(q);
+    return c.patient_name?.toLowerCase().includes(q) || c.child_name?.toLowerCase().includes(q) || formatCaseRef(c.id).toLowerCase().includes(q) || String(c.id).includes(q) || payerLabel(c.payer_id, c.payer_name).toLowerCase().includes(q) || c.payer_id?.toString().toLowerCase().includes(q) || c.policy_number?.toLowerCase().includes(q);
   });
   const attentionScoped = attentionOnly ? searched.filter(needsAttention) : searched;
   const tabCounts = Object.fromEntries(STAGE_TABS.map((t) => [t.key, attentionScoped.filter(t.match).length]));

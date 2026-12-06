@@ -1,4 +1,5 @@
 import { formatMoney } from "../../../lib/format.js";
+import { payerLabel } from "../../../lib/payerNames";
 import { taskStep } from "../../../domain/tasks";
 import { isDischargeDecision } from "../../../domain/caseStatus.js";
 
@@ -216,7 +217,7 @@ export function buildStages({ caseState, effectiveCase, preauthRef, preauthDecis
   const meta = {
     payer: {
       done: !!(caseState.payer || caseState.policy || effectiveCase.payer_id),
-      note: policyNumber ? `Policy ${policyNumber}` : caseState.payer?.name || effectiveCase.payer_id || "",
+      note: policyNumber ? `Policy ${policyNumber}` : payerLabel(effectiveCase.payer_id || caseState.payer?.code, caseState.payer?.name),
     },
     prep: {
       done: !!caseState.eligibility_correlation_id || preauthStarted,

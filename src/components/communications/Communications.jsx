@@ -7,6 +7,7 @@ import Dropdown from "../ui/Dropdown";
 import { formatDateTime, formatRelative, priorityLabel } from "../../lib/format.js";
 import SendMessageDrawer, { OUTBOUND_COMMUNICATIONS_ENABLED } from "./SendMessageDrawer";
 import PayerName from "../ui/PayerName";
+import { payerLabel, payerOption, usePayerNames } from "../../lib/payerNames";
 import CommunicationDetailDrawer from "./CommunicationDetail";
 import { commHeadline, commPreview, commHasAttachment, commTime, hasOpenTask, isUrgent, priorityRank, reasonLabel } from "../../domain/communications";
 import { taskLabel } from "../../domain/tasks";
@@ -73,10 +74,11 @@ export default function Communications({ allFacilitiesMode = false }) {
   useOnChange(pulse.commsStamp, refresh);
   const markRead = (id) => setData((prev) => ({ ...prev, list: (prev.list || []).map((c) => (c.correlation_id === id ? { ...c, provider_read: true } : c)) }));
 
-  const payers = [...new Map(communications.filter((c) => c.payer_id).map((c) => [c.payer_id, c.payer_name || c.payer_id])).entries()];
+  usePayerNames(communications);
+  const payers = [...new Map(communications.filter((c) => c.payer_id).map((c) => [c.payer_id, payerOption(c.payer_id, c.payer_name)])).values()];
   const q = search.trim().toLowerCase();
   const searched = communications.filter((c) => {
-    const hit = !q || [c.topic_display, c.payer_id, c.payer_name, c.claim_reference, c.reason_display, c.subject, reasonLabel(c)].some((v) => v?.toLowerCase().includes(q));
+    const hit = !q || [c.topic_display, c.payer_id, payerLabel(c.payer_id, c.payer_name), c.claim_reference, c.reason_display, c.subject, reasonLabel(c)].some((v) => v?.toLowerCase().includes(q));
     return hit && (!payerFilter || c.payer_id === payerFilter);
   });
   const current = VIEWS.find((v) => v.key === view) || VIEWS[0];
@@ -150,7 +152,7 @@ export default function Communications({ allFacilitiesMode = false }) {
                 compact
                 ariaLabel="Payer"
                 value={payerFilter}
-                options={[{ value: "", label: "All payers" }, ...payers.map(([code, name]) => ({ value: code, label: name }))]}
+                options={[{ value: "", label: "All payers" }, ...payers]}
                 onChange={(v) => {
                   setPayerFilter(v);
                   setPage(0);

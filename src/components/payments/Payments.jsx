@@ -8,6 +8,7 @@ import { SkeletonTable, Button, TablePagination, Tip } from "../ui/Common";
 import PageActions from "../ui/PageActions";
 import Dropdown from "../ui/Dropdown";
 import PayerName from "../ui/PayerName";
+import { payerLabel, payerOption, usePayerNames } from "../../lib/payerNames";
 import { formatMoney, formatDate, formatCaseRef } from "../../lib/format.js";
 import { groupPaymentEvents, ackState, ackLabel, stageWord, isAdjustment } from "../../domain/paymentEvents.js";
 import PaymentDrawer from "./PaymentDrawer";
@@ -49,7 +50,7 @@ const CSV_COLUMNS = [
   ["Payment reference", (p) => p.payment_reference || p.notice_identifier],
   ["Case", (p) => (p.cashless_case_id ? formatCaseRef(p.cashless_case_id) : "")],
   ["Claim named by payer", (p) => p.claim_reference],
-  ["Payer", (p) => p.payer_name || p.payer_id],
+  ["Payer", (p) => payerLabel(p.payer_id, p.payer_name)],
   ["Stage", (p) => stageWord(p.payment_stage)],
   ["Payment date", (p) => p.payment_date],
   ["UTR", (p) => p.utr],
@@ -118,9 +119,10 @@ export default function Payments() {
   const refresh = () => setReloadKey((k) => k + 1);
   const current = payments.find((p) => p.group_key === selected?.group_key) || selected;
 
-  const payerOptions = [{ value: "", label: "All payers" }, ...Array.from(new Map(payments.map((p) => [p.payer_id || p.payer_name, p.payer_name || p.payer_id])).entries()).filter(([value]) => value).map(([value, label]) => ({ value, label }))];
+  usePayerNames(payments);
+  const payerOptions = [{ value: "", label: "All payers" }, ...Array.from(new Map(payments.filter((p) => p.payer_id || p.payer_name).map((p) => [p.payer_id || p.payer_name, p.payer_id ? payerOption(p.payer_id, p.payer_name) : { value: p.payer_name, label: p.payer_name }])).values())];
   const q = search.trim().toLowerCase();
-  const searched = payments.filter((p) => (!payerFilter || (p.payer_id || p.payer_name) === payerFilter) && withinDates(p.payment_date, dateFrom, dateTo) && (!q || [p.claim_reference, p.payment_reference, p.utr, p.patient_name, p.cashless_case_id && formatCaseRef(p.cashless_case_id)].some((v) => v && String(v).toLowerCase().includes(q))));
+  const searched = payments.filter((p) => (!payerFilter || (p.payer_id || p.payer_name) === payerFilter) && withinDates(p.payment_date, dateFrom, dateTo) && (!q || [p.claim_reference, p.payment_reference, p.utr, p.patient_name, p.payer_id, payerLabel(p.payer_id, p.payer_name), p.cashless_case_id && formatCaseRef(p.cashless_case_id)].some((v) => v && String(v).toLowerCase().includes(q))));
   const scoped = ackOnly ? searched.filter(needsAck) : searched;
   const tileRows = Object.fromEntries(TILES.map((t) => [t.key, scoped.filter(t.match)]));
   const ackCount = searched.filter(needsAck).length;

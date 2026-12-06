@@ -75,7 +75,10 @@ export default function Dropdown({ value, options = [], onChange, compact = fals
                 onClick={() => pick(o.value)}
                 onMouseEnter={() => setHi(i)}
               >
-                <span>{o.label}</span>
+                <span>
+                  {o.label}
+                  {o.hint && <span className="dd-hint">{o.hint}</span>}
+                </span>
                 <span className="dd-check">{sel ? "✓" : ""}</span>
               </div>
             );

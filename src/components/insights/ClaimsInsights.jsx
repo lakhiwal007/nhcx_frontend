@@ -6,6 +6,7 @@ import { Button, EmptyState, InfoTip, SkeletonTable } from "../ui/Common";
 import PageActions from "../ui/PageActions";
 import Dropdown from "../ui/Dropdown";
 import PayerName from "../ui/PayerName";
+import { payerOption, usePayerNames } from "../../lib/payerNames";
 import { formatMoney, formatPercent, formatDuration, formatDate, humanize } from "../../lib/format.js";
 import "./insights.css";
 
@@ -142,7 +143,7 @@ export default function Analytics() {
       .then((res) => {
         if (!live) return;
         setState({ key: loadKey, data: res, error: null });
-        if (!payerId) setPayerList((res?.revenue?.by_payer || []).map((p) => ({ value: p.payer_id, label: p.payer_name || p.payer_id })));
+        if (!payerId) setPayerList((res?.revenue?.by_payer || []).map((p) => ({ payer_id: p.payer_id, payer_name: p.payer_name })));
       })
       .catch((err) => {
         markHandled(err);
@@ -160,8 +161,9 @@ export default function Analytics() {
 
   const totals = data?.revenue?.totals || {};
   const payerRows = data?.revenue?.by_payer || [];
-  const payerOptions = [{ value: "", label: "All payers" }, ...payerList];
-  if (payer && !payerOptions.some((o) => o.value === payer)) payerOptions.push({ value: payer, label: payerRows.find((p) => p.payer_id === payer)?.payer_name || payer });
+  usePayerNames([...payerList, ...payerRows]);
+  const payerOptions = [{ value: "", label: "All payers" }, ...payerList.filter((p) => p.payer_id).map((p) => payerOption(p.payer_id, p.payer_name))];
+  if (payer && !payerOptions.some((o) => o.value === payer)) payerOptions.push(payerOption(payer, payerRows.find((p) => p.payer_id === payer)?.payer_name));
   const empty = !loading && !!data && (totals.claims ?? payerRows.length) === 0;
 
   const kpis = [

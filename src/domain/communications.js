@@ -1,4 +1,5 @@
 import { humanize } from "../lib/format.js";
+import { payerLabel } from "../lib/payerNames";
 
 export const REASONS = {
   tatquery: { label: "Turnaround dispute", hint: "Reply overdue. Answer now.", tone: "warn" },
@@ -42,7 +43,7 @@ export function commHeadline(comm) {
   if (comm.category_display) return comm.category_display;
   const category = CATEGORY_LABELS[String(comm.category || "").toLowerCase()];
   if (category) return category;
-  const payer = comm.payer_name || comm.payer_id;
+  const payer = payerLabel(comm.payer_id, comm.payer_name);
   return payer ? `Message from ${payer}` : "Payer message";
 }
 

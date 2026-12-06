@@ -4,6 +4,7 @@ import { useSend } from "../../hooks/util/useSend";
 import { Drawer } from "../ui/Overlay";
 import Dropdown from "../ui/Dropdown";
 import PayerName from "../ui/PayerName";
+import { payerLabel, usePayerNames } from "../../lib/payerNames";
 import { formatCaseRef, formatDate, formatMoney } from "../../lib/format.js";
 
 const OTHER = "__other__";
@@ -57,8 +58,9 @@ export default function LinkPaymentDrawer({ payment, onClose, onLinked }) {
     };
   }, [open, cases.loaded]);
 
+  usePayerNames(cases.list);
   const options = [
-    ...cases.list.map((c) => ({ value: String(c.cashless_case_id ?? c.id), label: `${formatCaseRef(c.cashless_case_id ?? c.id)} · ${c.patient_name || c.child_name || "—"} · ${c.payer_name || c.payer_id || "no payer"}` })),
+    ...cases.list.map((c) => ({ value: String(c.cashless_case_id ?? c.id), label: `${formatCaseRef(c.cashless_case_id ?? c.id)} · ${c.patient_name || c.child_name || "—"} · ${payerLabel(c.payer_id, c.payer_name) || "no payer"}` })),
     { value: OTHER, label: "Another case number…" },
   ];
   const caseId = choice && choice !== OTHER ? Number(choice) : Number(typed.trim().replace(/^case-/i, ""));
