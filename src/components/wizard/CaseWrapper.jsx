@@ -70,6 +70,11 @@ export default function CaseWrapper() {
 
 function CaseWorkspace({ reportCase }) {
   const readOnly = useReadOnly();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const tick = setInterval(() => setNow(Date.now()), 60000);
+    return () => clearInterval(tick);
+  }, []);
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -439,7 +444,7 @@ function CaseWorkspace({ reportCase }) {
   const readmission = effectiveCase?.readmission || null;
   const clock = !caseClosed ? effectiveCase?.turnaround || null : null;
   const expiry = effectiveCase?.policy_expiry || null;
-  const clockLate = !!clock?.overdue;
+  const clockLate = !!clock?.overdue || (!!clock?.due_at && now > new Date(clock.due_at).getTime());
   const stageWord = clock ? { preauth: "Pre-auth", discharge: "Discharge", claim: "Claim" }[clock.stage] || "Answer" : null;
   const EXPIRY_WORDS = { expired_before_admission: effectiveCase?.visit_type === "opd" ? "Policy ended before the visit" : "Policy ended before admission", ends_during_stay: "Policy ends during the stay", ends_soon: "Policy ends soon" };
 
@@ -461,7 +466,7 @@ function CaseWorkspace({ reportCase }) {
               {caseShut ? <span className="cv-chip is-todo">Closed · read-only</span> : caseSettled ? <span className="cv-chip is-todo">Settled · read-only</span> : readOnly ? <span className="cv-chip is-todo">View only</span> : null}
               {clock && (
                 <span className={`cv-chip ${clockLate ? "is-bad" : "is-info"}`} title={`Sent ${formatDate(clock.sent_at)} ${formatTime(clock.sent_at)}. The payer's time limit is ${clock.limit_minutes >= 60 ? `${clock.limit_minutes / 60} h` : `${clock.limit_minutes} min`}.`}>
-                  {clockLate ? `${stageWord} answer late by ${formatDuration((Date.now() - new Date(clock.due_at)) / 60000)}` : `${stageWord} answer due by ${formatTime(clock.due_at)}`}
+                  {clockLate ? `${stageWord} answer late by ${formatDuration((now - new Date(clock.due_at)) / 60000)}` : `${stageWord} answer due by ${formatTime(clock.due_at)}`}
                 </span>
               )}
               {expiry && (
