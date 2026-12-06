@@ -177,7 +177,9 @@ export default function PaymentReconciliation({ ctx }) {
     ["Net credited", p.net],
     ["In progress", p.inProgress],
     ["Short of approved amount", p.shortBy],
-    [p.ledger.patient_payable?.formula ? `Patient payable (${p.ledger.patient_payable.formula})` : "Patient payable", p.toCollect > 0 ? p.toCollect : null],
+    ["Patient share", p.ledger.patient_payable?.value || null],
+    ["Advances paid at the hospital", p.ledger.advances_paid?.value ? -p.ledger.advances_paid.value : null],
+    ["Still to collect from patient", p.toCollect > 0 ? p.toCollect : null],
   ].filter(([, value]) => value != null);
 
   return (

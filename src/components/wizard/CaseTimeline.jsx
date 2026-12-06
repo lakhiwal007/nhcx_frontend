@@ -109,7 +109,10 @@ function reconciliationRows(ledger) {
     ["Deductible", ledger.deductible?.value],
     ["Disallowed", ledger.disallowed?.value],
     ["Billed above authorised", ledger.reconciliation?.variance_vs_authorized],
-    [`Patient payable${payable?.formula ? ` (${payable.formula})` : ""}${payable?.confidence === "estimated" ? " · estimate" : ""}`, ledger.reconciliation?.to_collect_from_patient ?? payable?.value],
+    [`Patient share${payable?.formula ? ` (${payable.formula})` : ""}${payable?.confidence === "estimated" ? " · estimate" : ""}`, payable?.value],
+    ["Advances paid at the hospital", ledger.advances_paid?.value ? -ledger.advances_paid.value : null],
+    ["Bill discount", ledger.bill_discount?.value],
+    ["Still to collect from patient", ledger.reconciliation?.to_collect_from_patient],
   ].filter(([, value]) => value != null);
 }
 
