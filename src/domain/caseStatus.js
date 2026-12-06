@@ -147,6 +147,8 @@ export function stageIndex(claim) {
 
 export const isSettled = (c) => caseStep(c) === "settled";
 
+export const isPaymentPending = (c) => !!c && caseStep(c) === "payment_pending";
+
 export const isClosedCase = (c) => c?.status === "closed";
 
 export function needsAttention(claim) {

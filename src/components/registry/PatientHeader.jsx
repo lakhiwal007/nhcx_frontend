@@ -4,7 +4,7 @@ import { Button, InfoTip } from "../ui/Common";
 import PayerName from "../ui/PayerName";
 import { CaseStatusChip } from "../ui/caseJourney";
 import { formatDate, formatPhone, formatCaseRef, formatAge, formatMoney, humanize, photoSrc } from "../../lib/format.js";
-import { STAGES, stageIndex, isSettled } from "../../domain/caseStatus.js";
+import { STAGES, stageIndex, isSettled, isPaymentPending } from "../../domain/caseStatus.js";
 
 export function Avatar({ patient, large = false }) {
   const [broken, setBroken] = useState(false);
@@ -49,8 +49,8 @@ export default function PatientHeader({ patient, current, focusCase, openTasks =
         </div>
         <div className="pt-head-actions">
           {focusCase ? (
-            <Button variant="primary" write icon={ArrowRight} onClick={() => onResume(focusCase)}>
-              Resume {formatCaseRef(focusCase.cashless_case_id)}
+            <Button variant={isPaymentPending(focusCase) ? "outline" : "primary"} write icon={ArrowRight} onClick={() => onResume(focusCase)}>
+              {isPaymentPending(focusCase) ? "View" : "Resume"} {formatCaseRef(focusCase.cashless_case_id)}
             </Button>
           ) : canAct ? (
             <Button variant="primary" write icon={Plus} onClick={() => onStart(current)}>

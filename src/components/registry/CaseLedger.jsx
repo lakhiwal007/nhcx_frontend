@@ -8,6 +8,7 @@ import TechnicalDetails from "../case/step/TechnicalDetails";
 import { CaseStatusChip, StageTrack } from "../ui/caseJourney";
 import { formatDate, formatMoney, formatCaseRef, formatRelative, humanize, priorityLabel } from "../../lib/format.js";
 import { taskLabel } from "../../domain/tasks";
+import { isPaymentPending } from "../../domain/caseStatus.js";
 import { commHeadline, commPreview } from "../../domain/communications";
 import DiagnosisList from "../ui/DiagnosisList";
 import { admissionMoney, amountOf, billingLabel, casesOfVisit, daysBetween, isOpd, isOpenCase, money, visitDiagnoses } from "./registryUtil";
@@ -246,8 +247,8 @@ export function AdmissionDrawer({ visit, onClose, onStart, onResume, readOnly })
         !readOnly && (
           <div className="cv-drawer-actions">
             {openCase ? (
-              <Button variant="primary" write icon={ArrowRight} onClick={() => onResume(openCase)}>
-                Resume {formatCaseRef(openCase.cashless_case_id)}
+              <Button variant={isPaymentPending(openCase) ? "outline" : "primary"} write icon={ArrowRight} onClick={() => onResume(openCase)}>
+                {isPaymentPending(openCase) ? "View" : "Resume"} {formatCaseRef(openCase.cashless_case_id)}
               </Button>
             ) : (
               <Button variant="primary" write icon={Plus} onClick={() => onStart(v)}>
