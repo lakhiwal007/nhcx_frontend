@@ -4668,6 +4668,14 @@ tr.en-excluded td {
     color: var(--text-muted);
     font-size: 11px;
     font-weight: var(--fw-regular, 400);
+    white-space: nowrap;
+}
+
+.dd-hint {
+    display: block;
+    margin-left: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .dd-option.is-highlighted {
