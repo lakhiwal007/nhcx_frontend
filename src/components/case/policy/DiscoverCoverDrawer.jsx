@@ -335,7 +335,7 @@ export default function DiscoverCoverDrawer({ open, onClose, ctx, locked = false
             <div className="cd-grid">
               <div className="cd-field is-wide">
                 <span>
-                  Insurer
+                  Payer
                   <InfoTip term="payer" />
                 </span>
                 {payer ? (
@@ -366,7 +366,7 @@ export default function DiscoverCoverDrawer({ open, onClose, ctx, locked = false
                     <input
                       className="cv-ctl"
                       placeholder="Name on the card, at least 2 letters"
-                      aria-label="Insurer"
+                      aria-label="Payer"
                       value={payerQuery}
                       onChange={(e) => setPayerQuery(e.target.value)}
                     />

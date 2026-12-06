@@ -29,7 +29,7 @@ export const GLOSSARY = {
   abha: {
     term: "ABHA number",
     short: "The 14-digit Ayushman Bharat Health Account number (looks like 91-1234-5678-9012).",
-    more: "It is different from an ABHA address like name@abdm, and different from the PMJAY (Ayushman) card. Insurers can link a policy to the ABHA number, which is how the policy lookup finds it.",
+    more: "It is different from an ABHA address like name@abdm, and different from the PMJAY (Ayushman) card. Payers can link a policy to the ABHA number, which is how the policy lookup finds it.",
   },
   mobile: {
     term: "Mobile number",
