@@ -1,4 +1,5 @@
 import BackButton from "../ui/BackButton";
+import CountUp from "../ui/CountUp";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, Wallet } from "lucide-react";
 import { NextStep, Tip } from "../ui/Common";
@@ -190,7 +191,7 @@ export default function PaymentReconciliation({ ctx }) {
             {statement.map(([label, value]) => (
               <div key={label} className={`cv-kv${label === "Net credited" ? " is-total" : ""}`}>
                 <span>{label}</span>
-                <span className="money">{value < 0 ? `− ${formatMoney(-value)}` : formatMoney(value)}</span>
+                <span className="money"><CountUp value={value} format={(v) => (v < 0 ? `− ${formatMoney(-v)}` : formatMoney(v))} /></span>
               </div>
             ))}
           </div>

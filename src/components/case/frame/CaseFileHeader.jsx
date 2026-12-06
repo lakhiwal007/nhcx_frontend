@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import CountUp from "../../ui/CountUp";
 import { NotebookPen } from "lucide-react";
 import { Modal } from "../../ui/Overlay";
 import BackButton from "../../ui/BackButton";
@@ -6,27 +7,6 @@ import PayerName from "../../ui/PayerName";
 import CopyButton from "../../ui/CopyButton";
 import { InfoTip } from "../../ui/Common";
 import { formatAge, formatDateTime, formatMoney, humanize, formatCaseRef, photoSrc } from "../../../lib/format.js";
-
-function CountUp({ value, text }) {
-  const [shown, setShown] = useState(() => (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? value : 0));
-  const from = useRef(shown);
-  useEffect(() => {
-    const start = from.current;
-    if (start === value) return undefined;
-    const t0 = performance.now();
-    let raf = 0;
-    const step = (t) => {
-      const p = Math.min(1, (t - t0) / 600);
-      const v = start + (value - start) * (1 - Math.pow(1 - p, 3));
-      from.current = v;
-      setShown(p < 1 ? v : value);
-      if (p < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [value]);
-  return shown === value ? text : formatMoney(Math.round(shown));
-}
 
 function Fact({ label, term, value, count, note, copy, fit, extra, due, money }) {
   const title = [label, value, note].filter(Boolean).join(" · ");
