@@ -268,7 +268,7 @@ const http = {
       }
       const data = await res.json();
       announceWrite();
-      if (data?.left_out_documents?.length) toast.info(`Not sent again, the payer already has: ${data.left_out_documents.join(", ")}`, { duration: 9000 });
+      if (data?.left_out_documents?.length) toast.info(`Doc not attached again, the payer already has: ${data.left_out_documents.join(", ")}`, { duration: 9000 });
       return data;
     } catch (err) {
       if (err.name === "AbortError") throw err;
