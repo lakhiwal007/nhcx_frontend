@@ -239,6 +239,7 @@ export function buildStages({ caseState, effectiveCase, preauthRef, preauthDecis
     claim: (() => {
       const label = claimDecision ? String(claimDecision).replace(/_/g, " ") : "";
       const dischargeLeg = effectiveCase.legs?.discharge;
+      if (effectiveCase.legs?.claim === "error") return { done: false, note: "Claim send failed", tone: "urgent", live: true };
       if (dischargeLeg === "submitting") return { done: false, inProgress: true, note: "Discharge with the payer", tone: "wait", live: true };
       if (dischargeLeg === "error") return { done: false, note: "Discharge send failed", tone: "urgent", live: true };
       if (isDischargeDecision(effectiveCase)) {
