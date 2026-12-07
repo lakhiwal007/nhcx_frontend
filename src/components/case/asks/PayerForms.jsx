@@ -110,6 +110,7 @@ export default function FormEditor({ caseId, stage, form, readOnly, lockedBy, on
   const [files, setFiles] = useState({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  const [warnedClose, setWarnedClose] = useState(false);
 
   const pickFile = async (linkId, file) => {
     if (!file) return;
@@ -146,19 +147,27 @@ export default function FormEditor({ caseId, stage, form, readOnly, lockedBy, on
   const asked = form.items.filter((it) => !NO_INPUT.includes(it.type));
   const answered = asked.filter((it) => (it.type === "attachment" ? files[it.linkId] || it.file : String(values[it.linkId] ?? "").trim())).length;
   const numbers = Object.fromEntries(asked.map((it, i) => [it.linkId, i + 1]));
+  const dirty = !readOnly && (Object.keys(files).length > 0 || asked.some((it) => it.type !== "attachment" && String(values[it.linkId] ?? "") !== String(it.answer ?? "")));
+  const close = () => {
+    if (dirty && !warnedClose) {
+      setWarnedClose(true);
+      return;
+    }
+    onClose();
+  };
   const suggestedCount = form.items.filter((it) => it.suggested && values[it.linkId] === it.suggested).length;
 
   return (
     <Drawer
       open
-      onClose={onClose}
+      onClose={close}
       width={720}
       title={form.title || "Payer form"}
       subtitle={form.consent ? "The scheme's consent form for this leg" : `Answered for the ${LEG_LABEL[stage]}`}
       footer={
         !readOnly && (
           <>
-            <span className="pf-count">{answered} of {asked.length} answered</span>
+            <span className="pf-count">{answered} of {asked.length} answered{dirty ? " · not saved" : ""}</span>
             <Button write variant="primary" onClick={save} disabled={saving}>
               {saving ? "Saving…" : "Save answers"}
             </Button>
@@ -178,9 +187,10 @@ export default function FormEditor({ caseId, stage, form, readOnly, lockedBy, on
       )}
       {!readOnly && suggestedCount > 0 && (
         <div className="ep-notice">
-          {suggestedCount === 1 ? "1 answer is" : `${suggestedCount} answers are`} filled from the HIS. Check {suggestedCount === 1 ? "it" : "them"}, then save; nothing is kept until you do.
+          {suggestedCount === 1 ? "1 answer is" : `${suggestedCount} answers are`} filled in for you. Check, then save to keep.
         </div>
       )}
+      {warnedClose && dirty && <div className="ep-notice is-bad">Answers not saved. Save, or close again to drop them.</div>}
       {error && <div className="ep-notice is-bad">{error}</div>}
       <div className="pf-form">
       {form.items.map((it) => (
