@@ -12,7 +12,29 @@ import PayerName from "../ui/PayerName";
 import TechnicalDetails from "../case/step/TechnicalDetails";
 import { formatDateTime, humanize, priorityLabel, safeHref } from "../../lib/format.js";
 import { buildActionBody, documentFromFile, carriesDocuments } from "../../domain/queryResponse.js";
-import { REASONS, commHeadline, commPreview, parseDocumentsFromTaskInputs, reasonLabel, isUrgent, sameMoment } from "../../domain/communications";
+import { REASONS, attachmentHref, commHeadline, commPreview, hospitalParts, payerParts, parseDocumentsFromTaskInputs, reasonLabel, isUrgent, sameMoment } from "../../domain/communications";
+
+function Part({ part, mine }) {
+  const href = mine ? null : safeHref(attachmentHref(part));
+  const name = part.content_title || "File";
+  return (
+    <div className={`cm-bubble${mine ? " is-mine" : ""}`}>
+      {part.content_string && <p>{part.content_string}</p>}
+      {href ? (
+        <a className="cv-link cm-bubble-link" href={href} target="_blank" rel="noreferrer" download={part.content_data ? name : undefined}>
+          <Paperclip size={14} aria-hidden="true" /> {part.content_title || "View file"}
+        </a>
+      ) : (
+        mine && part.content_title && (
+          <span className="cm-bubble-link">
+            <Paperclip size={14} aria-hidden="true" /> {part.content_title}
+          </span>
+        )
+      )}
+      {part.content_reference && <div className="cv-card-meta">Reference {part.content_reference}</div>}
+    </div>
+  );
+}
 
 
 export default function CommunicationDetailDrawer({ correlationId, open, onClose, onRead, onChanged, allFacilitiesMode = false, showOpenCase = true }) {
@@ -132,7 +154,9 @@ export default function CommunicationDetailDrawer({ correlationId, open, onClose
   const status = !detail
     ? null
     : !inbound
-      ? { tone: "info", title: "Sent to the payer", text: "The payer's answer appears in this list when it arrives." }
+      ? detail.received_at
+        ? { tone: "ok", title: "The payer answered", text: "Read the answer below." }
+        : { tone: "info", title: "Sent to the payer", text: "The payer's answer shows here when it arrives." }
       : actionable && !replied
         ? { tone: "warn", title: "The payer needs documents", text: "Send what it lists below. The case waits until you do." }
         : canReply
@@ -212,10 +236,19 @@ export default function CommunicationDetailDrawer({ correlationId, open, onClose
               <div className="cv-kv"><span>Payer</span><span><PayerName id={detail.payer_id} name={detail.payer_name} /></span></div>
               {detail.claim_reference && <div className="cv-kv"><span>About</span><span className="cv-mono">{detail.claim_reference}</span></div>}
               {detail.subject && <div className="cv-kv"><span>Subject</span><span>{detail.subject}</span></div>}
-              <div className="cv-kv"><span>Received</span><span>{formatDateTime(detail.received_at || detail.sent_at)}</span></div>
-              {detail.received_at && !sameMoment(detail.sent_at, detail.received_at) && <div className="cv-kv"><span>Sent by payer</span><span>{formatDateTime(detail.sent_at)}</span></div>}
+              {inbound ? (
+                <>
+                  <div className="cv-kv"><span>Received</span><span>{formatDateTime(detail.received_at || detail.sent_at)}</span></div>
+                  {detail.received_at && !sameMoment(detail.sent_at, detail.received_at) && <div className="cv-kv"><span>Sent by payer</span><span>{formatDateTime(detail.sent_at)}</span></div>}
+                </>
+              ) : (
+                <>
+                  <div className="cv-kv"><span>Sent</span><span>{formatDateTime(detail.sent_at)}</span></div>
+                  {detail.received_at && <div className="cv-kv"><span>Payer answered</span><span>{formatDateTime(detail.received_at)}</span></div>}
+                </>
+              )}
               {detail.task_requester && <div className="cv-kv"><span>Requested by</span><span>{detail.task_requester}</span></div>}
-              {detail.acknowledged ? (
+              {!inbound ? null : detail.acknowledged ? (
                 <div className="cv-kv"><span>Receipt</span><span>Acknowledged to the payer{detail.acknowledged_at ? ` ${formatDateTime(detail.acknowledged_at)}` : ""}</span></div>
               ) : detail.ack_error ? (
                 <div className="cv-kv">
@@ -235,23 +268,31 @@ export default function CommunicationDetailDrawer({ correlationId, open, onClose
               ) : null}
             </div>
 
-            {detail.payload?.length > 0 && (
+            {!inbound && (
               <section className="cm-section">
-                <h4 className="cv-sub">What the payer wrote</h4>
-                {detail.payload.map((p, i) => (
-                  <div key={i} className="cm-bubble">
-                    {p.content_string && <p>{p.content_string}</p>}
-                    {safeHref(p.content_attachment) && (
-                      <a className="cv-link cm-bubble-link" href={safeHref(p.content_attachment)} target="_blank" rel="noreferrer">
-                        <Paperclip size={14} aria-hidden="true" /> View attachment
-                      </a>
-                    )}
-                    {p.content_reference && <div className="cv-card-meta">Reference {p.content_reference}</div>}
-                  </div>
-                ))}
+                <h4 className="cv-sub">What you sent</h4>
+                {hospitalParts(detail).length > 0 ? (
+                  hospitalParts(detail).map((p, i) => <Part key={i} part={p} mine />)
+                ) : detail.message ? (
+                  <Part part={{ content_string: detail.message }} mine />
+                ) : (
+                  <p className="cv-card-meta">No text was sent.</p>
+                )}
               </section>
             )}
-            {detail.payload?.length === 0 && commPreview(detail) === "" && <p className="cv-card-meta">The payer sent no text with this message.</p>}
+            {payerParts(detail).length > 0 && (
+              <section className="cm-section">
+                <h4 className="cv-sub">{inbound ? "What the payer wrote" : "The payer's answer"}</h4>
+                {payerParts(detail).map((p, i) =>
+                  p.content_string || p.content_title || p.content_attachment || p.content_data || p.content_reference ? (
+                    <Part key={i} part={p} />
+                  ) : (
+                    <p key={i} className="cv-card-meta">The payer answered with no text.</p>
+                  ),
+                )}
+              </section>
+            )}
+            {inbound && payerParts(detail).length === 0 && commPreview(detail) === "" && <p className="cv-card-meta">The payer sent no text with this message.</p>}
 
             {requiredDocs.length > 0 && (
               <section className="cm-section">

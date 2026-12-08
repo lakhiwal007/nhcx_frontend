@@ -5498,6 +5498,11 @@ tr.en-excluded td {
     margin-top: 8px;
 }
 
+.cm-bubble.is-mine {
+    background: var(--primary-light);
+    border-color: transparent;
+}
+
 .cm-bubble p {
     margin: 0;
     white-space: pre-wrap;

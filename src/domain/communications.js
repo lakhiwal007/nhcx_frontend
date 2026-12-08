@@ -47,12 +47,21 @@ export function commHeadline(comm) {
   return payer ? `Message from ${payer}` : "Payer message";
 }
 
+export const payerParts = (comm) => (comm?.payload || []).filter((p) => p.from !== "hospital");
+
+export const hospitalParts = (comm) => (comm?.payload || []).filter((p) => p.from === "hospital");
+
 export function commPreview(comm) {
   if (comm?.subject) return comm.subject;
-  return comm?.payload?.find((p) => p.content_string)?.content_string || "";
+  const payer = payerParts(comm).find((p) => p.content_string)?.content_string;
+  if (payer) return payer;
+  const ours = comm?.message || hospitalParts(comm).find((p) => p.content_string)?.content_string;
+  return ours ? `You: ${ours}` : "";
 }
 
-export const commHasAttachment = (comm) => !!comm?.payload?.some((p) => p.content_attachment);
+export const commHasAttachment = (comm) => !!comm?.payload?.some((p) => p.content_attachment || p.content_data || p.content_title);
+
+export const attachmentHref = (part) => part?.content_attachment || (part?.content_data ? `data:${part.content_type || "application/octet-stream"};base64,${part.content_data}` : null);
 
 export const commTime = (comm) => comm?.received_at || comm?.sent_at || null;
 
