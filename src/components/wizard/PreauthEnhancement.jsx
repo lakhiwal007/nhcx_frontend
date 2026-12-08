@@ -57,10 +57,12 @@ export default function PreauthEnhancement({ ctx }) {
     missingDocs: e.missingDocs.length,
     waivedDocs: e.waivedDocs.length,
     attachedDocs: e.docs.filter((d) => d.url || d.attachment).length,
+    reasonRequired: e.reasonRequired,
+    reasonGiven: !e.missingReason,
     locked,
   });
   const blockers = groups.flatMap((g) => g.rows).filter((r) => r.blocks);
-  const canSubmit = !locked && !blockedReason && !e.send.busy && e.missingFields.length === 0 && e.missingDocs.length === 0 && (e.revisedDelta ?? 0) > 0;
+  const canSubmit = !locked && !blockedReason && !e.send.busy && e.missingFields.length === 0 && e.missingDocs.length === 0 && !e.missingReason && (e.revisedDelta ?? 0) > 0;
   const open = pane.picked || firstEnhancementItem(groups);
 
   const chip = e.error
@@ -302,6 +304,28 @@ export default function PreauthEnhancement({ ctx }) {
           </section>
         </Pane>
 
+        {e.reasonRequired && (
+          <Pane id="reason">
+            <section className="cv-card" aria-label="Reason">
+              <div className="cv-card-head">
+                <h2 className="cv-card-title">Reason</h2>
+                <span className="cv-card-meta">The payer reads this with the new lines.</span>
+              </div>
+              <div className="cv-card-body">
+                <textarea
+                  className="cv-ctl cv-textarea"
+                  aria-label="Reason"
+                  placeholder="Why the patient needs more treatment"
+                  maxLength={4000}
+                  value={e.reason}
+                  disabled={locked}
+                  onChange={(ev) => e.setReason(ev.target.value)}
+                />
+              </div>
+            </section>
+          </Pane>
+        )}
+
         <Pane id="authorised">
           <section className="cv-card" aria-label="Already authorised">
             <div className="cv-card-head">
@@ -362,6 +386,7 @@ export default function PreauthEnhancement({ ctx }) {
           ["Pre-auth", preview?.preauth_ref],
           ["Previously requested", formatMoney(authorizedTotal)],
           ["Revised request", formatMoney(e.revisedTotal)],
+          ...(e.reason.trim() ? [["Reason", e.reason.trim()]] : []),
         ]}
         rows={groups.flatMap((g) => g.rows)}
         onCancel={() => setReview(false)}

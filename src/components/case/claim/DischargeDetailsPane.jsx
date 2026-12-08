@@ -11,6 +11,7 @@ const DISCHARGE_TYPES = [
 ];
 const DISCHARGE_STAGES = ["Before Surgery", "During Surgery", "After Surgery"];
 const LM100_STAGES = ["Before Surgery", "During Surgery"];
+const FUTURE_SLACK_MS = 10 * 60 * 1000;
 
 const toLocalInput = (iso) => (iso ? String(iso).slice(0, 16) : "");
 const fromLocalInput = (value) => (value ? `${value}:00+05:30` : null);
@@ -30,6 +31,10 @@ function timeProblem(values, admittedAt) {
   if (admitted && surgery && surgery < admitted) return "Surgery is before admission. Correct the dates.";
   if (left && surgery && surgery > left) return "Surgery is after discharge. Correct the dates.";
   if (admitted && death && death < admitted) return "Death is before admission. Correct the dates.";
+  const latest = Date.now() + FUTURE_SLACK_MS;
+  if (left && left > latest) return "Discharge date is in the future. Correct it.";
+  if (surgery && surgery > latest) return "Surgery date is in the future. Correct it.";
+  if (death && death > latest) return "Date of death is in the future. Correct it.";
   return null;
 }
 

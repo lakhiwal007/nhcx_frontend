@@ -28,47 +28,87 @@ export default function SessionsPane({ cycle, docs, documents, readOnly, reports
     else documents.remove(index);
   };
 
+  const packs = cycle.packages || [cycle];
+  const many = packs.length > 1;
+  const word = (method) => {
+    const w = METHOD_WORD[method] || "biometrics";
+    return w[0].toUpperCase() + w.slice(1);
+  };
+  const scanWords = (session) =>
+    !session.out_auth_method
+      ? `Verified by ${METHOD_WORD[session.auth_method] || "biometrics"}.`
+      : session.out_auth_method === session.auth_method
+        ? `${word(session.auth_method)} in and out.`
+        : `${word(session.auth_method)} in, ${METHOD_WORD[session.out_auth_method] || "biometrics"} out.`;
+  const total = packs.reduce((n, p) => n + p.sessions.length, 0);
+
+  const renderSession = (session) => {
+    const tied = docs.filter((d) => d.session === session.number);
+    const report = tied.find((d) => d.url);
+    const label = `Session ${session.cycle || session.number}`;
+    const slot = { code: `SESSION-${session.number}`, name: `${many ? `${session.name} ` : ""}${label} report`, optional: !reportsRequired, custom: true };
+    const rows = report ? [report] : [...tied, slot];
+    return (
+      <div key={session.number} className="cyc-session">
+        <div>
+          <div className="cv-row-title">{label}</div>
+          <div className="cv-row-sub">
+            {formatDate(session.started_at)}, {formatTime(session.started_at)} to {formatTime(session.ended_at)}. {scanWords(session)}
+          </div>
+        </div>
+        <DocumentChecklist
+          documents={rows}
+          onUpload={(doc, uploaded) => attachFile(session.number, doc, uploaded)}
+          onRemoveDocument={report ? () => remove(report) : undefined}
+          onFetchRecord={(i) => documents.attachRecord(docs.indexOf(rows[i]))}
+          onDetachRecord={() => remove(report)}
+          readOnly={readOnly}
+          hideSummary
+        />
+        {!report && !readOnly && options.length > 0 && (
+          <div className="cyc-record">
+            <Dropdown compact ariaLabel={`Hospital record for ${label.toLowerCase()}`} value="" options={options} placeholder="Or use a hospital record" onChange={(id) => attachRecord(session.number, id)} />
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderOpen = (pack) =>
+    pack.open && (
+      <div className="cv-card-meta">
+        Scanned in at {formatTime(pack.open.started_at)}. Scan out from {formatTime(pack.open.out_from)}.
+      </div>
+    );
+
   return (
     <section className="cv-card" aria-label="Sessions">
       <div className="cv-card-head">
         <h2 className="cv-card-title">Sessions</h2>
         <span className="cv-card-meta">
-          {cycle.name} <span className="cv-mono">{cycle.code}</span>. {cycle.max_sessions ? `The plan allows ${cycle.max_sessions} sessions. ` : ""}The payer pays only the sessions recorded here.
+          {many ? "" : (
+            <>
+              {cycle.name} <span className="cv-mono">{cycle.code}</span>. {cycle.max_sessions ? `The plan allows ${cycle.max_sessions} sessions. ` : ""}
+            </>
+          )}
+          The payer pays only the sessions recorded here.
         </span>
       </div>
       <div className="cv-card-body">
-        {cycle.sessions.length === 0 && <div className="cv-card-meta">No sessions yet.</div>}
-        {cycle.sessions.map((session) => {
-          const tied = docs.filter((d) => d.session === session.number);
-          const report = tied.find((d) => d.url);
-          const slot = { code: `SESSION-${session.number}`, name: `Session ${session.number} report`, optional: !reportsRequired, custom: true };
-          const rows = report ? [report] : [...tied, slot];
-          return (
-            <div key={session.number} className="cyc-session">
-              <div>
-                <div className="cv-row-title">Session {session.number}</div>
-                <div className="cv-row-sub">
-                  {formatDate(session.started_at)}, {formatTime(session.started_at)} to {formatTime(session.ended_at)}. Verified by {METHOD_WORD[session.auth_method] || "biometrics"}.
-                </div>
+        {packs.map((pack) => (
+          <div key={pack.code}>
+            {many && (
+              <div className="cv-row-title">
+                {pack.name} <span className="cv-mono">{pack.code}</span>
+                {pack.max_sessions ? <span className="cv-card-meta"> The plan allows {pack.max_sessions} sessions.</span> : null}
               </div>
-              <DocumentChecklist
-                documents={rows}
-                onUpload={(doc, uploaded) => attachFile(session.number, doc, uploaded)}
-                onRemoveDocument={report ? () => remove(report) : undefined}
-                onFetchRecord={(i) => documents.attachRecord(docs.indexOf(rows[i]))}
-                onDetachRecord={() => remove(report)}
-                readOnly={readOnly}
-                hideSummary
-              />
-              {!report && !readOnly && options.length > 0 && (
-                <div className="cyc-record">
-                  <Dropdown compact ariaLabel={`Hospital record for session ${session.number}`} value="" options={options} placeholder="Or use a hospital record" onChange={(id) => attachRecord(session.number, id)} />
-                </div>
-              )}
-            </div>
-          );
-        })}
-        {cycle.sessions.length > 0 && <div className="cv-card-meta cv-sub-note-top">{reportsRequired ? "Attach a report for each session." : "Attach reports now or before the final claim."}</div>}
+            )}
+            {pack.sessions.length === 0 && !pack.open && <div className="cv-card-meta">No sessions yet.</div>}
+            {pack.sessions.map(renderSession)}
+            {renderOpen(pack)}
+          </div>
+        ))}
+        {total > 0 && <div className="cv-card-meta cv-sub-note-top">{reportsRequired ? "Attach a report for each session." : "Attach reports now or before the final claim."}</div>}
       </div>
     </section>
   );

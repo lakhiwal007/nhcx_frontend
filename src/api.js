@@ -2507,6 +2507,7 @@ const mock = {
       preauth_ref: "PA-2026-00001",
       enhanceable: true,
       reason: null,
+      reason_required: true,
       authorized: {
         total_amount: 50000,
         approved_amount: 40000,

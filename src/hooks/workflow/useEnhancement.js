@@ -65,6 +65,9 @@ export function useEnhancement(ctx, { onSent } = {}) {
   const [leftOutLines, setLeftOutLines] = useState({});
   const [lineEdits, setLineEdits] = useState({});
   const [uncheckedProcedures, setUncheckedProcedures] = useState({});
+  const [reason, setReason] = useState("");
+  const reasonRequired = !!preview?.reason_required;
+  const missingReason = reasonRequired && !reason.trim();
 
   const newProcedures = preview?.new_procedures || [];
   const newItems = preview?.new_items || [];
@@ -132,8 +135,10 @@ export function useEnhancement(ctx, { onSent } = {}) {
         items: submittedItems,
         ...(selectedProcs.length > 0 && { procedures: selectedProcs }),
         supporting_documents: docs.filter((d) => d.url),
+        ...(reason.trim() && { enhancement_reason: reason.trim() }),
       });
       if (filesKey) setDraftFiles(filesKey, []);
+      setReason("");
       updateCaseState({ preauthCorrelationId: res.correlation_id, preauthDecision: null });
       return res;
     },
@@ -169,6 +174,10 @@ export function useEnhancement(ctx, { onSent } = {}) {
     revisedTotal,
     revisedDelta,
     send,
+    reason,
+    setReason,
+    reasonRequired,
+    missingReason,
     itemKey,
     treatment,
     planCorrelationId: preview?.plan_correlation_id || null,

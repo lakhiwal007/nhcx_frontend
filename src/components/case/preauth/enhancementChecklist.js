@@ -19,6 +19,12 @@ export function buildEnhancementChecklist(f) {
       name: "Revised amount",
       ...(f.delta > 0 ? { tone: "ok", fact: `+ ${formatMoney(f.delta)}` } : { tone: "bad", fact: "Nothing new", blocks: true }),
     },
+    f.reasonRequired && {
+      id: "reason",
+      group: "treatment",
+      name: "Reason",
+      ...(f.reasonGiven ? { tone: "ok", fact: "Written" } : { tone: "bad", fact: "Needed", blocks: true }),
+    },
     f.authorised > 0 && { id: "authorised", group: "treatment", name: "Already authorised", tone: "idle", fact: `${f.authorised} ${f.authorised === 1 ? "line" : "lines"}` },
     {
       id: "documents",

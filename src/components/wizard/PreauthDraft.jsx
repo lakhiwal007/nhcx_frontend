@@ -17,6 +17,7 @@ import LinesEditor from "../case/forms/LinesEditor";
 import PackageLines from "../eligibility/PackageLines";
 import { WithHisRecord } from "../eligibility/HisRecord";
 import DiagnosesEditor from "../case/forms/DiagnosesEditor";
+import AdmissionTypeField from "../case/forms/AdmissionTypeField";
 import CaseStep, { Pane, Verdict } from "../case/step/CaseStep";
 import { useCasePane } from "../case/step/useCasePane";
 import { useCaseLock } from "../../hooks/case/useCaseLock";
@@ -237,7 +238,7 @@ export default function PreauthDraft({ ctx }) {
                 <div className="cv-kv"><span>Admission</span><span>{draft?.admission_date ? formatDate(draft.admission_date) : "—"}</span></div>
                 <div className="cv-kv"><span>Discharge</span><span>{draft?.discharge_date ? formatDate(draft.discharge_date) : "Not discharged"}</span></div>
                 <div className="cv-kv"><span>Encounter</span><span>{draft?.inpatient === false ? "Out-patient" : "In-patient"}</span></div>
-                <div className="cv-kv"><span>Priority</span><span>{draft?.urgent ? "Urgent" : "Routine"}</span></div>
+                <div className="cv-kv"><span>Admission type</span><AdmissionTypeField caseId={d.caseId} value={draft?.admission_type} locked={locked || preauthAlreadyLive} onSaved={d.reload} /></div>
                 <div className="cv-kv"><span>Member ID</span><span className="cv-mono">{draft?.patient?.member_id || "—"}</span></div>
               </div>
               <div>

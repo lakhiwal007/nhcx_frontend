@@ -23,6 +23,13 @@ const POLL_MS = 4000;
 
 function sessionState(cycle) {
   const count = cycle.sessions.length;
+  if (cycle.open) {
+    const early = new Date(cycle.open.out_from) > new Date();
+    const text = early
+      ? `Scanned in ${formatDateTime(cycle.open.started_at)}. Scan out from ${formatDateTime(cycle.open.out_from)}.`
+      : `Scanned in ${formatDateTime(cycle.open.started_at)}. Scan out by ${formatDateTime(cycle.open.out_until)}.`;
+    return { label: `${count} recorded`, tone: "warn", text, closed: early };
+  }
   const full = cycle.max_sessions != null && count >= cycle.max_sessions;
   const wait = !full && !!cycle.next_allowed_at && new Date(cycle.next_allowed_at) > new Date();
   const text = full
@@ -33,8 +40,8 @@ function sessionState(cycle) {
   return { label: `${count} recorded`, tone: count ? "ok" : "warn", text, closed: full || wait };
 }
 
-function cardState(card) {
-  if (card?.sessions) return sessionState(card.sessions);
+function cardState(card, pack) {
+  if (pack) return sessionState(pack);
   const held = card?.current;
   if (held) return { label: "Verified", tone: "ok", text: `Verified by ${METHOD_WORD[held.auth_method] || "biometrics"} at ${formatDateTime(held.verified_at)}.` };
   if (card?.latest?.status === "verified") return { label: "Lapsed", tone: "warn", text: "Verification lapsed. Verify again or use the consent form." };
@@ -174,6 +181,7 @@ function Card({ caseId, stage, readOnly, onVerified, onCard }) {
   const [failed, setFailed] = useState(false);
   const [askAgain, setAskAgain] = useState(false);
   const [again, setAgain] = useState(false);
+  const [pkgCode, setPkgCode] = useState(null);
 
   const load = useCallback(() => {
     return api
@@ -228,7 +236,7 @@ function Card({ caseId, stage, readOnly, onVerified, onCard }) {
     setBusy("start");
     setError(null);
     try {
-      const res = await api.startBiometric(caseId, { stage, auth_method: method });
+      const res = await api.startBiometric(caseId, { stage, auth_method: method, ...(pack ? { package_code: pack.code } : {}) });
       setCaptured(false);
       setDeviceCaptured(false);
       setPid("");
@@ -263,9 +271,10 @@ function Card({ caseId, stage, readOnly, onVerified, onCard }) {
     try {
       const body = face ? { aadhaar_encrypted: await sealAadhaar(panel.abha_public_key, aadhaar), mobile } : { pid };
       await api.verifyBiometric(caseId, panel.attempt.id, body);
+      const phase = panel.attempt.phase;
       reset();
       await load();
-      toast.success(card?.sessions ? "Session recorded" : "Patient verified");
+      toast.success(phase === "in" ? "Scanned in" : card?.sessions ? "Session recorded" : "Patient verified");
       onVerified?.();
     } catch (err) {
       markHandled(err);
@@ -297,7 +306,9 @@ function Card({ caseId, stage, readOnly, onVerified, onCard }) {
   }
   if (!card?.required) return null;
 
-  const state = cardState(card);
+  const packs = card.sessions ? card.sessions.packages || [card.sessions] : [];
+  const pack = packs.find((p) => p.code === pkgCode) || packs.find((p) => p.open) || packs[0] || null;
+  const state = cardState(card, pack);
   const title = card.sessions ? "Record a session" : TITLES[stage];
   const picked = METHODS.find((m) => m.value === method) || METHODS[0];
   const ready = panel ? (face ? captured && /^\d{12}$/.test(aadhaar) && /^\d{10}$/.test(mobile) : pid.trim().length > 0) : false;
@@ -331,8 +342,20 @@ function Card({ caseId, stage, readOnly, onVerified, onCard }) {
 
       {held && !panel && !again && <Verified held={held} readOnly={readOnly} onAgain={() => setAskAgain(true)} />}
 
-      {!readOnly && !panel && !state.closed && (!held || again) && (
+      {!readOnly && !panel && (!state.closed || packs.length > 1) && (!held || again) && (
         <div className="cv-card-body bio-start">
+          {packs.length > 1 && (
+            <div className="cv-field-stack">
+              <span className="cv-field-key">Package</span>
+              <div className="bio-methods" role="group" aria-label="Package">
+                {packs.map((p) => (
+                  <button key={p.code} type="button" className="cv-fchip bio-method" aria-pressed={pack?.code === p.code} onClick={() => setPkgCode(p.code)}>
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="cv-field-stack">
             <span className="cv-field-key">How to verify</span>
             <div className="bio-methods" role="group" aria-label="Verification method">
@@ -345,8 +368,8 @@ function Card({ caseId, stage, readOnly, onVerified, onCard }) {
             <span className="cv-card-meta">{picked.hint}</span>
           </div>
           <div className="cv-pane-action">
-            <button type="button" className="cv-btn" disabled={working} onClick={start}>
-              {busy === "start" ? "Starting…" : card.sessions ? "Record a session" : held ? "Start the new scan" : "Verify the patient"}
+            <button type="button" className="cv-btn" disabled={working || state.closed} onClick={start}>
+              {busy === "start" ? "Starting…" : card.sessions ? (pack?.next_scan === "out" ? "Scan out" : "Scan in") : held ? "Start the new scan" : "Verify the patient"}
             </button>
           </div>
         </div>
