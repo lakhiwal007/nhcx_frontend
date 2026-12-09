@@ -168,7 +168,11 @@ export default function EligibilityPrep({ ctx }) {
   };
   const inforce = checks?.inforce;
   const visit = full?.visit || null;
-  const startQuery = visit?.procedures?.[0] || visit?.diagnoses?.[0] || visit?.diagnosis || "";
+  const searchTerms = [...(visit?.procedures || []), ...(visit?.diagnoses || []), visit?.diagnosis]
+    .map((t) => String(t || "").trim())
+    .filter((t, i, a) => t.length >= 2 && a.indexOf(t) === i)
+    .slice(0, 8);
+  const startQuery = searchTerms[0] || "";
   const notInForce = inforce === false;
   const canProceed = nextActionsAllow && !notInForce;
 
@@ -432,6 +436,7 @@ export default function EligibilityPrep({ ctx }) {
             plan={plan}
             planCorrelationId={state.key === "ready" ? plan?.correlation_id : null}
             startQuery={startQuery}
+            searchTerms={searchTerms}
           />
           </WithHisRecord>
         </Pane>

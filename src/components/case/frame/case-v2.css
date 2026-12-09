@@ -330,6 +330,7 @@
 .cv-picker-filters { display: flex; gap: 8px; flex-wrap: wrap; }
 .cv-picker-filters > input { flex: 1 1 220px; min-width: 0; }
 .cv-picker-filters > .dd-root { flex: 0 1 220px; }
+.cv-picker-terms .cv-fchip { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cv-browser-type { flex: 0 0 180px; }
 .cv-pager-size { width: 130px; margin-left: auto; }
 .cv-pager-size .dd-menu { top: auto; bottom: calc(100% + 6px); }

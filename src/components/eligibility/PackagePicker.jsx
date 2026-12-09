@@ -7,7 +7,7 @@ const PAGE = 8;
 const yes = (v) => /^(y|yes|true|1)$/i.test(String(v ?? "").trim());
 const count = (n) => (n == null ? "—" : Number(n).toLocaleString("en-IN"));
 
-export default function PackagePicker({ correlationId, plan, startQuery = "", chosenCodes, onChoose, onBrowse, implantFor = "", onClearImplant }) {
+export default function PackagePicker({ correlationId, plan, startQuery = "", searchTerms = [], chosenCodes, onChoose, onBrowse, implantFor = "", onClearImplant }) {
   const categories = (plan?.categories || []).filter((c) => c.code);
   const [query, setQuery] = useState(startQuery);
   const [category, setCategory] = useState("");
@@ -53,6 +53,15 @@ export default function PackagePicker({ correlationId, plan, startQuery = "", ch
             onChange={(v) => { setCategory(v); setPage(0); }}
           />
         </div>
+        {!implants && searchTerms.length > 1 && (
+          <div className="cv-picker-filters cv-picker-terms" role="group" aria-label="Search for this visit's diagnoses and procedures">
+            {searchTerms.map((t) => (
+              <button key={t} type="button" className="cv-fchip" title={t} aria-pressed={query.trim() === t} onClick={() => { setQuery(t); setPage(0); }}>
+                {t}
+              </button>
+            ))}
+          </div>
+        )}
         {error && <div className="cv-notice is-bad">{error}</div>}
         <div className="cv-tw">
           <table>

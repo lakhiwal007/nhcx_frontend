@@ -15,7 +15,7 @@ const VISIT_ROWS = [
   ["OPD visit", (v) => (v.visit_type === "opd" && v.admitted_on ? formatDate(v.admitted_on) : null)],
 ];
 
-function ChoosePackage({ choice, visit, plan, planCorrelationId, startQuery }) {
+function ChoosePackage({ choice, visit, plan, planCorrelationId, startQuery, searchTerms }) {
   const facts = visit ? VISIT_ROWS.map(([label, read]) => [label, read(visit)]).filter(([, value]) => value) : [];
   return (
     <div className="cv-split">
@@ -89,6 +89,7 @@ function ChoosePackage({ choice, visit, plan, planCorrelationId, startQuery }) {
         correlationId={planCorrelationId}
         plan={plan}
         startQuery={startQuery}
+        searchTerms={searchTerms}
         chosenCodes={new Set(choice.chosen.map((p) => String(p.code)))}
         onChoose={choice.onChoose}
         onBrowse={choice.onBrowse}
@@ -97,8 +98,8 @@ function ChoosePackage({ choice, visit, plan, planCorrelationId, startQuery }) {
   );
 }
 
-export default function PlannedTreatment({ procedures, packages, checks, source, planReady, choice, visit, plan, planCorrelationId, startQuery, treatment, onChange }) {
-  if (choice?.active) return <ChoosePackage choice={choice} visit={visit} plan={plan} planCorrelationId={planCorrelationId} startQuery={startQuery} />;
+export default function PlannedTreatment({ procedures, packages, checks, source, planReady, choice, visit, plan, planCorrelationId, startQuery, searchTerms, treatment, onChange }) {
+  if (choice?.active) return <ChoosePackage choice={choice} visit={visit} plan={plan} planCorrelationId={planCorrelationId} startQuery={startQuery} searchTerms={searchTerms} />;
 
   return (
     <section className="cv-card" aria-label="Planned treatment">
