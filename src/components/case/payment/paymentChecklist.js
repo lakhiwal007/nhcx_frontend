@@ -5,6 +5,7 @@ const GROUPS = SUBJECTS;
 
 function amountRow(f) {
   const row = { id: "amounts", group: "payer", name: "Amounts" };
+  if (!f.payments) return { ...row, tone: "wait", fact: "No payment yet" };
   if (f.shortBy) return { ...row, tone: "warn", fact: `${formatMoney(f.shortBy)} short` };
   if (f.allSettled) return { ...row, tone: "ok", fact: formatMoney(f.net) };
   return { ...row, tone: "wait", fact: f.net != null ? `${formatMoney(f.net)} so far` : "In progress" };
@@ -14,6 +15,11 @@ function utrRow(f) {
   const row = { id: "utr", group: "payer", name: "UTR" };
   if (f.missingUtr) return { ...row, tone: "warn", fact: "Missing" };
   return f.utr ? { ...row, tone: "ok", fact: f.utr } : null;
+}
+
+function adjustmentRow(f) {
+  if (!f.adjustments) return null;
+  return { id: "adjustments", group: "payer", name: "Adjustments", tone: "warn", fact: f.adjustments === 1 ? "1 to check" : `${f.adjustments} to check` };
 }
 
 function ackRow(f) {
@@ -27,6 +33,7 @@ export function buildPaymentChecklist(f) {
     amountRow(f),
     utrRow(f),
     { id: "payments", group: "payer", name: "Payments", tone: "idle", fact: f.payments === 1 ? "1 payment" : `${f.payments} payments` },
+    adjustmentRow(f),
     ackRow(f),
   ]);
 }

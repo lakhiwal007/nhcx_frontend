@@ -50,6 +50,7 @@ export default function PaymentReconciliation({ ctx }) {
         utr: p.latestUtr,
         missingUtr: p.missingUtr,
         payments: p.payments.length,
+        adjustments: p.adjustments.length,
         ackFailed: failed.length,
         ackPending: p.ackPending,
       });
@@ -63,7 +64,9 @@ export default function PaymentReconciliation({ ctx }) {
         ? ["Awaiting payment", "info"]
         : failed.length
           ? ["Confirmation failed", "bad"]
-          : p.allSettled
+          : p.onlyAdjusted
+            ? ["Adjusted, not paid", "warn"]
+            : p.allSettled
             ? p.shortBy
               ? ["Settled short", "warn"]
               : ["Settled", "ok"]
@@ -90,11 +93,14 @@ export default function PaymentReconciliation({ ctx }) {
     failed.length > 0 && { tone: "bad", text: "Payer not told yet. Confirm the payment again." },
     p.shortBy && { tone: "warn", text: `Paid ${formatMoney(p.shortBy)} short. Not TDS? Ask for the balance.` },
     p.missingUtr && !failed.length && { tone: "warn", text: "No UTR yet. Can't match to the bank." },
+    p.adjustments.length > 0 && { tone: "warn", text: p.onlyAdjusted ? "The payer sent an adjustment, not a payment. Ask the payer if this claim will be paid." : "The payer also sent an adjustment. It is not counted as paid. Ask the payer what changed." },
     p.isNotFound && !p.noPayment && { tone: "info", text: "Unlinked payments wait on the Payments list.", action: { label: "See unlinked payments", onClick: () => navigate("/payments?view=unlinked") } },
   ];
   const stageKey = String(latestStage || "").toUpperCase();
   const tips = failed.length
     ? ["Fails again? The payer may be down. Try later."]
+    : p.onlyAdjusted
+      ? ["Mark the task done once the payer answers."]
     : p.isNotFound && !p.noPayment
       ? ["Notices take hours to days. This page checks itself.", "Nothing after a week? Ask the payer in Communications."]
       : p.allSettled && !p.shortBy && !p.missingUtr
@@ -177,6 +183,7 @@ export default function PaymentReconciliation({ ctx }) {
     ["TDS deducted", p.tds > 0 ? -p.tds : null],
     ["Net credited", p.net],
     ["In progress", p.inProgress],
+    ["Payer adjustments", p.adjusted ? p.adjusted : null],
     ["Short of approved amount", p.shortBy],
     ["Patient share", p.ledger.patient_payable?.value || null],
     ["Advances paid at the hospital", p.ledger.advances_paid?.value ? -p.ledger.advances_paid.value : null],
@@ -233,9 +240,15 @@ export default function PaymentReconciliation({ ctx }) {
         </Card>
       </Pane>
 
+      <Pane id="adjustments">
+        <Card title="Adjustments" meta="The payer sent these. They are not counted as paid.">
+          <PaymentsTable payments={p.adjustments} ackOf={p.ackOf} acking={p.acking} results={p.results} onRetry={p.acknowledge} canRetry={canRetry} />
+        </Card>
+      </Pane>
+
       <Pane id="acks">
         <Card title="Confirmations" meta="Confirmed automatically. Retry only if one fails.">
-          <PaymentsTable payments={p.payments} ackOf={p.ackOf} acking={p.acking} results={p.results} onRetry={p.acknowledge} canRetry={canRetry} expandFailed />
+          <PaymentsTable payments={p.notices} ackOf={p.ackOf} acking={p.acking} results={p.results} onRetry={p.acknowledge} canRetry={canRetry} expandFailed />
         </Card>
       </Pane>
     </CaseStep>

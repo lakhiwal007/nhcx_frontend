@@ -3,7 +3,7 @@ import { api, markHandled } from "../../api";
 import { toast } from "../../lib/toast";
 import { useWorkflowStatus } from "../case/useWorkflowStatus";
 import { useStageRefresh } from "../case/useStageRefresh";
-import { ackState, groupPaymentEvents } from "../../domain/paymentEvents.js";
+import { ackState, groupPaymentEvents, isAdjustment } from "../../domain/paymentEvents.js";
 
 const POLL_INTERVAL_MS = 30000;
 
@@ -21,8 +21,9 @@ export function noPaymentReason(claimLeg) {
 }
 
 const settledAndAcked = (events) => {
-  const payments = groupPaymentEvents(events);
-  return payments.length > 0 && payments.every((p) => p.settled && ackState(p) === "done");
+  const all = groupPaymentEvents(events);
+  const payments = all.filter((p) => !isAdjustment(p));
+  return payments.length > 0 && payments.every((p) => p.settled) && all.every((p) => ackState(p) === "done");
 };
 
 export function usePayment(ctx) {
@@ -54,10 +55,12 @@ export function usePayment(ctx) {
   const data = status.data;
   const loading = !!claimId && !data && !status.error;
   const events = data?.events || [];
-  const payments = groupPaymentEvents(events);
+  const notices = groupPaymentEvents(events);
+  const payments = notices.filter((p) => !isAdjustment(p));
+  const adjustments = notices.filter(isAdjustment);
   const ackOf = (pay) => (results[pay.group_key]?.sent ? "sent" : ackState(pay));
-  const failedPayments = payments.filter((p) => ackOf(p) === "failed");
-  const ackPending = payments.filter((p) => ackOf(p) === "pending").length;
+  const failedPayments = notices.filter((p) => ackOf(p) === "failed");
+  const ackPending = notices.filter((p) => ackOf(p) === "pending").length;
   const settledPayments = payments.filter((p) => p.settled);
   const openPayments = payments.filter((p) => !p.settled);
   const allSettled = payments.length > 0 && openPayments.length === 0;
@@ -76,6 +79,8 @@ export function usePayment(ctx) {
   const toCollect = ledger.reconciliation?.to_collect_from_patient ?? ledger.patient_payable?.value ?? null;
   const latestUtr = hasEvents ? [...settledPayments, ...openPayments].filter((p) => p.utr).sort((a, b) => eventTime(b) - eventTime(a))[0]?.utr || null : settlement.utr ?? null;
   const missingUtr = settledPayments.some((p) => !p.utr);
+  const adjusted = adjustments.length ? sum(adjustments, netOf) : null;
+  const onlyAdjusted = payments.length === 0 && adjustments.length > 0;
 
   const acknowledge = async (pay, claimNumber) => {
     const key = pay.group_key;
@@ -106,6 +111,10 @@ export function usePayment(ctx) {
     error: status.error,
     events,
     payments,
+    notices,
+    adjustments,
+    adjusted,
+    onlyAdjusted,
     ackOf,
     acking,
     results,

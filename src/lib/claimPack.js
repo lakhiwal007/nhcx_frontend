@@ -594,7 +594,8 @@ export async function buildClaimPack({ caseId, record, patient, facilityName, in
 
   const settled = ledger.settlement;
   const lines = lineRows(list);
-  if (settled || lines.length || ledger.patient_payable) {
+  const adjustments = ledger.adjustments;
+  if (settled || lines.length || ledger.patient_payable || adjustments) {
     section("Money", () => {
       d.label("Settlement");
       d.kv(
@@ -606,6 +607,7 @@ export async function buildClaimPack({ caseId, record, patient, facilityName, in
           ["UTR", settled?.utr],
           ["Payments", settled?.payments != null && String(settled.payments)],
           ["Short of approved", settled?.shortfall ? rupees(settled.shortfall) : null],
+          ["Payer adjustments", adjustments?.count ? `${adjustments.count}${adjustments.total ? `, ${rupees(adjustments.total)}` : ", no amount"}` : null],
           ["Patient share", ledger.patient_payable?.value != null && rupees(ledger.patient_payable.value)],
           ["Advances paid at the hospital", ledger.advances_paid?.value ? rupees(ledger.advances_paid.value) : null],
           ["Still to collect from patient", ledger.reconciliation?.to_collect_from_patient != null && rupees(ledger.reconciliation.to_collect_from_patient)],

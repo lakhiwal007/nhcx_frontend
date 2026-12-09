@@ -113,6 +113,12 @@ export const TASKS = {
     help: "Confirmation failed. Send it again.",
     step: "payment",
   },
+  review_payment_adjustment: {
+    short: "Adjustment",
+    label: "Check the payer's adjustment",
+    help: "The payer sent an adjustment. Ask the payer what it means.",
+    step: "payment",
+  },
   review_communication: {
     short: "Message",
     label: "Read the payer's message",

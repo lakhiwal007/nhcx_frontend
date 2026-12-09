@@ -70,29 +70,34 @@ export function ackState(payment) {
   return notices.every((n) => n.acknowledgement_status === "submitted") ? "done" : "pending";
 }
 
+const noticeTotal = (event) => {
+  const value = event.total_payment_amount ?? event.notice_amount;
+  return value == null || value === "" ? null : Number(value);
+};
+
+function splitByUtr(list, ref) {
+  const utrs = [...new Set(list.map((e) => e.utr).filter(Boolean))];
+  if (utrs.length <= 1) return [collapse(list, `${ref}::${utrs[0] || "no-utr"}`)];
+
+  const byUtr = new Map(utrs.map((utr) => [utr, list.filter((e) => e.utr === utr)]));
+  list.filter((e) => !e.utr).forEach((event) => {
+    const amount = noticeTotal(event);
+    const same = amount == null ? [] : utrs.filter((utr) => byUtr.get(utr).some((e) => noticeTotal(e) === amount));
+    byUtr.get(same.length === 1 ? same[0] : utrs[0]).push(event);
+  });
+  return utrs.map((utr) => collapse(byUtr.get(utr), `${ref}::${utr}`));
+}
+
 export function groupPaymentEvents(events = []) {
+  const ordered = [...events].sort((a, b) => eventTime(a) - eventTime(b) || (Number(a.id) || 0) - (Number(b.id) || 0));
   const byReference = new Map();
-  events.forEach((event) => {
-    const ref = referenceOf(event);
+  ordered.forEach((event) => {
+    const ref = `${isAdjustment(event) ? "adjustment" : "payment"}::${referenceOf(event)}`;
     if (!byReference.has(ref)) byReference.set(ref, []);
     byReference.get(ref).push(event);
   });
 
   const grouped = [];
-  byReference.forEach((list, ref) => {
-    const utrs = [...new Set(list.map((e) => e.utr).filter(Boolean))];
-
-    if (utrs.length <= 1) {
-      grouped.push(collapse(list, `${ref}::${utrs[0] || "no-utr"}`));
-      return;
-    }
-
-    utrs.forEach((utr) => {
-      grouped.push(collapse(list.filter((e) => e.utr === utr), `${ref}::${utr}`));
-    });
-    const withoutUtr = list.filter((e) => !e.utr);
-    if (withoutUtr.length > 0) grouped.push(collapse(withoutUtr, `${ref}::no-utr`));
-  });
-
+  byReference.forEach((list, ref) => grouped.push(...splitByUtr(list, ref)));
   return grouped;
 }
