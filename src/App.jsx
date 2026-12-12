@@ -30,6 +30,7 @@ import { TipsProvider } from "./help/TipsContext.jsx";
 import { loadPayerGuide } from "./api/payrErrors.js";
 import "./styles/emerald.css";
 import "./styles/motion.css";
+import "./styles/tables.css";
 
 function LegacyBasePath() {
   const location = useLocation();

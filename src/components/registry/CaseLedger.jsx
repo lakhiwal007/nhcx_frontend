@@ -32,7 +32,7 @@ function Ledger({ columns, rows, label, empty }) {
           {rows.map((row) => (
             <tr
               key={row.key}
-              className={`pt-row${row.flag ? " is-flagged" : ""}${row.past ? " is-past" : ""}`}
+              className={`pt-row${row.flag ? " is-flagged" : ""}${row.past ? " is-past" : ""}${row.latest ? " is-latest" : ""}`}
               tabIndex={0}
               onClick={row.onOpen}
               onKeyDown={(e) => {
@@ -73,7 +73,7 @@ function MoneyRows({ rows }) {
 
 const visitAge = (v, all) => {
   const standing = visitStanding(v, all);
-  return { label: STANDING_LABELS[standing], past: standing !== "latest" && !casesOfVisit(v).some(isOpenCase) };
+  return { label: STANDING_LABELS[standing], latest: standing === "latest", past: standing !== "latest" && !casesOfVisit(v).some(isOpenCase) };
 };
 
 const OFF_LATEST = {
@@ -120,6 +120,7 @@ export function AdmissionsLedger({ visits, allVisits = visits, onOpen }) {
     return {
       key: v.admission_id ?? `v${i}`,
       past: age.past,
+      latest: age.latest,
       onOpen: () => onOpen(v),
       cells: {
         admission: (
@@ -166,6 +167,7 @@ export function OpdLedger({ visits, allVisits = visits, onOpen }) {
     return {
       key: `opd${v.appointment_id ?? i}`,
       past: age.past,
+      latest: age.latest,
       onOpen: () => onOpen(v),
       cells: {
         visit: (

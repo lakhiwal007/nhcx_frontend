@@ -1,0 +1,182 @@
+:root {
+  --tbl-radius: 8px;
+  --tbl-gap: 6px;
+}
+
+:root :is(.wq-table-scroll, .table-responsive-wrapper, .ep-table-wrap, .cv-tw) {
+  background: var(--bg-main);
+  border: 0;
+  border-radius: 10px;
+  padding: 2px 8px;
+}
+
+:root .cv-tw,
+:root .ep-table-wrap,
+:root .pay-notices {
+  --tbl-gap: 4px;
+}
+
+:root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) {
+  border-collapse: separate;
+  border-spacing: 0 var(--tbl-gap);
+  background: transparent;
+}
+
+:root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > thead > tr > th {
+  padding: 9px 14px;
+  background: var(--neutral-soft);
+  border: 0;
+  border-top: 1px solid var(--border-strong);
+  border-bottom: 1px solid var(--border-strong);
+  border-right: 1px solid var(--border-color);
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: var(--fw-semibold);
+  text-transform: none;
+  letter-spacing: normal;
+  opacity: 1;
+  white-space: nowrap;
+}
+
+:root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > thead > tr > th:first-child {
+  border-left: 1px solid var(--border-strong);
+  border-radius: var(--tbl-radius) 0 0 var(--tbl-radius);
+}
+
+:root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > thead > tr > th:last-child {
+  border-right: 1px solid var(--border-strong);
+  border-radius: 0 var(--tbl-radius) var(--tbl-radius) 0;
+}
+
+:root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > thead > tr > th:only-child {
+  border-radius: var(--tbl-radius);
+}
+
+:root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > :is(tbody, tfoot) > tr:nth-child(n) > td {
+  background: var(--bg-card);
+  border: 0;
+  border-top: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-color);
+  border-right: 1px solid var(--border-color);
+  opacity: 1;
+}
+
+:root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > :is(tbody, tfoot) > tr:nth-child(n) > td:first-child {
+  border-left: 1px solid var(--border-color);
+  border-radius: var(--tbl-radius) 0 0 var(--tbl-radius);
+}
+
+:root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > :is(tbody, tfoot) > tr:nth-child(n) > td:last-child {
+  border-radius: 0 var(--tbl-radius) var(--tbl-radius) 0;
+}
+
+:root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > :is(tbody, tfoot) > tr:nth-child(n) > td:only-child {
+  border-radius: var(--tbl-radius);
+}
+
+:root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > tbody > tr:not(.skeleton-row):not(.pay-subrow):not(.is-total):hover > td {
+  background: var(--primary-light);
+}
+
+:root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > tbody > tr:nth-child(n):is(.is-selected, .is-on, .is-planned) > td {
+  background: var(--primary-light);
+}
+
+:root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > tbody > tr:nth-child(n):is(.is-selected, .is-latest, .is-on, .is-planned) > td {
+  border-top-color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+
+:root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > tbody > tr:nth-child(n):is(.is-selected, .is-latest, .is-on, .is-planned) > td:first-child {
+  border-left-color: var(--primary);
+}
+
+:root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > tbody > tr:nth-child(n):is(.is-selected, .is-latest, .is-on, .is-planned) > td:last-child {
+  border-right-color: var(--primary);
+}
+
+:root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > tbody > tr:nth-child(n):is(.is-past, .is-inactive, .en-excluded) > td {
+  opacity: 1;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+}
+
+:root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > tbody > tr:nth-child(n):is(.is-past, .is-inactive, .en-excluded):hover > td {
+  background: var(--primary-light);
+}
+
+:root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > :is(tbody, tfoot) > tr:nth-child(n):is(.is-total, .pm-total, .pd-total-row) > td,
+:root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > tfoot > tr:nth-child(n) > td {
+  background: var(--bg-subtle);
+  border-top-color: var(--border-strong);
+  border-bottom-color: var(--border-strong);
+  font-weight: var(--fw-semibold);
+}
+
+:root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > :is(tbody, tfoot) > tr:nth-child(n):is(.is-total, .pm-total, .pd-total-row) > td:first-child,
+:root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > tfoot > tr:nth-child(n) > td:first-child {
+  border-left-color: var(--border-strong);
+}
+
+:root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > :is(tbody, tfoot) > tr:nth-child(n):is(.is-total, .pm-total, .pd-total-row) > td:last-child,
+:root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > tfoot > tr:nth-child(n) > td:last-child {
+  border-right-color: var(--border-strong);
+}
+
+:root .cv-tw table > tbody > tr:nth-child(n):has(+ tr.pay-subrow) > td:first-child {
+  border-bottom-left-radius: 0;
+}
+
+:root .cv-tw table > tbody > tr:nth-child(n):has(+ tr.pay-subrow) > td:last-child {
+  border-bottom-right-radius: 0;
+}
+
+:root .cv-tw table > tbody > tr.pay-subrow:nth-child(n) > td:nth-child(n) {
+  background: var(--bg-subtle);
+  border-top: 0;
+  border-radius: 0 0 var(--tbl-radius) var(--tbl-radius);
+}
+
+:root .cv-tw.pay-notices {
+  padding: 0;
+  background: transparent;
+}
+
+:root .pt-ledger td.pt-money,
+:root .table-modern :is(th, td):last-child {
+  border-left: 0;
+}
+
+:root .wq-table tbody tr,
+:root .wq-table tbody tr:hover,
+:root .wq-table tbody tr.is-selected {
+  background: transparent;
+}
+
+:root :is(.wq-table, .cc-table, .pm-table, .pt-ledger) tbody tr:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+  border-radius: var(--tbl-radius);
+}
+
+@media (max-width: 768px) {
+  :root .st-table {
+    border-spacing: 0;
+  }
+  :root .st-table > tbody > tr:nth-child(n) {
+    margin-bottom: var(--tbl-gap);
+    padding: 8px 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--tbl-radius);
+  }
+  :root .st-table > tbody > tr:nth-child(n) > td {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+  :root .st-table > tbody > tr.is-on:nth-child(n) {
+    border-color: var(--primary);
+    background: var(--primary-light);
+  }
+}
