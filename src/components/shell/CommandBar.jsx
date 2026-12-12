@@ -3,6 +3,7 @@ import { Building2, Globe } from "lucide-react";
 import BrandMark from "./BrandMark";
 import CommandNav, { DisplayMenu } from "./CommandNav";
 import Breadcrumbs from "./Breadcrumbs";
+import ReturnToCase from "./ReturnToCase";
 import { HOME } from "../../shell/shellNav";
 
 export default function CommandBar({ items, urgent, reduceMotion, facility, theme, onToggleTheme, crumbs, pathname, showCrumbs, pageActionsRef }) {
@@ -28,6 +29,7 @@ export default function CommandBar({ items, urgent, reduceMotion, facility, them
       </header>
       {showCrumbs && (
         <div className="breadcrumb-strip">
+          <ReturnToCase />
           <Breadcrumbs crumbs={crumbs} pathname={pathname} />
           <div className="page-actions" ref={pageActionsRef} />
         </div>

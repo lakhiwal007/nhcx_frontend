@@ -36,6 +36,7 @@ import { formatCaseRef, formatDate, formatDuration, formatTime } from "../../lib
 import { buildClaimPack } from "../../lib/claimPack.js";
 import ConfirmModal from "../ui/ConfirmModal";
 import { toast } from "../../lib/toast";
+import { clearReturn, rememberCase, touchReturn } from "../../shell/returnToCase";
 
 const COMMS_POLL_MS = 60_000;
 const ISSUE_LABELS = { timeline: "the money summary", comms: "payer messages", case: "the case status" };
@@ -300,6 +301,14 @@ function CaseWorkspace({ reportCase }) {
     }
   }, [caseState.cashless_case_id, loading, location.pathname, location.search, location.state, navigate, reportCase]);
 
+  const patientName = patient?.name || null;
+  const stepLabel = stageInfo(currentStepPath)?.label || null;
+  useEffect(() => {
+    if (!patientName) return;
+    rememberCase({ path: location.pathname, search: location.search, state: location.state ?? null, patientName, stageLabel: stepLabel });
+    return touchReturn;
+  }, [location.pathname, location.search, location.state, patientName, stepLabel]);
+
   if (loading) {
     return <LoadingBlock text="Loading the case…" />;
   }
@@ -400,6 +409,7 @@ function CaseWorkspace({ reportCase }) {
 
   const from = location.state?.from;
   const goBack = () => {
+    clearReturn();
     if (from) navigate(from);
     else if (location.key !== "default") navigate(-1);
     else navigate("/work-queue");

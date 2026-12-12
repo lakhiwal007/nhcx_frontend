@@ -3,7 +3,7 @@ import { api, markHandled } from "../../api";
 import ConfirmModal from "../ui/ConfirmModal";
 import VisitKindToggle from "../ui/VisitKindToggle";
 import { formatDate } from "../../lib/format.js";
-import { admissionsOf, currentAdmission, opdVisitsOf, sortedVisits, visitDiagnoses, visitKey } from "./registryUtil";
+import { STANDING_LABELS, admissionsOf, currentAdmission, latestOpdVisit, opdVisitsOf, sortedVisits, visitDiagnoses, visitKey, visitStanding } from "./registryUtil";
 import "../case/frame/case-v2.css";
 
 const openingKind = (visits) => {
@@ -29,7 +29,7 @@ export default function StartVisitPrompt({ child, onCancel, onStart }) {
         const first = openingKind(visits);
         setState({ id: child.child_id, visits, error: null });
         setKind(first);
-        const latest = first === "ipd" ? currentAdmission(visits) : opdVisitsOf(visits)[0];
+        const latest = first === "ipd" ? admissionsOf(visits)[0] : latestOpdVisit(visits) || opdVisitsOf(visits).at(-1);
         setPicked(latest ? visitKey(latest) : null);
       })
       .catch((err) => {
@@ -45,9 +45,11 @@ export default function StartVisitPrompt({ child, onCancel, onStart }) {
   const all = ready ? state.visits : [];
   const visits = kind === "opd" ? opdVisitsOf(all) : admissionsOf(all);
   const chosen = visits.find((v) => visitKey(v) === picked) || null;
+  const pickedStanding = chosen ? visitStanding(chosen, all) : null;
+  const offPick = pickedStanding && pickedStanding !== "latest" ? pickedStanding : null;
   const switchKind = (next) => {
     setKind(next);
-    const first = (next === "opd" ? opdVisitsOf(all) : admissionsOf(all))[0];
+    const first = next === "opd" ? latestOpdVisit(all) || opdVisitsOf(all).at(-1) : admissionsOf(all)[0];
     setPicked(first ? visitKey(first) : null);
   };
 
@@ -56,7 +58,7 @@ export default function StartVisitPrompt({ child, onCancel, onStart }) {
       open={!!child}
       title="Start case for which visit?"
       subtitle={visits.length ? "The latest visit is picked. Change it if needed." : undefined}
-      confirmLabel="Start case"
+      confirmLabel={offPick === "upcoming" ? "Start on upcoming visit" : offPick ? "Start on older visit" : "Start case"}
       disabled={ready && kind === "opd" && !chosen}
       busy={!!child && !ready}
       error={ready ? state.error : null}
@@ -73,7 +75,7 @@ export default function StartVisitPrompt({ child, onCancel, onStart }) {
           ) : (
             <ul className="cc-close-list" role="radiogroup" aria-label="Visit">
               {visits.map((v) => (
-                <li key={visitKey(v)} className="cc-close-row">
+                <li key={visitKey(v)} className={`cc-close-row${visitStanding(v, all) !== "latest" ? " is-past" : ""}`}>
                   <label className="cv-radio-label">
                     <input type="radio" name="start-visit" checked={picked === visitKey(v)} onChange={() => setPicked(visitKey(v))} />
                     <span className="cc-close-ref">{kind === "opd" ? `OPD visit · ${formatDate(v.started_at)}` : v.admission_no || `Visit ${v.admission_id}`}</span>
@@ -87,9 +89,15 @@ export default function StartVisitPrompt({ child, onCancel, onStart }) {
                     </>
                   )}
                   {v.ward && <span className="cc-close-when">{v.ward}</span>}
+                  {visitStanding(v, all) !== "latest" && <span className="cc-close-when">{STANDING_LABELS[visitStanding(v, all)]}</span>}
                 </li>
               ))}
             </ul>
+          )}
+          {offPick && (
+            <div className="cv-notice is-warn" role="status">
+              <div className="cv-notice-body">{offPick === "upcoming" ? "Upcoming visit. It hasn't happened yet." : "Older visit. Cases normally start on the latest visit."}</div>
+            </div>
           )}
         </>
       )}

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Menu, Sun, Moon, Building2, Globe } from "lucide-react";
 import Breadcrumbs from "./Breadcrumbs";
+import ReturnToCase from "./ReturnToCase";
 import TipsToggle from "../../help/TipsToggle";
 
 export default function TopBar({ crumbs, pathname, onOpenMenu, facility, theme, onToggleTheme, pageActionsRef }) {
@@ -10,6 +11,7 @@ export default function TopBar({ crumbs, pathname, onOpenMenu, facility, theme, 
         <button type="button" className="mobile-menu-btn" onClick={onOpenMenu} aria-label="Open the menu">
           <Menu size={20} aria-hidden="true" />
         </button>
+        <ReturnToCase />
         <Breadcrumbs crumbs={crumbs} pathname={pathname} />
       </div>
       <div className="top-actions">

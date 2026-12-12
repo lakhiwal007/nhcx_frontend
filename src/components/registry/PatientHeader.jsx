@@ -30,7 +30,13 @@ function Fact({ label, value, mono = false, warn = false, tip }) {
   );
 }
 
-export default function PatientHeader({ patient, current, focusCase, openTasks = 0, onResume, onStart, readOnly = false }) {
+function cashlessFact(patient, cases) {
+  const count = Math.max(Number(patient.cashless_cases_count) || 0, cases.filter((c) => c.cashless_case_id).length);
+  if (!count) return "No case yet";
+  return `${count} earlier ${count === 1 ? "case" : "cases"}, none open`;
+}
+
+export default function PatientHeader({ patient, current, focusCase, cases = [], openTasks = 0, onResume, onStart, readOnly = false }) {
   const stay = current ? (current.ended_at ? `Discharged ${formatDate(current.ended_at)}` : `In hospital · ${current.admission_no || "admitted"}`) : "No admission";
   const stage = focusCase ? (isSettled(focusCase) ? "Settled" : STAGES[stageIndex(focusCase)].label) : null;
   const approved = focusCase?.approved_amount ?? focusCase?.claim_approved ?? null;
@@ -59,12 +65,13 @@ export default function PatientHeader({ patient, current, focusCase, openTasks =
           ) : null}
         </div>
       </div>
-      <div className="pt-facts">
+      <div className="pt-facts" style={{ "--pt-fact-cols": focusCase ? 5 : 6 }}>
         <Fact label="Gender · age" value={[humanize(patient.gender, null), patient.dob ? formatAge(patient.dob) : null].filter(Boolean).join(" · ") || "—"} />
         <Fact label="Date of birth" value={formatDate(patient.dob)} />
         <Fact label="Mobile" value={formatPhone(patient.mobile)} mono />
         <Fact label="ABHA" value={patient.abha_number || "No ABHA"} mono={!!patient.abha_number} tip="abha" />
         <Fact label="Now" value={stay} />
+        {!focusCase && <Fact label="Cashless" value={cashlessFact(patient, cases)} />}
       </div>
       {focusCase && (
         <div className="pt-glance" aria-label="Current case">

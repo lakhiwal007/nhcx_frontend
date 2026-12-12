@@ -3,6 +3,7 @@ import { ArrowRight, Plus } from "lucide-react";
 import { api, markHandled } from "../../api";
 import { Button, LoadingBlock } from "../ui/Common";
 import { Drawer } from "../ui/Overlay";
+import ConfirmModal from "../ui/ConfirmModal";
 import PayerName from "../ui/PayerName";
 import TechnicalDetails from "../case/step/TechnicalDetails";
 import { CaseStatusChip, StageTrack } from "../ui/caseJourney";
@@ -11,7 +12,7 @@ import { taskLabel } from "../../domain/tasks";
 import { isPaymentPending } from "../../domain/caseStatus.js";
 import { commHeadline, commPreview } from "../../domain/communications";
 import DiagnosisList from "../ui/DiagnosisList";
-import { admissionMoney, amountOf, billingLabel, casesOfVisit, daysBetween, isOpd, isOpenCase, money, visitDiagnoses } from "./registryUtil";
+import { STANDING_LABELS, admissionMoney, amountOf, billingLabel, casesOfVisit, daysBetween, isOpd, isOpenCase, latestVisitOfKind, money, visitDiagnoses, visitLabel, visitStanding } from "./registryUtil";
 
 function Ledger({ columns, rows, label, empty }) {
   if (!rows.length) return <p className="pt-empty">{empty}</p>;
@@ -31,7 +32,7 @@ function Ledger({ columns, rows, label, empty }) {
           {rows.map((row) => (
             <tr
               key={row.key}
-              className={`pt-row${row.flag ? " is-flagged" : ""}`}
+              className={`pt-row${row.flag ? " is-flagged" : ""}${row.past ? " is-past" : ""}`}
               tabIndex={0}
               onClick={row.onOpen}
               onKeyDown={(e) => {
@@ -70,27 +71,64 @@ function MoneyRows({ rows }) {
   );
 }
 
-export function AdmissionsLedger({ visits, onOpen }) {
+const visitAge = (v, all) => {
+  const standing = visitStanding(v, all);
+  return { label: STANDING_LABELS[standing], past: standing !== "latest" && !casesOfVisit(v).some(isOpenCase) };
+};
+
+const OFF_LATEST = {
+  older: {
+    note: (latest) => `Older visit. Cases normally start on the latest visit${latest ? ` (${latest})` : ""}.`,
+    button: "Start on this older visit",
+    body: (latest) => `This is an older visit.${latest ? ` The latest is ${latest}.` : ""} Start here only if this stay is the one to claim.`,
+  },
+  upcoming: {
+    note: () => "Upcoming visit. It hasn't happened yet.",
+    button: "Start on this upcoming visit",
+    body: () => "This visit hasn't happened yet. Start here only if the payer must approve it before the visit.",
+  },
+};
+
+function VisitCases({ visit }) {
+  const cases = casesOfVisit(visit).filter((c) => c.cashless_case_id);
+  if (!cases.length) return <span className="pt-sub">No case</span>;
+  return cases.map((c) => (
+    <div key={c.cashless_case_id} className="pt-visit-case">
+      <div className="pt-stage-line">
+        <span className="mono pt-strong">{formatCaseRef(c.cashless_case_id)}</span>
+        <CaseStatusChip claim={c} />
+      </div>
+      <div className="pt-sub">
+        <PayerName id={c.payer_id} name={c.payer_name} fallback="Payer not chosen yet" />
+      </div>
+    </div>
+  ));
+}
+
+export function AdmissionsLedger({ visits, allVisits = visits, onOpen }) {
   const columns = [
     { key: "admission", label: "Admission" },
+    { key: "case", label: "Cashless case" },
     { key: "stay", label: "Stay" },
     { key: "care", label: "Diagnosis · doctor" },
     { key: "bill", label: "Final bill · to collect", num: true },
   ];
   const rows = visits.map((v, i) => {
     const m = admissionMoney(v);
-    const linked = casesOfVisit(v).map((c) => c.cashless_case_id).filter(Boolean);
+    const age = visitAge(v, allVisits);
     const days = daysBetween(v.started_at, v.ended_at);
     return {
       key: v.admission_id ?? `v${i}`,
+      past: age.past,
       onOpen: () => onOpen(v),
       cells: {
         admission: (
           <>
             <span className="mono pt-strong">{v.admission_no || `Admission ${i + 1}`}</span>
-            <div className="pt-sub mono">{linked.length ? linked.map((id) => formatCaseRef(id)).join(", ") : "No case"}</div>
+            <div className="pt-sub">{age.label}</div>
           </>
         ),
+        case: <VisitCases visit={v} />,
         stay: (
           <>
             {formatDate(v.started_at)} {v.ended_at ? `– ${formatDate(v.ended_at)}` : ""}
@@ -115,25 +153,28 @@ export function AdmissionsLedger({ visits, onOpen }) {
   return <Ledger columns={columns} rows={rows} label="Admissions" empty="No admissions yet." />;
 }
 
-export function OpdLedger({ visits, onOpen }) {
+export function OpdLedger({ visits, allVisits = visits, onOpen }) {
   const columns = [
     { key: "visit", label: "OPD visit" },
+    { key: "case", label: "Cashless case" },
     { key: "care", label: "Diagnosis · doctor" },
     { key: "bill", label: "Bill", num: true },
   ];
   const rows = visits.map((v, i) => {
     const m = admissionMoney(v);
-    const linked = casesOfVisit(v).map((c) => c.cashless_case_id).filter(Boolean);
+    const age = visitAge(v, allVisits);
     return {
       key: `opd${v.appointment_id ?? i}`,
+      past: age.past,
       onOpen: () => onOpen(v),
       cells: {
         visit: (
           <>
             <span className="pt-strong">{formatDate(v.started_at)}</span>
-            <div className="pt-sub mono">{linked.length ? linked.map((id) => formatCaseRef(id)).join(", ") : v.reason || "No case"}</div>
+            <div className="pt-sub">{[v.reason, age.label].filter(Boolean).join(" · ")}</div>
           </>
         ),
+        case: <VisitCases visit={v} />,
         care: (
           <>
             <div><DiagnosisList names={visitDiagnoses(v)} empty="No diagnosis yet" /></div>
@@ -223,7 +264,8 @@ export function MessagesLedger({ communications, onOpen }) {
   return <Ledger columns={columns} rows={rows} label="Payer messages" empty="No messages from payers." />;
 }
 
-export function AdmissionDrawer({ visit, onClose, onStart, onResume, readOnly }) {
+export function AdmissionDrawer({ visit, allVisits = [], onClose, onStart, onResume, readOnly }) {
+  const [confirmOlder, setConfirmOlder] = useState(null);
   const open = !!visit;
   const v = visit || {};
   const { invoices, paid, billed, discount, outstanding } = admissionMoney(v);
@@ -236,101 +278,128 @@ export function AdmissionDrawer({ visit, onClose, onStart, onResume, readOnly })
   const opd = isOpd(v);
   const stayLine = v.started_at ? `${formatDate(v.started_at)}${v.ended_at ? ` – ${formatDate(v.ended_at)} · ${days} day${days === 1 ? "" : "s"}` : ` · in hospital, day ${(days ?? 0) + 1}`}` : null;
   const dx = visitDiagnoses(v);
+  const standing = open && !openCase ? visitStanding(v, allVisits) : null;
+  const offLatest = OFF_LATEST[standing] || null;
+  const latestLabel = visitLabel(latestVisitOfKind(v, allVisits));
   return (
-    <Drawer
-      open={open}
-      onClose={onClose}
-      title={opd ? "OPD visit" : v.admission_no || "Admission"}
-      subtitle={opd ? formatDate(v.started_at) : stayLine}
-      width={720}
-      footer={
-        !readOnly && (
-          <div className="cv-drawer-actions">
-            {openCase ? (
-              <Button variant={isPaymentPending(openCase) ? "outline" : "primary"} write icon={ArrowRight} onClick={() => onResume(openCase)}>
-                {isPaymentPending(openCase) ? "View" : "Resume"} {formatCaseRef(openCase.cashless_case_id)}
-              </Button>
-            ) : (
-              <Button variant="primary" write icon={Plus} onClick={() => onStart(v)}>
-                {opd ? "Start a case for this visit" : "Start case for this admission"}
-              </Button>
-            )}
-          </div>
-        )
-      }
-    >
-      <div className="cv-card-body pt-drawer-facts">
-        <div className="cv-kv"><span>Diagnos{dx.length > 1 ? "es" : "is"}</span><span>{dx.length ? dx.join(", ") : "—"}</span></div>
-        <div className="cv-kv"><span>Doctor</span><span>{[v.primary_doctor?.name, v.primary_doctor?.specialization].filter(Boolean).join(" · ") || "—"}</span></div>
-        {v.reason && <div className="cv-kv"><span>Reason</span><span>{v.reason}</span></div>}
-        {procedures.length > 0 && (
-          <div className="cv-kv">
-            <span>Procedure{procedures.length > 1 ? "s" : ""}</span>
-            <span>{procedures.map((p) => [p.code, p.name].filter(Boolean).join(" ")).join(", ")}</span>
+    <>
+      <Drawer
+        open={open}
+        onClose={onClose}
+        title={opd ? "OPD visit" : v.admission_no || "Admission"}
+        subtitle={opd ? formatDate(v.started_at) : stayLine}
+        width={720}
+        footer={
+          !readOnly && (
+            <div className="cv-drawer-actions">
+              {openCase ? (
+                <Button variant={isPaymentPending(openCase) ? "outline" : "primary"} write icon={ArrowRight} onClick={() => onResume(openCase)}>
+                  {isPaymentPending(openCase) ? "View" : "Resume"} {formatCaseRef(openCase.cashless_case_id)}
+                </Button>
+              ) : offLatest ? (
+                <Button variant="outline" write icon={Plus} onClick={() => setConfirmOlder({ visit: v, copy: offLatest })}>
+                  {offLatest.button}
+                </Button>
+              ) : (
+                <Button variant="primary" write icon={Plus} onClick={() => onStart(v)}>
+                  {opd ? "Start a case for this visit" : "Start case for this admission"}
+                </Button>
+              )}
+            </div>
+          )
+        }
+      >
+        {offLatest && (
+          <div className="cv-notice is-info cv-drawer-note">
+            <div className="cv-notice-body">{offLatest.note(latestLabel)}</div>
           </div>
         )}
-        {sponsors.length > 0 && <div className="cv-kv"><span>Sponsor tag</span><span>{sponsors.join(", ")}</span></div>}
-        {cases.length > 0 && <div className="cv-kv"><span>Cases</span><span className="mono">{cases.map((c) => formatCaseRef(c.cashless_case_id)).join(", ")}</span></div>}
-      </div>
-      {invoices.length === 0 ? (
-        <p className="pt-empty">{opd ? "No bill for this visit yet." : "No bill for this admission yet."}</p>
-      ) : (
-        <>
-          <section className="cv-card">
-            <div className="cv-card-head">
-              <h3 className="cv-card-title">Bill</h3>
-              <span className="cv-card-meta">{invoices.map((inv) => [inv.invoice_no, billingLabel(inv.billing_status), inv.payment_mode].filter(Boolean).join(" · ")).join(" | ")}</span>
+        <div className="cv-card-body pt-drawer-facts">
+          <div className="cv-kv"><span>Diagnos{dx.length > 1 ? "es" : "is"}</span><span>{dx.length ? dx.join(", ") : "—"}</span></div>
+          <div className="cv-kv"><span>Doctor</span><span>{[v.primary_doctor?.name, v.primary_doctor?.specialization].filter(Boolean).join(" · ") || "—"}</span></div>
+          {v.reason && <div className="cv-kv"><span>Reason</span><span>{v.reason}</span></div>}
+          {procedures.length > 0 && (
+            <div className="cv-kv">
+              <span>Procedure{procedures.length > 1 ? "s" : ""}</span>
+              <span>{procedures.map((p) => [p.code, p.name].filter(Boolean).join(" ")).join(", ")}</span>
             </div>
-            <div className="cv-tw cv-in-card">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Item</th>
-                    <th>Category</th>
-                    <th className="is-num">Qty</th>
-                    <th className="is-num">Rate</th>
-                    <th className="is-num">Net</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {lines.map((li, n) => (
-                    <tr key={li.line_item_id ?? n}>
-                      <td>
-                        {li.name}
-                        <div className="cv-card-meta">{[li.code, invoices.length > 1 && li.invoice_no].filter(Boolean).join(" · ")}</div>
-                      </td>
-                      <td>{li.category ? humanize(li.category) : "—"}</td>
-                      <td className="is-num">{li.quantity ?? "—"}</td>
-                      <td className="is-num">{li.unit_price != null ? formatMoney(li.unit_price) : "—"}</td>
-                      <td className="is-num">{li.net_amount != null ? formatMoney(li.net_amount) : "—"}</td>
+          )}
+          {sponsors.length > 0 && <div className="cv-kv"><span>Sponsor tag</span><span>{sponsors.join(", ")}</span></div>}
+          {cases.length > 0 && <div className="cv-kv"><span>Cases</span><span className="mono">{cases.map((c) => formatCaseRef(c.cashless_case_id)).join(", ")}</span></div>}
+        </div>
+        {invoices.length === 0 ? (
+          <p className="pt-empty">{opd ? "No bill for this visit yet." : "No bill for this admission yet."}</p>
+        ) : (
+          <>
+            <section className="cv-card">
+              <div className="cv-card-head">
+                <h3 className="cv-card-title">Bill</h3>
+                <span className="cv-card-meta">{invoices.map((inv) => [inv.invoice_no, billingLabel(inv.billing_status), inv.payment_mode].filter(Boolean).join(" · ")).join(" | ")}</span>
+              </div>
+              <div className="cv-tw cv-in-card">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Item</th>
+                      <th>Category</th>
+                      <th className="is-num">Qty</th>
+                      <th className="is-num">Rate</th>
+                      <th className="is-num">Net</th>
                     </tr>
-                  ))}
-                  <tr className="is-total">
-                    <td colSpan={4}>Billed</td>
-                    <td className="is-num">{formatMoney(billed)}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </section>
-          <section className="cv-card">
-            <div className="cv-card-head">
-              <h3 className="cv-card-title">Money</h3>
-            </div>
-            <div className="cv-card-body">
-              <MoneyRows
-                rows={[
-                  { label: "Billed", value: billed },
-                  discount > 0 && { label: "Discount", value: -discount },
-                  ...paid.map((p) => ({ label: p.kind, sub: [p.mode, p.ref, p.date && formatDate(p.date)].filter(Boolean).join(" · ") || null, value: -(Number(p.amount) || 0) })),
-                  outstanding < 0 ? { label: "To refund", value: -outstanding, total: true, tone: "warn" } : { label: "To collect", value: outstanding, total: true, tone: outstanding > 0 ? "warn" : null },
-                ]}
-              />
-            </div>
-          </section>
-        </>
-      )}
-    </Drawer>
+                  </thead>
+                  <tbody>
+                    {lines.map((li, n) => (
+                      <tr key={li.line_item_id ?? n}>
+                        <td>
+                          {li.name}
+                          <div className="cv-card-meta">{[li.code, invoices.length > 1 && li.invoice_no].filter(Boolean).join(" · ")}</div>
+                        </td>
+                        <td>{li.category ? humanize(li.category) : "—"}</td>
+                        <td className="is-num">{li.quantity ?? "—"}</td>
+                        <td className="is-num">{li.unit_price != null ? formatMoney(li.unit_price) : "—"}</td>
+                        <td className="is-num">{li.net_amount != null ? formatMoney(li.net_amount) : "—"}</td>
+                      </tr>
+                    ))}
+                    <tr className="is-total">
+                      <td colSpan={4}>Billed</td>
+                      <td className="is-num">{formatMoney(billed)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+            <section className="cv-card">
+              <div className="cv-card-head">
+                <h3 className="cv-card-title">Money</h3>
+              </div>
+              <div className="cv-card-body">
+                <MoneyRows
+                  rows={[
+                    { label: "Billed", value: billed },
+                    discount > 0 && { label: "Discount", value: -discount },
+                    ...paid.map((p) => ({ label: p.kind, sub: [p.mode, p.ref, p.date && formatDate(p.date)].filter(Boolean).join(" · ") || null, value: -(Number(p.amount) || 0) })),
+                    outstanding < 0 ? { label: "To refund", value: -outstanding, total: true, tone: "warn" } : { label: "To collect", value: outstanding, total: true, tone: outstanding > 0 ? "warn" : null },
+                  ]}
+                />
+              </div>
+            </section>
+          </>
+        )}
+      </Drawer>
+      <ConfirmModal
+        open={!!confirmOlder}
+        title={`Start a case on ${visitLabel(confirmOlder?.visit) || "this visit"}?`}
+        confirmLabel="Start anyway"
+        onCancel={() => setConfirmOlder(null)}
+        onConfirm={() => {
+          const picked = confirmOlder.visit;
+          setConfirmOlder(null);
+          onStart(picked);
+        }}
+      >
+        <p className="cv-card-meta">{confirmOlder?.copy.body(latestLabel)}</p>
+      </ConfirmModal>
+    </>
   );
 }
 

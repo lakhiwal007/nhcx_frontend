@@ -132,7 +132,7 @@ function PatientDetail({ patient }) {
 
   return (
     <div className="pt-screen">
-      <PatientHeader patient={patient} current={current} focusCase={focusCase} openTasks={tasks.length} onResume={resumeCase} onStart={startCase} readOnly={readOnly} />
+      <PatientHeader patient={patient} current={current} focusCase={focusCase} cases={cases} openTasks={tasks.length} onResume={resumeCase} onStart={startCase} readOnly={readOnly} />
 
       <section className="pt-card pt-panel">
         <nav className="pt-tabs" role="tablist" aria-label="Patient sections">
@@ -156,7 +156,7 @@ function PatientDetail({ patient }) {
               <div className="pt-visit-head">
                 <VisitKindToggle value={shownKind} onChange={setVisitKind} counts={{ ipd: stays.length, opd: opdVisits.length }} />
               </div>
-              {shownKind === "opd" ? <OpdLedger visits={opdVisits} onOpen={setOpenVisit} /> : <AdmissionsLedger visits={stays} onOpen={setOpenVisit} />}
+              {shownKind === "opd" ? <OpdLedger visits={opdVisits} allVisits={visits} onOpen={setOpenVisit} /> : <AdmissionsLedger visits={stays} allVisits={visits} onOpen={setOpenVisit} />}
             </>
           )}
           {tab === "cases" && (
@@ -170,7 +170,7 @@ function PatientDetail({ patient }) {
       </section>
 
       <StartCasePrompt prompt={startPrompt} onCancel={() => setStartPrompt(null)} onStart={goStartCase} />
-      <AdmissionDrawer visit={openVisit} onClose={() => setOpenVisit(null)} onStart={startCase} onResume={resumeCase} readOnly={readOnly} />
+      <AdmissionDrawer visit={openVisit} allVisits={visits} onClose={() => setOpenVisit(null)} onStart={startCase} onResume={resumeCase} readOnly={readOnly} />
       <CaseDrawer summary={openCase} tasks={openCase ? tasksFor(openCase) : []} onClose={() => setOpenCase(null)} onOpenCase={resumeCase} onOpenTask={openTask} readOnly={readOnly} />
       <CommunicationDetailDrawer correlationId={drawerComm} open={!!drawerComm} onClose={() => setDrawerComm(null)} onRead={markRead} showOpenCase />
     </div>

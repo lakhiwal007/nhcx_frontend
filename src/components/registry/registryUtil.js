@@ -1,4 +1,4 @@
-import { formatMoney, humanize } from "../../lib/format.js";
+import { formatDate, formatMoney, humanize } from "../../lib/format.js";
 import { isSettled } from "../../domain/caseStatus.js";
 
 const BILLING_STATUS = { 0: "Unpaid", 1: "Paid", 2: "Refunded" };
@@ -24,6 +24,26 @@ export const visitKey = (v) => (isOpd(v) ? `opd:${v.appointment_id}` : `ipd:${v.
 export const visitDiagnoses = (v) => (v?.diagnoses?.length ? v.diagnoses : v?.diagnosis ? [v.diagnosis] : []);
 
 export const startVisitState = (visit) => (isOpd(visit) ? { visit_type: "opd", appointment_id: visit.appointment_id, admission_id: null } : { visit_type: "ipd", admission_id: visit?.admission_id ?? visit?.admission_no ?? null });
+
+const hasStarted = (v, now) => !v?.started_at || !(new Date(v.started_at).getTime() > now);
+
+export const latestOpdVisit = (visits, now = Date.now()) => opdVisitsOf(visits).find((v) => hasStarted(v, now)) || null;
+
+export const latestVisitKeys = (visits, now = Date.now()) => [currentAdmission(visits), admissionsOf(visits)[0], latestOpdVisit(visits, now)].filter(Boolean).map(visitKey);
+
+export const visitStanding = (v, visits, now = Date.now()) => {
+  if (!v) return null;
+  if (isOpd(v) && !hasStarted(v, now)) return "upcoming";
+  return latestVisitKeys(visits, now).includes(visitKey(v)) ? "latest" : "older";
+};
+
+export const STANDING_LABELS = { latest: "Latest", older: "Older visit", upcoming: "Upcoming" };
+
+export const isOlderVisit = (v, visits) => !!v && visitStanding(v, visits) !== "latest";
+
+export const latestVisitOfKind = (v, visits) => (isOpd(v) ? latestOpdVisit(visits) : admissionsOf(visits)[0]) || null;
+
+export const visitLabel = (v) => (!v ? null : isOpd(v) ? `OPD visit ${formatDate(v.started_at)}` : v.admission_no || `Admission ${v.admission_id}`);
 
 export const isOpenCase = (c) => !!c && !isSettled(c) && !/CANCELLED/i.test(c.preauth_status || "") && c.status !== "superseded" && c.status !== "closed";
 

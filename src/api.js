@@ -1736,6 +1736,24 @@ const mock = {
               claims: [],
               cases: [aishaCases[0]],
             },
+            {
+              visit_type: "ipd",
+              admission_id: 498,
+              admission_no: "ADM-498",
+              started_at: "2026-03-11T09:30:00+05:30",
+              ended_at: "2026-03-14T10:00:00+05:30",
+              status: "discharged",
+              diagnosis: "Acute bronchiolitis",
+              diagnoses: ["Acute bronchiolitis"],
+              primary_doctor: { doctor_id: 2, name: "Dr. Kiran Shah", specialization: "Pulmonologist", registration_no: "MCI-22871" },
+              invoices: [
+                { invoice_id: 498, invoice_type: "ipd", invoice_no: "IPD-INV-498", invoice_date: "2026-03-14", amount_billed: 18500, final_amount: 18500, final_discount: 0, billing_status: 1, payment_mode: "Cash", line_items: [] },
+              ],
+              payments: [{ payment_mode: "Cash", amount: 18500, collected_at: "2026-03-14T10:00:00+05:30" }],
+              advance_payments: [],
+              claims: [],
+              cases: [],
+            },
           ],
         },
         {
@@ -1750,6 +1768,16 @@ const mock = {
           last_activity: null,
           latest_claim: null,
           visits: [
+            {
+              visit_type: "opd",
+              appointment_id: 9140,
+              started_at: "2027-06-15T10:00:00+05:30",
+              status: "scheduled",
+              reason: "Rabies dose follow-up",
+              primary_doctor: { doctor_id: 3, name: "Dr. Meera Iyer", specialization: "Paediatrician" },
+              invoices: [],
+              claims: [],
+            },
             {
               visit_type: "opd",
               appointment_id: 9101,
@@ -1931,7 +1959,7 @@ const mock = {
         status: "success",
         data: {
           child_id: data.child_id,
-          identifier_used: { type: "AbhaNumber", value: "91711234567890" },
+          identifier_used: { type: "AbhaNumber", value: data.abha_number || "91711234567890" },
           policies: [
             MOCK_POLICIES[0],
             { policy_number: "POL-LAPSED-2024", product_name: "POL-LAPSED-2024", payer_id: "2044@hcx", effective_to: "2024-12-31" },

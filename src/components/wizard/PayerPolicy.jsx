@@ -103,6 +103,7 @@ export default function PayerPolicy({ ctx }) {
   const [identifierType, setIdentifierType] = useState("");
   const [memberId, setMemberId] = useState("");
   const [mobile, setMobile] = useState(() => patient?.mobile || "");
+  const [abha, setAbha] = useState(() => patient?.abha_number || "");
   const [payerFilter, setPayerFilter] = useState(null);
   const [rowNotice, setRowNotice] = useState(null);
   const [autoPicked, setAutoPicked] = useState(null);
@@ -137,6 +138,7 @@ export default function PayerPolicy({ ctx }) {
         if (typed) body.member_id = typed;
         else if (query.idType) body.identifier_type = query.idType;
         if (query.mobile) body.mobile = query.mobile;
+        if (query.abha) body.abha_number = query.abha;
         const res = await api.fetchPolicies(body);
         if (cancelled) return;
         const found = res?.data?.policies || [];
@@ -169,10 +171,18 @@ export default function PayerPolicy({ ctx }) {
 
   const mobileDigits = mobile.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
   const mobileValid = /^\d{10}$/.test(mobileDigits);
+  const abhaDigits = abha.replace(/\D/g, "");
+  const abhaValid = /^\d{14}$/.test(abhaDigits);
   const search = (idType = identifierType, typedMemberId = memberId) => {
     setRowNotice(null);
     setPayerFilter(null);
-    setQuery({ n: (query?.n || 0) + 1, idType, memberId: idType === "MemberId" ? typedMemberId : "", mobile: idType === "MobileNo" && mobileValid ? mobileDigits : "" });
+    setQuery({
+      n: (query?.n || 0) + 1,
+      idType,
+      memberId: idType === "MemberId" ? typedMemberId : "",
+      mobile: idType === "MobileNo" && mobileValid ? mobileDigits : "",
+      abha: idType === "AbhaNumber" && abhaValid ? abhaDigits : "",
+    });
   };
 
   const changeIdentifierType = (idType) => {
@@ -324,7 +334,7 @@ export default function PayerPolicy({ ctx }) {
                   Search by
                   <InfoTip
                     title="Search by"
-                    text="Auto tries ABHA, then mobile. Member ID (on the card) is fastest."
+                    text="Auto tries ABHA, then mobile. Type an ABHA, member ID or mobile to search by it."
                   />
                 </span>
                 <div className="pp-searchby-select">
@@ -356,7 +366,21 @@ export default function PayerPolicy({ ctx }) {
                     }}
                   />
                 )}
-                <button type="button" className="cv-btn" disabled={loading || (identifierType === "MemberId" && !memberId.trim()) || (identifierType === "MobileNo" && !mobileValid)} onClick={() => search()}>
+                {identifierType === "AbhaNumber" && (
+                  <input
+                    className="cv-ctl pp-member-input cv-mono"
+                    placeholder="14-digit ABHA number"
+                    aria-label="ABHA number"
+                    inputMode="numeric"
+                    maxLength={17}
+                    value={abha}
+                    onChange={(e) => setAbha(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && abhaValid) search();
+                    }}
+                  />
+                )}
+                <button type="button" className="cv-btn" disabled={loading || (identifierType === "MemberId" && !memberId.trim()) || (identifierType === "MobileNo" && !mobileValid) || (identifierType === "AbhaNumber" && !abhaValid)} onClick={() => search()}>
                   {searchDone || result.error ? <RefreshCw size={14} aria-hidden="true" /> : <Search size={14} aria-hidden="true" />}
                   {searchDone || result.error ? "Search again" : "Search"}
                 </button>

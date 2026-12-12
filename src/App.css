@@ -995,7 +995,7 @@ h3,
 
 .pt-facts {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--pt-fact-cols, 5), minmax(0, 1fr));
     padding-top: 18px;
     border-top: 1px solid var(--border-color);
 }
@@ -1375,6 +1375,42 @@ h3,
 .back-btn:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
+}
+
+.return-to-case {
+    height: 28px;
+    max-width: 340px;
+    margin-right: 14px;
+    font-size: 12.5px;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.return-to-case-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.return-to-case svg {
+    flex-shrink: 0;
+}
+
+.return-to-case-text.is-short {
+    display: none;
+}
+
+@media (max-width: 600px) {
+    .return-to-case {
+        flex-shrink: 0;
+        max-width: 120px;
+        margin-right: 8px;
+    }
+    .return-to-case-text.is-full {
+        display: none;
+    }
+    .return-to-case-text.is-short {
+        display: inline;
+    }
 }
 
 .refresh-btn {
@@ -6071,4 +6107,8 @@ tr.en-excluded td {
 @media (prefers-reduced-motion: reduce) { .wq-table tbody tr.is-fresh > td { animation: none; } }
 
 .wq-table tbody tr.is-inactive > td, .pt-cards li.is-inactive .pt-cardrow { opacity: 0.55; }
+.pt-ledger tr.pt-row.is-past > td { opacity: 0.55; }
+.pt-ledger tr.pt-row.is-past:hover > td, .pt-ledger tr.pt-row.is-past:focus-visible > td { opacity: 0.85; }
+.pt-visit-case + .pt-visit-case { margin-top: 8px; }
+.cc-close-row.is-past { opacity: 0.6; }
 .wq-table tbody tr.is-inactive:hover > td, .pt-cards li.is-inactive .pt-cardrow:hover { opacity: 0.8; }
