@@ -43,11 +43,49 @@ function linesRow(f) {
   return { ...row, tone: "ok", fact: formatMoney(f.total) };
 }
 
+const RULE_FACTS = {
+  package_not_in_plan: (c) => `${c.code || "A package"} not in the plan`,
+  package_excluded: (c) => `${c.code || "A package"} excluded`,
+  package_amount: (c) => `${c.code || "A package"} over the plan rate`,
+  package_public_only: (c) => `${c.code || "A package"} public hospitals only`,
+  policy_expiry: () => "Policy ended",
+  implant_missing: () => "Implant missing",
+  medical_packages_multiple: () => "Too many medical packages",
+  unspecified_over_balance: () => "Over the balance",
+};
+
+const ROUTED_FACTS = {
+  admission_back_dated: "Too late for pre-auth",
+  admission_ahead: "Date is ahead",
+  diagnosis_uncoded: "Needs a code",
+  unspecified_no_amount: "No amount yet",
+  readmission: "Say why they came back",
+};
+
+const ROUTED_ACTS = { admission: "Check", justification: "Add reason" };
+
 function planRow(f) {
-  const row = { id: "plan", group: "payer", name: "What the plan covers", act: "See what is covered" };
-  if (f.planBlocked) return { ...row, tone: "bad", fact: "Cannot be sent as it is", blocks: true };
+  const row = { id: "plan", group: "payer", name: "Plan rules", act: "See the rules" };
+  const rules = f.planRuleChecks || [];
+  const blockers = rules.filter((c) => c.level === "block");
+  if (blockers.length) {
+    const first = RULE_FACTS[blockers[0].kind];
+    return { ...row, tone: "bad", fact: blockers.length === 1 && first ? first(blockers[0]) : `${blockers.length} rules not met`, blocks: true };
+  }
   if (!f.planChecked) return { ...row, tone: "warn", fact: "Not checked yet", his: true };
   return f.planNotes ? { ...row, tone: "warn", fact: `${f.planNotes} to check` } : { ...row, tone: "ok", fact: "No issues" };
+}
+
+function withRouted(row, checks) {
+  if (!row || !checks?.length) return row;
+  const block = checks.find((c) => c.level === "block");
+  const warn = checks.find((c) => c.level === "warn");
+  const hit = block || warn;
+  if (!hit) return row;
+  const act = row.act || ROUTED_ACTS[row.id];
+  if (block) return { ...row, act, tone: "bad", blocks: true, his: false, fact: row.tone === "bad" ? row.fact : ROUTED_FACTS[block.kind] || row.fact };
+  if (row.tone === "bad") return { ...row, act };
+  return { ...row, act, tone: "warn", his: false, fact: ROUTED_FACTS[warn.kind] || row.fact };
 }
 
 function asksRow(f) {
@@ -66,7 +104,8 @@ function filesRow(f) {
 
 export function buildPreauthChecklist(f) {
   const details = f.patientMissing > 0 && { id: "details", group: "patient", name: "Patient details", act: "Fill in", tone: "bad", fact: `${f.patientMissing} missing`, blocks: true };
-  const rows = [verifyRow(f.biometric), details, ...clinicalRows(f), linesRow(f), planRow(f), asksRow(f), filesRow(f)].filter(Boolean);
+  const routed = f.routedChecks || {};
+  const rows = [verifyRow(f.biometric), details, ...clinicalRows(f), linesRow(f), planRow(f), asksRow(f), filesRow(f)].filter(Boolean).map((r) => withRouted(r, routed[r.id]));
   const shown = f.locked ? rows.map((r) => ({ ...asRecord(r), blocks: false })) : rows;
   return GROUPS.map(([id, title]) => ({ id, title, rows: shown.filter((r) => r.group === id) })).filter((g) => g.rows.length > 0);
 }

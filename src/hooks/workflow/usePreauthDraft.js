@@ -10,6 +10,7 @@ import { deriveChecks } from "../../components/eligibility/checks";
 
 const HIS_BLOCKERS = new Set(["diagnoses", "items", "preauth_ref"]);
 const PLAN_CHECK_ORDER = { block: 0, warn: 1, info: 2, ok: 3 };
+const CHECK_ROW = { admission_back_dated: "admission", admission_ahead: "admission", diagnosis_uncoded: "diagnosis", unspecified_no_amount: "lines", readmission: "justification" };
 
 const withPrimary = (list) => (list.length === 0 || list.some((d) => d.primary) ? list : list.map((d, i) => (i === 0 ? { ...d, primary: true } : d)));
 
@@ -185,7 +186,13 @@ export function usePreauthDraft(ctx, { submit, locked = false, biometric = null,
   const admissibility = draft?.admissibility || null;
   const checks = planChecks(admissibility, docs).filter((c) => !c.kind.startsWith("document"));
   const planBlocked = checks.some((c) => c.level === "block");
-  const planNotes = checks.filter((c) => c.level === "warn" || c.level === "block");
+  const routedChecks = {};
+  for (const c of checks) {
+    const rowId = CHECK_ROW[c.kind];
+    if (rowId) routedChecks[rowId] = [...(routedChecks[rowId] || []), c];
+  }
+  const planRuleChecks = checks.filter((c) => !CHECK_ROW[c.kind]);
+  const planNotes = planRuleChecks.filter((c) => c.level === "warn" || c.level === "block");
   const unspecifiedCodes = new Set(checks.filter((c) => c.kind === "unspecified_package").map((c) => String(c.code || "").toUpperCase()));
   const blockingAsks = asks.filter((a) => a.blocking);
   const warnAsks = asks.filter((a) => !a.blocking && a.status !== "attached" && a.status !== "answered");
@@ -261,7 +268,9 @@ export function usePreauthDraft(ctx, { submit, locked = false, biometric = null,
     linesBlocked: hisBlockers.some((f) => /items/i.test(f)),
     unnamedLines: displayItems.some((item) => unspecifiedCodes.has(String(item.service_code || "").toUpperCase()) && !String(item.service_name || "").trim()),
     planChecked: admissibility?.status === "checked",
-    planBlocked,
+    planBlocked: planRuleChecks.some((c) => c.level === "block"),
+    planRuleChecks,
+    routedChecks,
     planNotes: planNotes.length,
     asks,
     blockingAsks: blockingAsks.length,
@@ -292,6 +301,8 @@ export function usePreauthDraft(ctx, { submit, locked = false, biometric = null,
     blockingAsks,
     warnAsks,
     checks,
+    planRuleChecks,
+    routedChecks,
     planBlocked,
     planNotes,
     unspecifiedCodes,

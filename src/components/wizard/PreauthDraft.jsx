@@ -26,6 +26,22 @@ import { useSendGate } from "../../hooks/util/useSendGate";
 import { fieldList, NEWBORN_MISSING } from "../case/forms/fieldLabels";
 import { firstPreauthItem } from "../case/preauth/preauthChecklist";
 
+const PLAN_GROUPS = [
+  ["block", "Blocks sending"],
+  ["warn", "Check"],
+  ["info", "Good to know"],
+  ["ok", "Fine"],
+];
+
+function CheckNotes({ checks }) {
+  if (!checks?.length) return null;
+  return checks.map((c, i) => (
+    <div key={`${c.kind}-${i}`} className={`cv-notice ${c.level === "block" ? "is-bad" : "is-warn"} cv-check-note`} role="status">
+      <div className="cv-notice-body">{c.message}</div>
+    </div>
+  ));
+}
+
 export default function PreauthDraft({ ctx }) {
   const navigate = useNavigate();
   const { caseState, cashlessCase } = ctx;
@@ -210,6 +226,7 @@ export default function PreauthDraft({ ctx }) {
         )}
 
         <Pane id="admission">
+          <CheckNotes checks={d.routedChecks.admission} />
           {opd ? (
           <section className="cv-card" aria-label="OPD visit">
             <div className="cv-card-head">
@@ -253,6 +270,7 @@ export default function PreauthDraft({ ctx }) {
         </Pane>
 
         <Pane id="diagnosis">
+          <CheckNotes checks={d.routedChecks.diagnosis} />
           <section className="cv-card" aria-label="Diagnosis">
             <div className="cv-card-head">
               <h2 className="cv-card-title">Diagnosis</h2>
@@ -273,6 +291,7 @@ export default function PreauthDraft({ ctx }) {
         </Pane>
 
         <Pane id="justification">
+          <CheckNotes checks={d.routedChecks.justification} />
           <section className="cv-card" aria-label="Reason for treatment">
             <div className="cv-card-head">
               <h2 className="cv-card-title">Reason for treatment</h2>
@@ -343,6 +362,7 @@ export default function PreauthDraft({ ctx }) {
         )}
 
         <Pane id="lines">
+          <CheckNotes checks={d.routedChecks.lines} />
           <WithHisRecord visit={ctx.caseRecord?.visit}>
           <section className="cv-card" aria-label="Treatment and cost">
             <div className="cv-card-head">
@@ -380,18 +400,26 @@ export default function PreauthDraft({ ctx }) {
         </Pane>
 
         <Pane id="plan">
-          <section className="cv-card" aria-label="What the plan covers">
+          <section className="cv-card" aria-label="Plan rules">
             <div className="cv-card-head">
-              <h2 className="cv-card-title">What the plan covers</h2>
-              <span className="cv-card-meta">Red items block sending.</span>
+              <h2 className="cv-card-title">Plan rules</h2>
             </div>
             <div className="cv-card-body">
-              {d.checks.length === 0 && <div className="cv-card-meta">{d.admissibility?.status === "checked" ? "Nothing to look at." : "This draft has not been checked against a plan."}</div>}
-              {d.checks.map((c, i) => (
-                <div key={i} className={`cv-plan-check is-${c.level}`}>
-                  {c.message}
-                </div>
-              ))}
+              {d.planRuleChecks.length === 0 && <div className="cv-card-meta">{d.admissibility?.status === "checked" ? "Nothing to look at." : "This draft has not been checked against a plan."}</div>}
+              {PLAN_GROUPS.map(([level, title]) => {
+                const items = d.planRuleChecks.filter((c) => c.level === level);
+                if (!items.length) return null;
+                return (
+                  <div key={level} className="cv-plan-group">
+                    <div className="cv-plan-group-title">{title}</div>
+                    {items.map((c, i) => (
+                      <div key={`${c.kind}-${i}`} className={`cv-plan-check is-${c.level}`}>
+                        {c.message}
+                      </div>
+                    ))}
+                  </div>
+                );
+              })}
               {d.admissibility?.exclusions?.length > 0 && <div className="cv-card-meta cv-sub-note-top">Excluded by the plan: {d.admissibility.exclusions.join("; ")}.</div>}
             </div>
           </section>

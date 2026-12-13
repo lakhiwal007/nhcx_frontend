@@ -1048,6 +1048,19 @@ const mockPreauthState = (draft) => {
     const { admissibility } = draft;
     return { ...draft, admissibility: { ...admissibility, blocking: true, checks: [...admissibility.checks, { level: "block", kind: "package_price", code: "47562", message: "Laparoscopic cholecystectomy is priced at zero in the payer's plan." }] } };
   }
+  if (key === "mixed") {
+    const code = draft.items[0]?.service_code || "BMU100";
+    const checks = [
+      { level: "block", kind: "admission_back_dated", message: "Admitted 7 days ago. The payer allows a pre-auth up to 3 days after admission." },
+      { level: "block", kind: "diagnosis_uncoded", message: `Diagnosis "${draft.diagnoses[0]?.name || "sinus pilonidal"}" needs a code.` },
+      { level: "warn", kind: "readmission", message: "Readmitted 0 days after case 73. Say why the patient came back." },
+      { level: "warn", kind: "unspecified_no_amount", code, message: `Enter the amount for ${code}.` },
+      { level: "info", kind: "enhancement_not_allowed", code, message: "Unspecified Surgical Package allows no enhancement later." },
+      { level: "info", kind: "unspecified_package", code, message: `${code} is unspecified. Your name and amount go as typed.` },
+      { level: "ok", kind: "package_in_plan", code, message: `${code} is in the plan.` },
+    ];
+    return { ...draft, admissibility: { ...draft.admissibility, status: "checked", blocking: true, checks, exclusions: [] } };
+  }
   if (key === "ready" || key === "warn" || key === "unspecified") {
     const unspecified = key === "unspecified";
     const flagged = unspecified ? [{ level: "info", kind: "unspecified_package", code: draft.items[0].service_code, message: `${draft.items[0].service_code} is an unspecified package: the procedure name and amount you enter go to the payer.` }] : [];

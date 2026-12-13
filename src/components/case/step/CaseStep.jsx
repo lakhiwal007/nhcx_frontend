@@ -164,15 +164,27 @@ function ItemList({ rows, current = null, onOpen }) {
 }
 
 function CompactTodo({ need, good, waiting, done, label, onOpen }) {
-  const open = [...need, ...waiting, ...good];
+  const check = [...waiting, ...good];
   return (
     <div className="cv-bbody">
-      {open.length > 0 ? (
+      {need.length + check.length > 0 ? (
         <>
-          <div className="cv-bgrp">
-            {label} <span className="cv-bcount is-warn">{open.length}</span>
-          </div>
-          <OpenLines rows={open} onOpen={onOpen} />
+          {need.length > 0 && (
+            <>
+              <div className="cv-bgrp">
+                {label} <span className="cv-bcount is-warn">{need.length}</span>
+              </div>
+              <OpenLines rows={need} onOpen={onOpen} />
+            </>
+          )}
+          {check.length > 0 && (
+            <>
+              <div className="cv-bgrp">
+                Good to check <span className="cv-bcount">{check.length}</span>
+              </div>
+              <OpenLines rows={check} onOpen={onOpen} />
+            </>
+          )}
         </>
       ) : (
         <div className="cv-todo-none">

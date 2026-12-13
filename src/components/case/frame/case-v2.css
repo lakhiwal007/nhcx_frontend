@@ -500,6 +500,10 @@
 .cv-pane-action { padding-top: 12px; }
 .cv-plan-check { padding: 7px 0; border-top: 1px solid var(--cv-line); font-size: 13.5px; color: var(--cv-ink); }
 .cv-plan-check:first-child { border-top: 0; }
+.cv-plan-group + .cv-plan-group { margin-top: 12px; }
+.cv-plan-group-title { font-size: 12px; font-weight: 600; color: var(--cv-soft); padding-bottom: 2px; }
+.cv-plan-group-title + .cv-plan-check { border-top: 0; }
+.cv-check-note { margin-bottom: 10px; }
 .cv-plan-check.is-block { color: var(--cv-warn); }
 .cv-plan-check.is-warn { color: var(--cv-warn); }
 .cv-plan-check.is-ok,
