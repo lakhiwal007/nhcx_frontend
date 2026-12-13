@@ -52,6 +52,8 @@
 .pp-cell > span { overflow: hidden; text-overflow: ellipsis; }
 .pp-cell.is-expired { color: var(--warning); }
 .pp-cell-amount { justify-content: flex-end; text-align: right; }
+.pp-product-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pp-used { display: inline-flex; flex: none; color: var(--primary); }
 .pp-product { font-size: 13.5px; font-weight: var(--fw-semibold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pp-status { flex-shrink: 0; padding: 1px 7px; border-radius: var(--radius-sm); font-size: 10.5px; font-weight: var(--fw-semibold); color: var(--text-muted); background: var(--bg-main); }
 .pp-status.is-active { color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); }

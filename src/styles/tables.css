@@ -1,6 +1,15 @@
 :root {
   --tbl-radius: 8px;
-  --tbl-gap: 6px;
+  --tbl-gap: 3px;
+  --tbl-head-bg: #1f2d29;
+  --tbl-head-fg: #ffffff;
+  --tbl-head-line: rgba(255, 255, 255, 0.14);
+}
+
+[data-theme="dark"] {
+  --tbl-head-bg: #27272c;
+  --tbl-head-fg: #f2f2f3;
+  --tbl-head-line: rgba(255, 255, 255, 0.1);
 }
 
 :root :is(.wq-table-scroll, .table-responsive-wrapper, .ep-table-wrap, .cv-tw) {
@@ -13,7 +22,7 @@
 :root .cv-tw,
 :root .ep-table-wrap,
 :root .pay-notices {
-  --tbl-gap: 4px;
+  --tbl-gap: 2px;
 }
 
 :root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) {
@@ -24,12 +33,10 @@
 
 :root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > thead > tr > th {
   padding: 9px 14px;
-  background: var(--neutral-soft);
+  background: var(--tbl-head-bg);
   border: 0;
-  border-top: 1px solid var(--border-strong);
-  border-bottom: 1px solid var(--border-strong);
-  border-right: 1px solid var(--border-color);
-  color: var(--text-main);
+  border-right: 1px solid var(--tbl-head-line);
+  color: var(--tbl-head-fg);
   font-size: 12px;
   font-weight: var(--fw-semibold);
   text-transform: none;
@@ -39,13 +46,20 @@
 }
 
 :root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > thead > tr > th:first-child {
-  border-left: 1px solid var(--border-strong);
   border-radius: var(--tbl-radius) 0 0 var(--tbl-radius);
 }
 
 :root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > thead > tr > th:last-child {
-  border-right: 1px solid var(--border-strong);
+  border-right: 0;
   border-radius: 0 var(--tbl-radius) var(--tbl-radius) 0;
+}
+
+:root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > thead > tr > th :is(svg, button, a, span) {
+  color: inherit;
+}
+
+:root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > thead > tr > th input[type="checkbox"] {
+  accent-color: var(--primary);
 }
 
 :root :is(.pt-ledger, .wq-table, .st-table, .table-modern, .cv-tw table, .ep-table) > thead > tr > th:only-child {

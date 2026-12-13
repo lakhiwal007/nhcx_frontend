@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { AlertTriangle, ArrowRight, Radar, RefreshCw, Search } from "lucide-react";
+import { AlertTriangle, ArrowRight, History, Radar, RefreshCw, Search } from "lucide-react";
 import { api, markHandled } from "../../api";
 import { InfoTip, NextStep, Tip } from "../ui/Common";
 import Dropdown from "../ui/Dropdown";
@@ -12,7 +12,7 @@ import CaseStep, { Pane, Verdict } from "../case/step/CaseStep";
 import DiscoverCoverDrawer from "../case/policy/DiscoverCoverDrawer";
 import ChangePolicyModal from "./ChangePolicyModal";
 import { POLICY_CHANGE_RESET } from "../case/frame/caseStages";
-import { formatDate, formatDateTime, formatMoney, humanize } from "../../lib/format.js";
+import { formatCaseRef, formatDate, formatDateTime, formatMoney, humanize } from "../../lib/format.js";
 import "../case/policy/policy.css";
 
 const IDENTIFIER_TYPE_LABELS = {
@@ -31,6 +31,7 @@ const IDENTIFIER_OPTIONS = [
 const PAYER_CHIPS_FROM = 4;
 
 const policyNumberOf = (policy) => policy?.policy_number;
+const normPolicy = (n) => String(n || "").replace(/\s+/g, "").toUpperCase();
 const sumInsuredOf = (policy) => policy?.sum_insured;
 
 const payerFromPolicy = (policy) => {
@@ -201,6 +202,12 @@ export default function PayerPolicy({ ctx }) {
     if (payer && !discoveredPayers.some((p) => p.code === payer.code)) discoveredPayers.push(payer);
   }
   const visiblePolicies = payerFilter ? listedPolicies.filter((policy) => payerFromPolicy(policy)?.code === payerFilter) : listedPolicies;
+  const usedOn = new Map();
+  for (const c of patient?.cases || []) {
+    if (!c?.policy_number || !c.cashless_case_id || c.status === "superseded" || String(c.cashless_case_id) === String(caseState.cashless_case_id ?? "")) continue;
+    const key = normPolicy(c.policy_number);
+    usedOn.set(key, [...(usedOn.get(key) || []), formatCaseRef(c.cashless_case_id)]);
+  }
 
   const handlePolicySelect = (policy) => {
     if (locked || policyNumberOf(policy) === selectedNumber) return;
@@ -516,8 +523,15 @@ export default function PayerPolicy({ ctx }) {
                     >
                       <span className="pp-radio" aria-hidden="true" />
                       <div className="pp-cell-policy">
-                        <span className={product ? "pp-product" : "pp-product pp-mono"} title={product || policyNumber}>
-                          {product || policyNumber}
+                        <span className="pp-product-line">
+                          <span className={product ? "pp-product" : "pp-product pp-mono"} title={product || policyNumber}>
+                            {product || policyNumber}
+                          </span>
+                          {usedOn.has(normPolicy(policyNumber)) && (
+                            <span className="pp-used" title={`Used on ${usedOn.get(normPolicy(policyNumber)).join(", ")}`}>
+                              <History size={13} role="img" aria-label={`Used on ${usedOn.get(normPolicy(policyNumber)).join(", ")}`} />
+                            </span>
+                          )}
                         </span>
                         {(product || scheme) && (
                           <span className="pp-cell-sub">
