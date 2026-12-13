@@ -127,8 +127,9 @@ export function usePreauthDecision(ctx) {
   const claimWithPayer = CLAIM_WITH_PAYER.includes(legs?.claim);
   const canAnswer = !claimWithPayer && !caseClosed;
   const canEnquire = cashlessCase?.answers_status_enquiry !== false;
+  const knownRef = cashlessCase?.preauth_ref || data?.preauth_ref || caseState.preauthRef;
   const canCancel = legs
-    ? CANCELLABLE_PREAUTH.includes(legs.preauth) && !CLAIM_DECIDED.includes(legs.claim) && !caseClosed
+    ? CANCELLABLE_PREAUTH.includes(legs.preauth) && (legs.preauth !== "submitting" || !!knownRef) && !CLAIM_DECIDED.includes(legs.claim) && !caseClosed
     : view.phase === "decided" && (view.decision === "APPROVED" || view.decision === "PARTIALLY_APPROVED") && !caseClosed;
 
   return {

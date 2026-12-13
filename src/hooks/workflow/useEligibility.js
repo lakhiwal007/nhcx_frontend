@@ -193,9 +193,9 @@ export function useEligibility(ctx) {
         const fresh = await api.getCashlessStatus(caseId);
         applyCase(fresh);
       }
-      return { kind: res.status === "complete" ? "reused" : "sent", message: res.message, id: res.correlation_id };
+      return { kind: res.status === "complete" ? "reused" : res.status === "pending" ? "waiting" : "sent", message: res.message, id: res.correlation_id };
     },
-    { success: (r) => (r.kind === "sent" ? "Asked the payer for its plan" : r.kind === "reused" ? "Using the plan already held for this policy" : null) },
+    { success: (r) => (r.kind === "sent" ? "Asked the payer for its plan" : r.kind === "reused" ? "Using the plan already held for this policy" : r.kind === "waiting" ? "Already asked. Waiting for the payer's plan" : null) },
   );
 
   const planCorrelationId = full?.insurance_plan?.plan_status === "ready" ? full.insurance_plan.correlation_id : null;

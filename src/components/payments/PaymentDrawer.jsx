@@ -6,7 +6,7 @@ import { Drawer } from "../ui/Overlay";
 import PayerName from "../ui/PayerName";
 import TechnicalDetails from "../case/step/TechnicalDetails";
 import { formatDate, formatDateTime, formatMoney, formatCaseRef } from "../../lib/format.js";
-import { ackLabel, ackState, stageWord } from "../../domain/paymentEvents.js";
+import { ackLabel, ackState, ackTarget, stageWord } from "../../domain/paymentEvents.js";
 
 const money = (v) => (v == null ? "—" : formatMoney(v));
 
@@ -19,7 +19,8 @@ export default function PaymentDrawer({ payment, onClose, onOpenCase, onLink, on
   const breakdown = notices.flatMap((n) => n.detail_items || []);
   const retry = useSend(
     async () => {
-      const res = await api.acknowledgePayment({ payment_id: p.id, payment_reference: p.payment_reference || p.notice_identifier });
+      const target = ackTarget(p);
+      const res = await api.acknowledgePayment({ payment_id: target.id, payment_reference: target.payment_reference || target.notice_identifier || p.payment_reference || p.notice_identifier });
       onChanged?.();
       return res;
     },

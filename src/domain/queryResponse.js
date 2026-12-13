@@ -1,4 +1,4 @@
-export const QUERY_RESPONSE_CODES = ["respond_preauth_query", "respond_claim_query"];
+export const QUERY_RESPONSE_CODES = ["respond_preauth_query", "respond_claim_query", "resubmit_discharge_claim"];
 
 export const REPROCESS_CODE = "submit_reprocess";
 

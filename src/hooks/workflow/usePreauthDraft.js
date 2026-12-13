@@ -184,7 +184,7 @@ export function usePreauthDraft(ctx, { submit, locked = false, biometric = null,
   const { otherDocs } = documents.partition(askCodes);
   const hasMissingDocs = otherDocs.some((d) => !d.optional && !d.url && !d.attachment);
   const admissibility = draft?.admissibility || null;
-  const checks = planChecks(admissibility, docs).filter((c) => !c.kind.startsWith("document"));
+  const checks = planChecks(admissibility, docs).filter((c) => !c.kind.startsWith("document") && c.kind !== "diagnosis_uncoded");
   const planBlocked = checks.some((c) => c.level === "block");
   const routedChecks = {};
   for (const c of checks) {

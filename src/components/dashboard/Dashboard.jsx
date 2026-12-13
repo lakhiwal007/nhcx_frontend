@@ -38,6 +38,13 @@ function rowActions(claim) {
   const actions = [];
   if (hasTask(claim, "review_payment_ack_failure")) actions.push({ label: "Confirm the payment again", route: "payment" });
   if (hasTask(claim, "review_payment_adjustment")) actions.push({ label: "Check the adjustment", route: "payment" });
+  const dischargeOnly = hasTask(claim, "resubmit_discharge_claim") || (hasTask(claim, "submit_final_claim") && !claim.payment_status);
+  if (claim.claim_decision && dischargeOnly) {
+    if (hasTask(claim, "resubmit_discharge_claim")) actions.push({ label: claim.claim_decision === "QUERIED" ? "Answer the discharge query" : "Resend the discharge claim", route: "claim" });
+    else actions.push({ label: "Send the final claim", route: "claim" });
+    if (claim.preauth_status) actions.push({ label: "View pre-auth decision", route: "status" });
+    return actions;
+  }
   if (claim.claim_decision === "QUERIED") actions.push({ label: "Answer the claim query", route: "claim", openAction: "respond_claim_query" });
   if (claim.claim_decision === "REJECTED") {
     if (hasTask(claim, "resubmit_discharge_claim")) actions.push({ label: "Resend the discharge claim", route: "claim" });

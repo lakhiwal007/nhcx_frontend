@@ -131,6 +131,9 @@ export default function ClaimsScreen({ ctx }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { caseState, cashlessCase, communications, moneyLedger } = ctx;
+  const approvedLines = (ctx.caseRecord?.treatment || [])
+    .filter((line) => line.status === "approved")
+    .map((line) => ({ _uid: `plan-${line.line_no}`, service_code: line.code, service_name: line.display, quantity: line.quantity ?? 1, unit_price: line.unit_price, net_amount: line.approved_amount ?? line.amount }));
   const lock = useCaseLock(ctx, "claim");
   const locked = lock.viewOnly || lock.settled;
   const [biometric, setBiometric] = useState(null);
@@ -765,7 +768,8 @@ export default function ClaimsScreen({ ctx }) {
           }}
           queried={c.dischargeQueried}
           notes={c.dischargeView.notes}
-          items={draft?.items}
+          items={approvedLines.length ? approvedLines : draft?.items}
+          planLocked={approvedLines.length > 0}
           send={c.resubmitDischarge}
         />
       )}

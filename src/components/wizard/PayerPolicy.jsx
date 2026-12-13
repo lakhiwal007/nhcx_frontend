@@ -144,6 +144,10 @@ export default function PayerPolicy({ ctx }) {
         if (cancelled) return;
         const found = res?.data?.policies || [];
         const used = res?.data?.identifier_used;
+        if (!found.length && res?.data?.error) {
+          setResult({ ...EMPTY_RESULT, n: query.n, error: "The insurance registry did not answer. Search again." });
+          return;
+        }
         setResult({
           n: query.n,
           policies: found,

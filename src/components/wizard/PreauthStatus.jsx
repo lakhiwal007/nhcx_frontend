@@ -67,7 +67,7 @@ export default function PreauthStatus({ ctx }) {
     if (autoAction === "resubmit_enhancement" && (isApproved || isPartial)) navigate("../enhancement", { replace: true });
   }, [autoAction, isApproved, isPartial, navigate]);
   const autoQuery = !autoActionDismissed && autoAction === "respond_preauth_query" && isQueried && p.canAnswer;
-  const autoResubmit = !autoActionDismissed && autoAction === "resubmit_preauth" && (isRejected || isQueried || isPartial) && p.canAnswer;
+  const autoResubmit = !autoActionDismissed && autoAction === "resubmit_preauth" && (isRejected || isQueried) && p.canAnswer;
 
   const totals = data?.totals || {};
   const approvedValue = totals.benefit?.value ?? totals.eligible?.value ?? null;
@@ -156,7 +156,7 @@ export default function PreauthStatus({ ctx }) {
     isComplete && (isApproved || isPartial) && !caseClosed && !p.claimWithPayer && { label: "Ask for more", icon: PlusCircle, write: false, onClick: () => navigate("../enhancement") },
   ];
   const more = [
-    isComplete && (isQueried || isPartial) && p.canAnswer && !isRejected && { label: "Resubmit the pre-auth", onClick: () => setResubmitOpen(true) },
+    isComplete && isQueried && p.canAnswer && { label: "Resubmit the pre-auth", onClick: () => setResubmitOpen(true) },
     isComplete && (isQueried || isRejected || isPartial) && OUTBOUND_COMMUNICATIONS_ENABLED && { label: "Message the payer", icon: MessageSquare, onClick: () => setMessageOpen(true) },
     p.resolvedCaseId && (isComplete || isFailed) && !caseClosed && { label: p.recheck.busy ? "Re-checking eligibility…" : "Re-check eligibility", icon: RefreshCw, busy: p.recheck.busy, onClick: p.recheck.run },
     p.canCancel && { label: "Cancel the pre-auth", icon: X, danger: true, onClick: () => setCancelOpen(true) },

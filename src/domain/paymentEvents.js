@@ -64,6 +64,11 @@ function collapse(history, key) {
 
 // Where a payment's acknowledgement stands, across all its notices: an earlier
 // notice can fail while the latest one goes through.
+export function ackTarget(payment) {
+  const notices = payment.history?.length ? payment.history : [payment];
+  return notices.find((n) => n.acknowledgement_status === "failed") || notices.find((n) => n.acknowledgement_status !== "submitted") || payment;
+}
+
 export function ackState(payment) {
   const notices = payment.history?.length ? payment.history : [payment];
   if (notices.some((n) => n.acknowledgement_status === "failed")) return "failed";

@@ -3,7 +3,7 @@ import { api, markHandled } from "../../api";
 import { toast } from "../../lib/toast";
 import { useWorkflowStatus } from "../case/useWorkflowStatus";
 import { useStageRefresh } from "../case/useStageRefresh";
-import { ackState, groupPaymentEvents, isAdjustment } from "../../domain/paymentEvents.js";
+import { ackState, ackTarget, groupPaymentEvents, isAdjustment } from "../../domain/paymentEvents.js";
 
 const POLL_INTERVAL_MS = 30000;
 
@@ -86,7 +86,8 @@ export function usePayment(ctx) {
     const key = pay.group_key;
     setAcking((prev) => ({ ...prev, [key]: true }));
     try {
-      const body = { payment_id: pay.id, payment_reference: pay.payment_reference || pay.notice_identifier, ...(claimNumber?.trim() ? { claim_number: claimNumber.trim() } : {}) };
+      const target = ackTarget(pay);
+      const body = { payment_id: target.id, payment_reference: target.payment_reference || target.notice_identifier || pay.payment_reference || pay.notice_identifier, ...(claimNumber?.trim() ? { claim_number: claimNumber.trim() } : {}) };
       const res = await api.acknowledgePayment(body);
       setResults((prev) => ({ ...prev, [key]: { sent: true, correlation_id: res?.correlation_id } }));
       toast.success("Payment confirmed to the payer");

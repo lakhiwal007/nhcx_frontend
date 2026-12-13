@@ -14,7 +14,7 @@ const recompute = (item, field, raw) => {
   return next;
 };
 
-export default function DischargeResubmitDrawer({ open, onClose, queried, notes, items, send, onSent }) {
+export default function DischargeResubmitDrawer({ open, onClose, queried, notes, items, planLocked = false, send, onSent }) {
   const [edited, setEdited] = useState(null);
   const [answer, setAnswer] = useState("");
   const lines = edited ?? items ?? [];
@@ -46,7 +46,7 @@ export default function DischargeResubmitDrawer({ open, onClose, queried, notes,
             aria-busy={send.busy}
             disabled={!canSend}
             onClick={() =>
-              send.run({ items: edited || undefined, answer }).then((res) => {
+              send.run({ items: (!planLocked && edited) || undefined, answer }).then((res) => {
                 if (res) {
                   onSent?.(res);
                   onClose();
@@ -74,7 +74,8 @@ export default function DischargeResubmitDrawer({ open, onClose, queried, notes,
       <section className="cv-card">
         <div className="cv-card-head">
           <h3 className="cv-card-title">Lines</h3>
-          {edited && (
+          {planLocked && <span className="cv-card-meta">Set by the approved packages.</span>}
+          {edited && !planLocked && (
             <span className="cv-card-tools">
               <button type="button" className="cv-link" onClick={() => setEdited(null)}>
                 Reset to hospital record
@@ -82,7 +83,7 @@ export default function DischargeResubmitDrawer({ open, onClose, queried, notes,
             </span>
           )}
         </div>
-        <LinesEditor items={lines} total={total} onChange={(i, field, raw) => setEdited(lines.map((it, n) => (n === i ? recompute(it, field, raw) : it)))} totalLabel="Discharge claim" />
+        <LinesEditor items={lines} total={total} locked={planLocked} onChange={(i, field, raw) => setEdited(lines.map((it, n) => (n === i ? recompute(it, field, raw) : it)))} totalLabel="Discharge claim" />
       </section>
       {send.error && (
         <div className="cv-notice is-bad cv-drawer-note" role="alert">

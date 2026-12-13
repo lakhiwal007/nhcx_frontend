@@ -154,7 +154,6 @@ export default function ReprocessScreen({ ctx }) {
 
   const secondary = [
     { label: "Back to claim", icon: ArrowLeft, write: false, onClick: () => toClaim() },
-    isPartial && !locked && { label: "Ask for the balance", write: false, onClick: () => toClaim("request_claim_release") },
   ];
 
   const notes = [
@@ -166,7 +165,7 @@ export default function ReprocessScreen({ ctx }) {
     isUnclear && { tone: "warn", text: "Unclear answer. Read its notes." },
     isQueried && { tone: "warn", text: "Payer has a question. Answer on the Claim step." },
     isRejected && { tone: "warn", text: "Decision kept. Appeal again with new evidence." },
-    isPartial && { tone: "warn", text: "Partly accepted. Ask for the balance on the Claim step." },
+    isPartial && { tone: "warn", text: "Partly accepted. The review decision is final." },
     r.status.error && { tone: "warn", text: `Check failed, retrying: ${r.status.error}` },
     sent && !isComplete && !isFailed && !isNotFound && r.status.elapsedMs > SOFT_WARNING_MS && { tone: "info", text: "Appeals can take days. It will show in the Work Queue." },
   ];

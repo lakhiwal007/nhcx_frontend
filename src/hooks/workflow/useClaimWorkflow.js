@@ -86,15 +86,22 @@ export function useClaimWorkflow(ctx, { navState = {}, biometric = null, locked 
   };
 
   const recordClaim = caseRecord?.claim?.correlation_id || null;
+  const recordFinal = caseRecord?.claim?.final_correlation_id;
+  const recordDischarge = caseRecord?.claim?.discharge_correlation_id;
   const recordLeg = caseRecord?.legs?.claim;
   useEffect(() => {
+    if (recordFinal !== undefined) {
+      if (recordFinal && !finalId && recordLeg !== "draft") updateCaseState({ claimCorrelationId: recordFinal });
+      if (recordDischarge && !dischargeId) updateCaseState({ dischargeCorrelationId: recordDischarge });
+      return;
+    }
     if (!recordClaim || finalId) return;
     if ((recordLeg ?? "sent") === "draft") {
       if (!dischargeId) updateCaseState({ dischargeCorrelationId: recordClaim });
     } else {
       updateCaseState({ claimCorrelationId: recordClaim });
     }
-  }, [recordClaim, recordLeg, finalId, dischargeId, updateCaseState]);
+  }, [recordClaim, recordFinal, recordDischarge, recordLeg, finalId, dischargeId, updateCaseState]);
 
   const discharge = useWorkflowStatus((signal) => api.getClaimStatus(dischargeId, signal), {
     key: dischargeId,
@@ -170,7 +177,7 @@ export function useClaimWorkflow(ctx, { navState = {}, biometric = null, locked 
   const isRejected = claimView.decision === "REJECTED";
   const settledGross = moneyLedger?.settlement?.gross;
   const releaseAnswer = release.data?.answer || caseRecord?.release?.answer || null;
-  const releaseCanRepeat = !releaseId || release.data?.status === "failed" || caseRecord?.release?.status === "failed" || releaseAnswer === "refused";
+  const releaseCanRepeat = !releaseId || release.data?.status === "failed" || caseRecord?.release?.status === "failed" || (releaseAnswer === "refused" && !cashlessCase?.release_once);
   const releaseOwed = settledGross != null && claimRequested != null ? Math.max(0, claimRequested - settledGross) : 0;
 
   const justification = [

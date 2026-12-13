@@ -11,7 +11,7 @@ import ConfirmModal from "../ui/ConfirmModal";
 import PayerName from "../ui/PayerName";
 import TechnicalDetails from "../case/step/TechnicalDetails";
 import { formatDateTime, humanize, priorityLabel, safeHref } from "../../lib/format.js";
-import { buildActionBody, documentFromFile, carriesDocuments } from "../../domain/queryResponse.js";
+import { buildActionBody, documentFromFile, carriesDocuments, REPROCESS_CODE } from "../../domain/queryResponse.js";
 import { REASONS, attachmentHref, commHeadline, commPreview, hospitalParts, payerParts, parseDocumentsFromTaskInputs, reasonLabel, isUrgent, sameMoment } from "../../domain/communications";
 
 function Part({ part, mine }) {
@@ -80,7 +80,8 @@ export default function CommunicationDetailDrawer({ correlationId, open, onClose
   const reviewTask = detail?.pending_tasks?.find((t) => t.task_type === "review_communication");
   const taskId = reviewTask?.id ?? reviewTask?.task_id;
   const taskAction = reviewTask?.action;
-  const actionable = !!taskAction && taskAction.code !== "review_communication";
+  const toAppeal = taskAction?.code === REPROCESS_CODE && !!detail?.cashless_case_id && !!detail?.child_id;
+  const actionable = !!taskAction && taskAction.code !== "review_communication" && taskAction.code !== REPROCESS_CODE;
   const inbound = detail?.direction !== "outbound";
   const isQuery = !detail?.kind || detail.kind === "query";
   const answered = !!replied || (isQuery && inbound && !!detail?.acknowledged);
@@ -146,6 +147,9 @@ export default function CommunicationDetailDrawer({ correlationId, open, onClose
       navigate(`/case/${detail.child_id}/?case=${detail.cashless_case_id}`, { state: { cashless_case_id: detail.cashless_case_id, claim_id: detail.claim_id ?? null, from: "/communications" } });
     }
   };
+  const openAppeal = () => {
+    navigate(`/case/${detail.child_id}/reprocess?case=${detail.cashless_case_id}`, { state: { cashless_case_id: detail.cashless_case_id, claim_id: detail.claim_id ?? null, from: "/communications" } });
+  };
   const markReviewed = () => {
     if (canReply && !replied) setConfirmReviewed(true);
     else complete.run();
@@ -194,8 +198,13 @@ export default function CommunicationDetailDrawer({ correlationId, open, onClose
           )
         }
         footer={
-          (primary || (showOpenCase && detail?.cashless_case_id && detail?.child_id)) && (
+          (primary || toAppeal || (showOpenCase && detail?.cashless_case_id && detail?.child_id)) && (
             <div className="cv-drawer-actions">
+              {toAppeal && !readOnly && (
+                <button type="button" className="cv-btn" onClick={openAppeal}>
+                  Appeal the claim
+                </button>
+              )}
               {showOpenCase && detail?.cashless_case_id && detail?.child_id && (
                 <button type="button" className="cv-btn" onClick={openCase}>
                   <ExternalLink size={14} aria-hidden="true" /> Open the case

@@ -100,7 +100,7 @@ export function landingStage(record = {}, { full = null, tasks } = {}) {
   let dest;
   if (cancellationPending) dest = "status";
   else if (PAID_STATES.has(up(claim?.payment_status || r.payment_status)) || PAYMENT_STEPS.has(step)) dest = "payment";
-  else if (cDecision === "APPROVED" || cDecision === "PARTIALLY_APPROVED") dest = "payment";
+  else if ((cDecision === "APPROVED" || cDecision === "PARTIALLY_APPROVED") && full?.legs?.claim !== "draft") dest = "payment";
   else if (cDecision || claim?.correlation_id || r.claim_id || step === "claim_submitted" || step === "claim_decided") dest = "claim";
   else if (pDecision === "APPROVED" || pDecision === "PARTIALLY_APPROVED") dest = "claim";
   else if (pDecision === "QUERIED" || pDecision === "REJECTED" || pDecision === "CANCELLED") dest = "status";
@@ -125,6 +125,7 @@ export const caseRules = (full) => ({
   reprocess: full?.reprocess ?? null,
   discharge_intimation: full?.discharge_intimation,
   answers_status_enquiry: full?.answers_status_enquiry,
+  release_once: full?.release_once ?? false,
   coverage_eligibility: full?.coverage_eligibility ?? null,
   held_tasks: full?.held_tasks ?? [],
   next_actions: full?.next_actions ?? [],
