@@ -4,6 +4,9 @@ import { formatDate, formatTime } from "../../../lib/format";
 
 const METHOD_WORD = { FACE_AUTH: "face", FINGERPRINT: "fingerprint", IRIS: "iris" };
 
+const limitText = (pack) =>
+  pack.approved_sessions ? `${pack.approved_sessions} approved. ` : pack.max_sessions ? `The plan allows ${pack.max_sessions} sessions. ` : "";
+
 export default function SessionsPane({ cycle, hisSittings, docs, documents, readOnly, reportsRequired }) {
   const free = docs.filter((d) => d.kind === "health_record" && !d.session && !d.url);
   const options = free.map((d) => ({ value: d.record_id, label: d.event_date ? `${d.name}, visit on ${d.event_date}` : d.name }));
@@ -73,7 +76,7 @@ export default function SessionsPane({ cycle, hisSittings, docs, documents, read
         <span className="cv-card-meta">
           {many ? "" : (
             <>
-              {cycle.name} <span className="cv-mono">{cycle.code}</span>. {cycle.max_sessions ? `The plan allows ${cycle.max_sessions} sessions. ` : ""}
+              {cycle.name} <span className="cv-mono">{cycle.code}</span>. {limitText(cycle)}
             </>
           )}
           The payer pays only the sessions recorded here.
@@ -85,7 +88,7 @@ export default function SessionsPane({ cycle, hisSittings, docs, documents, read
             {many && (
               <div className="cv-row-title">
                 {pack.name} <span className="cv-mono">{pack.code}</span>
-                {pack.max_sessions ? <span className="cv-card-meta"> The plan allows {pack.max_sessions} sessions.</span> : null}
+                {limitText(pack) ? <span className="cv-card-meta"> {limitText(pack)}</span> : null}
               </div>
             )}
             {pack.sessions.length === 0 && <div className="cv-card-meta">No sessions yet.</div>}

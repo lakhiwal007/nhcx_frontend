@@ -12,10 +12,10 @@ function enquiryRow(f) {
 export function buildApprovalChecklist(f) {
   const rows = [
     ...decisionRows(f, "payer"),
-    f.clinical > 0 && { id: "clinical", group: "treatment", name: "Clinical basis", tone: "idle", fact: `${f.clinical} ${f.clinical === 1 ? "item" : "items"}` },
+    f.clinical > 0 && { id: "clinical", group: "treatment", name: "Clinical basis", tone: "idle", ref: true, fact: `${f.clinical} ${f.clinical === 1 ? "item" : "items"}` },
     enquiryRow(f),
     f.errors > 0 && { id: "errors", group: "payer", name: "Errors from the payer", tone: "bad", fact: String(f.errors) },
-    f.complete && { id: "response", group: "payer", name: "Payer response", tone: "idle", fact: "As received" },
+    f.complete && { id: "response", group: "payer", name: "Payer response", tone: "idle", ref: true, fact: "As received" },
   ];
   return groupRows(GROUPS, rows);
 }

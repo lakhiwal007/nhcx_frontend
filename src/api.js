@@ -581,6 +581,7 @@ const mockSessions = (rows) => {
     code: "MG072C",
     name: "Acute Haemodialysis",
     max_sessions: max,
+    approved_sessions: 4,
     next_allowed_at: scans.length < max ? new Date(new Date(scans.at(-1).ended_at).getTime() + 86400000).toISOString() : null,
     sessions: scans.map((scan, i) => ({ number: i + 1, ...scan })),
   };

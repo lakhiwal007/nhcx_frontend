@@ -9,7 +9,7 @@ const LEFT_LABELS = { DTH: "Home", DTM: "Death", LAMA: "LAMA", DAMA: "DAMA" };
 
 function sessionsRow(cycle) {
   const count = cycle.sessions.length;
-  const fact = cycle.max_sessions ? `${count} of ${cycle.max_sessions} recorded` : `${count} recorded`;
+  const fact = cycle.approved_sessions ? `${count} of ${cycle.approved_sessions} approved` : cycle.max_sessions ? `${count} of ${cycle.max_sessions} recorded` : `${count} recorded`;
   return { id: "sessions", group: "patient", name: "Sessions", fact, ...(count ? { tone: "ok" } : { tone: "bad", blocks: true }) };
 }
 

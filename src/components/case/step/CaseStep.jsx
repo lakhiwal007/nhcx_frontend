@@ -264,8 +264,8 @@ export default function CaseStep({
   const done = allRows.filter((r) => r.tone === "ok");
   const single = checklist.length === 1 && extras.length === 0;
   const hasTodoTab = !single && todo.length + waiting.length + done.length > 0;
-  const total = allRows.length + extras.length;
-  const ringText = `${done.length} of ${total} done${waiting.length ? `, ${waiting.length} waiting` : ""}`;
+  const total = allRows.filter((r) => !r.ref).length + extras.length;
+  const ringText = done.length === 0 && waiting.length === total ? `${waiting.length} waiting` : `${done.length} of ${total} done${waiting.length ? `, ${waiting.length} waiting` : ""}`;
   const firstTab = (waiting[0] || allRows.find((r) => paneIds.includes(r.id)))?.tab ?? checklist[0]?.id;
   const openTab = allRows.find((r) => r.id === shown)?.tab ?? firstTab;
   const payerSpoke = todo.some((r) => r.tone === "refused");

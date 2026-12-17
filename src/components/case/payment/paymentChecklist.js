@@ -32,7 +32,7 @@ export function buildPaymentChecklist(f) {
   return groupRows(GROUPS, [
     amountRow(f),
     utrRow(f),
-    { id: "payments", group: "payer", name: "Payments", tone: "idle", fact: f.payments === 1 ? "1 payment" : `${f.payments} payments` },
+    { id: "payments", group: "payer", name: "Payments", tone: "idle", ref: true, fact: f.payments === 1 ? "1 payment" : `${f.payments} payments` },
     adjustmentRow(f),
     ackRow(f),
   ]);

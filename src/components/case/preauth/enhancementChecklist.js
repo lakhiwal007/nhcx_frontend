@@ -25,7 +25,7 @@ export function buildEnhancementChecklist(f) {
       name: "Reason",
       ...(f.reasonGiven ? { tone: "ok", fact: "Written" } : { tone: "bad", fact: "Needed", blocks: true }),
     },
-    f.authorised > 0 && { id: "authorised", group: "treatment", name: "Already authorised", tone: "idle", fact: `${f.authorised} ${f.authorised === 1 ? "line" : "lines"}` },
+    f.authorised > 0 && { id: "authorised", group: "treatment", name: "Already authorised", tone: "idle", ref: true, fact: `${f.authorised} ${f.authorised === 1 ? "line" : "lines"}` },
     {
       id: "documents",
       group: "documents",

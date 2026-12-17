@@ -23,10 +23,11 @@ const POLL_MS = 4000;
 
 function sessionState(cycle) {
   const count = cycle.sessions.length;
-  const full = cycle.max_sessions != null && count >= cycle.max_sessions;
+  const limit = cycle.approved_sessions ?? cycle.max_sessions;
+  const full = limit != null && count >= limit;
   const wait = !full && !!cycle.next_allowed_at && new Date(cycle.next_allowed_at) > new Date();
   const text = full
-    ? `All ${cycle.max_sessions} sessions recorded.`
+    ? `All ${limit} ${cycle.approved_sessions != null ? "approved " : ""}sessions recorded.`
     : wait
       ? `Next session from ${formatDateTime(cycle.next_allowed_at)}.`
       : "Scan at every session, on the day.";

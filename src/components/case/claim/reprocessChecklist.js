@@ -24,13 +24,13 @@ function decisionRows(f) {
     { id: "decision", group, name: "Payer's answer", tone, fact: word },
     f.approved != null && { id: "amounts", group, name: "Amounts", tone: cut ? "warn" : "ok", fact: formatMoney(f.approved) },
     f.lines.length > 0 && { id: "lines", group, name: "Line by line", ...(cut ? { tone: "warn", fact: `${cut} cut` } : { tone: "ok", fact: `${f.lines.length} ${f.lines.length === 1 ? "line" : "lines"}` }) },
-    f.notes > 0 && { id: "notes", group, name: "Payer's notes", tone: f.readNotes ? "warn" : "idle", fact: String(f.notes) },
+    f.notes > 0 && { id: "notes", group, name: "Payer's notes", ...(f.readNotes ? { tone: "warn" } : { tone: "idle", ref: true }), fact: String(f.notes) },
   ];
 }
 
 export function buildReprocessChecklist(f) {
   const rows = f.sent
-    ? [...decisionRows(f), { id: "details", group: "payer", name: "What was sent", tone: "idle", fact: f.failed && !f.refused ? "Not sent" : "Sent" }]
+    ? [...decisionRows(f), { id: "details", group: "payer", name: "What was sent", tone: "idle", ref: true, fact: f.failed && !f.refused ? "Not sent" : "Sent" }]
     : f.locked
       ? formRows(f).map((r) => ({ ...asRecord(r), blocks: false }))
       : formRows(f);

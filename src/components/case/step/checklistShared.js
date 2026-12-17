@@ -28,8 +28,8 @@ export function decisionRows(f, group = "decision") {
   const lines = f.lines || [];
   const cut = cutLines(lines).length;
   return [
-    { id: "amounts", group, name: "Amounts", ...(f.approved != null ? { tone: "ok", fact: formatMoney(f.approved) } : { tone: "idle", fact: "None given" }) },
+    { id: "amounts", group, name: "Amounts", ...(f.approved != null ? { tone: "ok", fact: formatMoney(f.approved) } : { tone: "idle", ref: true, fact: "None given" }) },
     lines.length > 0 && { id: "lines", group, name: "Line by line", ...(cut ? { tone: "warn", fact: `${cut} cut` } : { tone: "ok", fact: `${lines.length} ${lines.length === 1 ? "line" : "lines"}` }) },
-    f.notes > 0 && { id: "notes", group, name: "Payer's notes", tone: f.readNotes ? "warn" : "idle", fact: String(f.notes) },
+    f.notes > 0 && { id: "notes", group, name: "Payer's notes", ...(f.readNotes ? { tone: "warn" } : { tone: "idle", ref: true }), fact: String(f.notes) },
   ];
 }
