@@ -2923,6 +2923,7 @@ const mock = {
           { code: "STRAT006b", label: "HDU", rate: 2700 },
           { code: "STRAT006a", label: "ICU", rate: 4500 },
         ],
+        preauth_tiers: [{ code: "STRAT006b", label: "HDU" }],
       },
       payer_asks: mockAsksAfterBiometric(MOCK_PAYER_ASKS.claim, "Discharge"),
       cashless_case_id: params.cashless_case_id || 4,

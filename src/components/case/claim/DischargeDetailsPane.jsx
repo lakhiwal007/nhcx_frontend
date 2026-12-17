@@ -39,18 +39,22 @@ function timeProblem(values, admittedAt) {
 }
 
 export default function DischargeDetailsPane({ claimId, discharge, rules, locked, onSaved, admittedAt }) {
+  const rates = rules?.lm100_rates || [];
+  const tiers = rules?.preauth_tiers || [];
+  const sameTier = (a, b) => String(a || "").toUpperCase() === String(b || "").toUpperCase();
+  const approvedRate = rates.find((r) => tiers.some((t) => sameTier(t.code, r.code)));
   const initial = {
     type: discharge?.type || "",
     stage: discharge?.stage || rules?.default_stage || "",
     surgery_at: toLocalInput(discharge?.surgery_at),
     death_at: toLocalInput(discharge?.death_at),
     discharged_at: toLocalInput(discharge?.discharged_at),
-    stratification: discharge?.stratification || "",
+    stratification: discharge?.stratification || approvedRate?.code || "",
   };
   const [values, setValues] = useState(initial);
   const set = (key) => (e) => setValues((p) => ({ ...p, [key]: e.target.value }));
   const lm100 = ["LAMA", "DAMA"].includes(values.type) && (rules?.lm100_stages || LM100_STAGES).includes(values.stage);
-  const rates = rules?.lm100_rates || [];
+  const tierChanged = lm100 && tiers.length > 0 && !!values.stratification && !tiers.some((t) => sameTier(t.code, values.stratification));
   const changed = Object.keys(initial).some((k) => (values[k] || "") !== (initial[k] || ""));
   const problem = timeProblem(values, admittedAt);
 
@@ -154,6 +158,15 @@ export default function DischargeDetailsPane({ claimId, discharge, rules, locked
               {rates.length
                 ? "Claimed as LM100 at the ward rate. Other items drop out."
                 : "No LM100 rates in the plan. Fetch it again."}
+            </div>
+          </div>
+        </div>
+      )}
+      {tierChanged && (
+        <div className="cv-card-body">
+          <div className="cv-notice is-warn" role="status">
+            <div className="cv-notice-body">
+              {`The pre-auth was approved for ${tiers.map((t) => t.label || t.code).join(" or ")}. The payer may refuse another ward. Check the ward before sending.`}
             </div>
           </div>
         </div>
