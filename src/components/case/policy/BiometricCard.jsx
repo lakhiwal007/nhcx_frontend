@@ -23,13 +23,6 @@ const POLL_MS = 4000;
 
 function sessionState(cycle) {
   const count = cycle.sessions.length;
-  if (cycle.open) {
-    const early = new Date(cycle.open.out_from) > new Date();
-    const text = early
-      ? `Scanned in ${formatDateTime(cycle.open.started_at)}. Scan out from ${formatDateTime(cycle.open.out_from)}.`
-      : `Scanned in ${formatDateTime(cycle.open.started_at)}. Scan out by ${formatDateTime(cycle.open.out_until)}.`;
-    return { label: `${count} recorded`, tone: "warn", text, closed: early };
-  }
   const full = cycle.max_sessions != null && count >= cycle.max_sessions;
   const wait = !full && !!cycle.next_allowed_at && new Date(cycle.next_allowed_at) > new Date();
   const text = full
@@ -271,10 +264,9 @@ function Card({ caseId, stage, readOnly, onVerified, onCard }) {
     try {
       const body = face ? { aadhaar_encrypted: await sealAadhaar(panel.abha_public_key, aadhaar), mobile } : { pid };
       await api.verifyBiometric(caseId, panel.attempt.id, body);
-      const phase = panel.attempt.phase;
       reset();
       await load();
-      toast.success(phase === "in" ? "Scanned in" : card?.sessions ? "Session recorded" : "Patient verified");
+      toast.success(card?.sessions ? "Session recorded" : "Patient verified");
       onVerified?.();
     } catch (err) {
       markHandled(err);
@@ -307,7 +299,7 @@ function Card({ caseId, stage, readOnly, onVerified, onCard }) {
   if (!card?.required) return null;
 
   const packs = card.sessions ? card.sessions.packages || [card.sessions] : [];
-  const pack = packs.find((p) => p.code === pkgCode) || packs.find((p) => p.open) || packs[0] || null;
+  const pack = packs.find((p) => p.code === pkgCode) || packs[0] || null;
   const state = cardState(card, pack);
   const title = card.sessions ? "Record a session" : TITLES[stage];
   const picked = METHODS.find((m) => m.value === method) || METHODS[0];
@@ -369,7 +361,7 @@ function Card({ caseId, stage, readOnly, onVerified, onCard }) {
           </div>
           <div className="cv-pane-action">
             <button type="button" className="cv-btn" disabled={working || state.closed} onClick={start}>
-              {busy === "start" ? "Starting…" : card.sessions ? (pack?.next_scan === "out" ? "Scan out" : "Scan in") : held ? "Start the new scan" : "Verify the patient"}
+              {busy === "start" ? "Starting…" : card.sessions ? "Start the scan" : held ? "Start the new scan" : "Verify the patient"}
             </button>
           </div>
         </div>

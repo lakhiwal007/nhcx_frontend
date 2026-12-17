@@ -70,6 +70,22 @@ export const money = (v) => (v == null ? "—" : v < 0 ? `− ${formatMoney(-v)}
 
 export const casesOfVisit = (v) => (v?.cases?.length ? v.cases : (v?.claims || []).filter((c) => c.cashless_case_id).map((c) => ({ ...c, admission_no: v.admission_no })));
 
+const packageIds = (visit) => new Set((visit?.invoices || []).flatMap((inv) => (inv.line_items || []).map((li) => li.child_package_id)).filter(Boolean).map(String));
+
+const sameAdmission = (ref, v) => ref != null && (String(ref) === String(v.admission_id) || String(ref) === String(v.admission_no));
+
+export const openCourses = (cases) => (cases || []).filter((c) => c.course && isOpenCase(c) && c.visit_type !== "opd");
+
+export function courseFor(visit, cases, visits) {
+  if (!visit || isOpd(visit) || casesOfVisit(visit).some(isOpenCase)) return null;
+  const courses = openCourses(cases);
+  if (!courses.length) return null;
+  const mine = packageIds(visit);
+  const courseVisits = (c) => (visits || []).filter((v) => !isOpd(v) && [c.admission_id, ...(c.course_admission_ids || [])].some((ref) => sameAdmission(ref, v)));
+  const match = mine.size ? courses.find((c) => courseVisits(c).some((v) => [...packageIds(v)].some((id) => mine.has(id)))) : null;
+  return { course: match || courses[0], match: !!match };
+}
+
 export function patientCases(patient) {
   const latest = patient?.latest_claim;
   const visits = sortedVisits(patient);

@@ -1337,6 +1337,7 @@ const mock = {
       current: held ? mockAttempt(held) : null,
       latest: rows.length ? mockAttempt(rows.at(-1)) : null,
       sessions: stage === "Discharge" && mockCyclic() ? mockSessions(rows) : null,
+      his_sittings: stage === "Discharge" && mockCyclic() ? [{ name: "Dialysis x4", items: [{ name: "Haemodialysis", sittings: 4, used: 3 }] }] : null,
     };
   },
   startBiometric: async (cashless_case_id, { stage, auth_method }) => {
@@ -1593,6 +1594,24 @@ const mock = {
   // ─── Child / Patient Registry ───────────────────────────────────────────────
   searchChildren: async (params = {}) => {
     await delay(800);
+    const riaCases = [
+      {
+        cashless_case_id: 8,
+        claim_id: null,
+        admission_id: 701,
+        admission_no: "ADM-701",
+        course_admission_ids: ["702"],
+        course: { name: "Chronic Haemodialysis", sessions: 2, max_sessions: 4 },
+        visit_type: "ipd",
+        status: "complete",
+        current_step: "claim",
+        payer_id: "1518@hcx",
+        payer_name: "SHA Himachal Pradesh",
+        policy_number: "PMJAY/HP/S/G",
+        preauth_status: "approved",
+        created_at: "2026-05-08T09:30:00+05:30",
+      },
+    ];
     const aishaCases = [
       {
         cashless_case_id: 5,
@@ -1811,6 +1830,81 @@ const mock = {
               primary_doctor: { doctor_id: 3, name: "Dr. Meera Iyer", specialization: "Paediatrician" },
               invoices: [],
               claims: [],
+            },
+          ],
+        },
+        {
+          child_id: 33,
+          name: "Ria Menon",
+          gender: "female",
+          dob: "2014-02-08",
+          mobile: "6666666666",
+          abha_number: "91-4444-2222-0001",
+          created_at: "2026-05-08T09:00:00+05:30",
+          cashless_cases_count: 1,
+          last_activity: "2026-05-12T14:00:00+05:30",
+          latest_claim: riaCases[0],
+          cases: riaCases,
+          visits: [
+            {
+              visit_type: "ipd",
+              admission_id: 704,
+              admission_no: "ADM-704",
+              started_at: "2026-05-16T09:00:00+05:30",
+              ended_at: "2026-05-16T14:00:00+05:30",
+              status: "discharged",
+              diagnosis: "Chronic kidney disease, on dialysis",
+              primary_doctor: { doctor_id: 1, name: "Dr. Meera Rao", specialization: "Paediatrician" },
+              invoices: [{ invoice_id: 704, invoice_type: "ipd", invoice_no: "IPD-INV-704", invoice_date: "2026-05-16", amount_billed: 900, final_amount: 900, line_items: [{ line_item_id: 1, code: "ROOM-001", name: "Room charges", category: "room", quantity: 1, unit_price: 900, net_amount: 900 }] }],
+              payments: [],
+              advance_payments: [],
+              claims: [],
+              cases: [],
+            },
+            {
+              visit_type: "ipd",
+              admission_id: 703,
+              admission_no: "ADM-703",
+              started_at: "2026-05-14T09:00:00+05:30",
+              ended_at: "2026-05-14T14:00:00+05:30",
+              status: "discharged",
+              diagnosis: "Chronic kidney disease, on dialysis",
+              primary_doctor: { doctor_id: 1, name: "Dr. Meera Rao", specialization: "Paediatrician" },
+              invoices: [{ invoice_id: 703, invoice_type: "ipd", invoice_no: "IPD-INV-703", invoice_date: "2026-05-14", amount_billed: 1500, final_amount: 1500, line_items: [{ line_item_id: 1, code: "PKG-19", name: "Dialysis x4", category: "Package", quantity: 1, unit_price: 1500, net_amount: 1500, child_package_id: "133", package_items: [{ name: "Haemodialysis", sittings: 4, availed: 1 }] }] }],
+              payments: [],
+              advance_payments: [],
+              claims: [],
+              cases: [],
+            },
+            {
+              visit_type: "ipd",
+              admission_id: 702,
+              admission_no: "ADM-702",
+              started_at: "2026-05-10T09:00:00+05:30",
+              ended_at: "2026-05-10T14:00:00+05:30",
+              status: "discharged",
+              diagnosis: "Chronic kidney disease, on dialysis",
+              primary_doctor: { doctor_id: 1, name: "Dr. Meera Rao", specialization: "Paediatrician" },
+              invoices: [{ invoice_id: 702, invoice_type: "ipd", invoice_no: "IPD-INV-702", invoice_date: "2026-05-10", amount_billed: 1500, final_amount: 1500, line_items: [{ line_item_id: 1, code: "PKG-19", name: "Dialysis x4", category: "Package", quantity: 1, unit_price: 1500, net_amount: 1500, child_package_id: "133", package_items: [{ name: "Haemodialysis", sittings: 4, availed: 1 }] }] }],
+              payments: [],
+              advance_payments: [],
+              claims: [],
+              cases: [riaCases[0]],
+            },
+            {
+              visit_type: "ipd",
+              admission_id: 701,
+              admission_no: "ADM-701",
+              started_at: "2026-05-08T09:00:00+05:30",
+              ended_at: "2026-05-08T14:00:00+05:30",
+              status: "discharged",
+              diagnosis: "Chronic kidney disease, on dialysis",
+              primary_doctor: { doctor_id: 1, name: "Dr. Meera Rao", specialization: "Paediatrician" },
+              invoices: [{ invoice_id: 701, invoice_type: "ipd", invoice_no: "IPD-INV-701", invoice_date: "2026-05-08", amount_billed: 1500, final_amount: 1500, line_items: [{ line_item_id: 1, code: "PKG-19", name: "Dialysis x4", category: "Package", quantity: 1, unit_price: 1500, net_amount: 1500, child_package_id: "133", package_items: [{ name: "Haemodialysis", sittings: 4, availed: 1 }] }] }],
+              payments: [],
+              advance_payments: [],
+              claims: [],
+              cases: [riaCases[0]],
             },
           ],
         },
@@ -2045,6 +2139,10 @@ const mock = {
   },
   prepareCashless: async (data) => {
     await delay(800);
+    if (data.course_case_id) {
+      if (String(data.admission_id) === "704" && mockCaseOpen() === "course-full") throw new Error("This course is closed or full. Start a new case.");
+      return { cashless_case_id: Number(data.course_case_id), claim_id: null, child_id: data.child_id, payer_id: data.payer_id, policy_number: data.policy_number, visit_type: "ipd", status: "complete", current_step: "claim", next_actions: [] };
+    }
     return {
       cashless_case_id: 4,
       claim_id: data.claim_id,

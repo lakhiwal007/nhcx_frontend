@@ -146,3 +146,6 @@ export const photoSrc = (v) => {
   if (match && /^[A-Za-z0-9+/]+=*$/.test(compact)) return `data:${match[1]};base64,${compact}`;
   return raw;
 };
+
+export const formatSittings = (items) =>
+  (items || []).filter((item) => item.sittings).map((item) => `${item.name} ${item.availed ?? 0} of ${item.sittings} sittings`).join(", ");

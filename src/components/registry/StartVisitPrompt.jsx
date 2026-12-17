@@ -3,7 +3,7 @@ import { api, markHandled } from "../../api";
 import ConfirmModal from "../ui/ConfirmModal";
 import VisitKindToggle from "../ui/VisitKindToggle";
 import { formatDate } from "../../lib/format.js";
-import { STANDING_LABELS, admissionsOf, currentAdmission, latestOpdVisit, opdVisitsOf, sortedVisits, visitDiagnoses, visitKey, visitStanding } from "./registryUtil";
+import { STANDING_LABELS, admissionsOf, currentAdmission, latestOpdVisit, opdVisitsOf, patientCases, sortedVisits, visitDiagnoses, visitKey, visitStanding } from "./registryUtil";
 import "../case/frame/case-v2.css";
 
 const openingKind = (visits) => {
@@ -13,7 +13,7 @@ const openingKind = (visits) => {
 };
 
 export default function StartVisitPrompt({ child, onCancel, onStart }) {
-  const [state, setState] = useState({ id: null, visits: [], error: null });
+  const [state, setState] = useState({ id: null, visits: [], cases: [], error: null });
   const [kind, setKind] = useState("ipd");
   const [picked, setPicked] = useState(null);
 
@@ -27,14 +27,14 @@ export default function StartVisitPrompt({ child, onCancel, onStart }) {
         const full = res?.children?.find((c) => String(c.child_id) === String(child.child_id));
         const visits = sortedVisits(full);
         const first = openingKind(visits);
-        setState({ id: child.child_id, visits, error: null });
+        setState({ id: child.child_id, visits, cases: full ? patientCases(full) : [], error: null });
         setKind(first);
         const latest = first === "ipd" ? admissionsOf(visits)[0] : latestOpdVisit(visits) || opdVisitsOf(visits).at(-1);
         setPicked(latest ? visitKey(latest) : null);
       })
       .catch((err) => {
         markHandled(err);
-        if (live) setState({ id: child.child_id, visits: [], error: err?.message || "The visits could not be read." });
+        if (live) setState({ id: child.child_id, visits: [], cases: [], error: err?.message || "The visits could not be read." });
       });
     return () => {
       live = false;
@@ -63,7 +63,7 @@ export default function StartVisitPrompt({ child, onCancel, onStart }) {
       busy={!!child && !ready}
       error={ready ? state.error : null}
       onCancel={onCancel}
-      onConfirm={() => onStart(child, chosen)}
+      onConfirm={() => onStart(child, chosen, state.cases, all)}
     >
       {!ready ? (
         <p className="cv-card-meta">Reading the visits…</p>

@@ -7,7 +7,7 @@ import ConfirmModal from "../ui/ConfirmModal";
 import PayerName from "../ui/PayerName";
 import TechnicalDetails from "../case/step/TechnicalDetails";
 import { CaseStatusChip, StageTrack } from "../ui/caseJourney";
-import { formatDate, formatMoney, formatCaseRef, formatRelative, humanize, priorityLabel } from "../../lib/format.js";
+import { formatDate, formatMoney, formatCaseRef, formatRelative, formatSittings, humanize, priorityLabel } from "../../lib/format.js";
 import { taskLabel } from "../../domain/tasks";
 import { isPaymentPending } from "../../domain/caseStatus.js";
 import { commHeadline, commPreview } from "../../domain/communications";
@@ -354,7 +354,7 @@ export function AdmissionDrawer({ visit, allVisits = [], onClose, onStart, onRes
                       <tr key={li.line_item_id ?? n}>
                         <td>
                           {li.name}
-                          <div className="cv-card-meta">{[li.code, invoices.length > 1 && li.invoice_no].filter(Boolean).join(" · ")}</div>
+                          <div className="cv-card-meta">{[li.code, invoices.length > 1 && li.invoice_no, formatSittings(li.package_items)].filter(Boolean).join(" · ")}</div>
                         </td>
                         <td>{li.category ? humanize(li.category) : "—"}</td>
                         <td className="is-num">{li.quantity ?? "—"}</td>

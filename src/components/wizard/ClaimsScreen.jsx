@@ -406,7 +406,7 @@ export default function ClaimsScreen({ ctx }) {
       >
         <Pane id={cycle ? "sessions" : "verify"}>
           <div className="cv-pane-stack">
-            {cycle && <SessionsPane cycle={cycle} docs={c.docs} documents={c.documents} readOnly={c.docsLocked} reportsRequired={!c.dischargeNext} />}
+            {cycle && <SessionsPane cycle={cycle} hisSittings={biometric?.his_sittings} docs={c.docs} documents={c.documents} readOnly={c.docsLocked} reportsRequired={!c.dischargeNext} />}
             <BiometricCard
               caseId={c.caseId}
               stage="Discharge"

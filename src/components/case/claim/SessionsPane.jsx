@@ -4,7 +4,7 @@ import { formatDate, formatTime } from "../../../lib/format";
 
 const METHOD_WORD = { FACE_AUTH: "face", FINGERPRINT: "fingerprint", IRIS: "iris" };
 
-export default function SessionsPane({ cycle, docs, documents, readOnly, reportsRequired }) {
+export default function SessionsPane({ cycle, hisSittings, docs, documents, readOnly, reportsRequired }) {
   const free = docs.filter((d) => d.kind === "health_record" && !d.session && !d.url);
   const options = free.map((d) => ({ value: d.record_id, label: d.event_date ? `${d.name}, visit on ${d.event_date}` : d.name }));
 
@@ -30,16 +30,8 @@ export default function SessionsPane({ cycle, docs, documents, readOnly, reports
 
   const packs = cycle.packages || [cycle];
   const many = packs.length > 1;
-  const word = (method) => {
-    const w = METHOD_WORD[method] || "biometrics";
-    return w[0].toUpperCase() + w.slice(1);
-  };
-  const scanWords = (session) =>
-    !session.out_auth_method
-      ? `Verified by ${METHOD_WORD[session.auth_method] || "biometrics"}.`
-      : session.out_auth_method === session.auth_method
-        ? `${word(session.auth_method)} in and out.`
-        : `${word(session.auth_method)} in, ${METHOD_WORD[session.out_auth_method] || "biometrics"} out.`;
+  const scanWords = (session) => `Verified by ${METHOD_WORD[session.auth_method] || "biometrics"}.`;
+  const sittings = (hisSittings || []).flatMap((pkg) => pkg.items.filter((item) => item.sittings).map((item) => ({ ...item, pkg: pkg.name })));
   const total = packs.reduce((n, p) => n + p.sessions.length, 0);
 
   const renderSession = (session) => {
@@ -53,7 +45,7 @@ export default function SessionsPane({ cycle, docs, documents, readOnly, reports
         <div>
           <div className="cv-row-title">{label}</div>
           <div className="cv-row-sub">
-            {formatDate(session.started_at)}, {formatTime(session.started_at)} to {formatTime(session.ended_at)}. {scanWords(session)}
+            {formatDate(session.started_at)}, {formatTime(session.ended_at)}. {scanWords(session)}
           </div>
         </div>
         <DocumentChecklist
@@ -73,13 +65,6 @@ export default function SessionsPane({ cycle, docs, documents, readOnly, reports
       </div>
     );
   };
-
-  const renderOpen = (pack) =>
-    pack.open && (
-      <div className="cv-card-meta">
-        Scanned in at {formatTime(pack.open.started_at)}. Scan out from {formatTime(pack.open.out_from)}.
-      </div>
-    );
 
   return (
     <section className="cv-card" aria-label="Sessions">
@@ -103,11 +88,15 @@ export default function SessionsPane({ cycle, docs, documents, readOnly, reports
                 {pack.max_sessions ? <span className="cv-card-meta"> The plan allows {pack.max_sessions} sessions.</span> : null}
               </div>
             )}
-            {pack.sessions.length === 0 && !pack.open && <div className="cv-card-meta">No sessions yet.</div>}
+            {pack.sessions.length === 0 && <div className="cv-card-meta">No sessions yet.</div>}
             {pack.sessions.map(renderSession)}
-            {renderOpen(pack)}
           </div>
         ))}
+        {sittings.length > 0 && (
+          <div className="cv-card-meta cv-sub-note-top">
+            Hospital bill: {sittings.map((item) => `${item.pkg === item.name ? item.name : `${item.pkg}, ${item.name}`} ${item.used} of ${item.sittings} sittings`).join("; ")}. Only scanned sessions are paid.
+          </div>
+        )}
         {total > 0 && <div className="cv-card-meta cv-sub-note-top">{reportsRequired ? "Attach a report for each session." : "Attach reports now or before the final claim."}</div>}
       </div>
     </section>

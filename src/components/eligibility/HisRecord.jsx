@@ -1,4 +1,4 @@
-import { formatDate, formatMoney } from "../../lib/format.js";
+import { formatDate, formatMoney, formatSittings } from "../../lib/format.js";
 
 function Code({ row }) {
   const tags = [
@@ -46,7 +46,7 @@ function Bill({ bill }) {
         <div key={`${line.name}-${i}`} className="cv-his-row">
           <span>
             {line.name}
-            <span className="cv-his-billmeta">{[line.category, line.quantity > 1 && `${line.quantity} × ${formatMoney(line.unit_price)}`].filter(Boolean).join(" · ")}</span>
+            <span className="cv-his-billmeta">{[line.category, line.quantity > 1 && `${line.quantity} × ${formatMoney(line.unit_price)}`, formatSittings(line.package_items)].filter(Boolean).join(" · ")}</span>
           </span>
           <span className="cv-his-amount">{line.net_amount != null ? formatMoney(line.net_amount) : "—"}</span>
         </div>

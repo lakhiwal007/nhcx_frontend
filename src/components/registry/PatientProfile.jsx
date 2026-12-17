@@ -19,6 +19,8 @@ import { AdmissionsLedger, OpdLedger, CasesLedger, MessagesLedger, AdmissionDraw
 import VisitKindToggle from "../ui/VisitKindToggle";
 import StartCasePrompt from "./StartCasePrompt";
 import StartVisitPrompt from "./StartVisitPrompt";
+import CoursePrompt from "./CoursePrompt";
+import useCourseStart from "./useCourseStart";
 import { isPaymentPending } from "../../domain/caseStatus.js";
 import { currentAdmission, isOpenCase, sortedVisits, patientCases, casesOfVisit, estimatedBill, admissionsOf, opdVisitsOf, startVisitState } from "./registryUtil";
 
@@ -88,11 +90,16 @@ function PatientDetail({ patient }) {
   const tasksFor = (c) => tasks.filter((t) => sameCase(t, c));
   const focusCase = (current ? casesOfVisit(current).find(isOpenCase) : null) || (isOpenCase(patient.latest_claim) ? patient.latest_claim : null) || cases.find(isOpenCase) || null;
   const from = `/registry?child_id=${childId}`;
+  const course = useCourseStart({ navigate, from });
 
   const goStartCase = (visit) => {
     navigate(`/case/${childId}/payer`, { state: { ...startVisitState(visit), newCase: true, estimatedBillAmount: estimatedBill(visit), from } });
   };
   const startCase = (visit) => {
+    if (readOnly) return startFresh(visit);
+    course.offer(childId, visit, cases, visits, () => startFresh(visit));
+  };
+  const startFresh = (visit) => {
     const ofVisit = casesOfVisit(visit).map((c) => String(c.cashless_case_id));
     const stale = cases.filter(
       (c) =>
@@ -170,6 +177,7 @@ function PatientDetail({ patient }) {
       </section>
 
       <StartCasePrompt prompt={startPrompt} onCancel={() => setStartPrompt(null)} onStart={goStartCase} />
+      <CoursePrompt course={course} />
       <AdmissionDrawer visit={openVisit} allVisits={visits} onClose={() => setOpenVisit(null)} onStart={startCase} onResume={resumeCase} readOnly={readOnly} />
       <CaseDrawer summary={openCase} tasks={openCase ? tasksFor(openCase) : []} onClose={() => setOpenCase(null)} onOpenCase={resumeCase} onOpenTask={openTask} readOnly={readOnly} />
       <CommunicationDetailDrawer correlationId={drawerComm} open={!!drawerComm} onClose={() => setDrawerComm(null)} onRead={markRead} showOpenCase />
@@ -190,6 +198,7 @@ export default function PatientProfile() {
   const [detail, setDetail] = useState({ id: null, patient: null, error: null });
   const [detailReloads, setDetailReloads] = useState(0);
   const [visitPrompt, setVisitPrompt] = useState(null);
+  const listCourse = useCourseStart({ navigate, from: "/registry" });
   const narrow = useMediaQuery("(max-width: 768px)");
 
   useEffect(() => {
@@ -440,11 +449,14 @@ export default function PatientProfile() {
       <StartVisitPrompt
         child={visitPrompt}
         onCancel={() => setVisitPrompt(null)}
-        onStart={(child, visit) => {
+        onStart={(child, visit, cases, visits) => {
           setVisitPrompt(null);
-          navigate(`/case/${child.child_id}/payer`, { state: { newCase: true, ...startVisitState(visit), estimatedBillAmount: estimatedBill(visit), from: "/registry" } });
+          listCourse.offer(child.child_id, visit, cases, visits, () =>
+            navigate(`/case/${child.child_id}/payer`, { state: { newCase: true, ...startVisitState(visit), estimatedBillAmount: estimatedBill(visit), from: "/registry" } }),
+          );
         }}
       />
+      <CoursePrompt course={listCourse} />
     </div>
   );
 }
