@@ -22,9 +22,15 @@ const merge = (seed, stored) => {
 
 const EMPTY = [];
 
+const sessionOf = (code) => {
+  const match = /^SESSION-(\d+)$/i.exec(String(code || "").trim());
+  return match ? Number(match[1]) : undefined;
+};
+
 const saved = (file) => {
   const a = file.attachment || {};
-  return { code: file.code, category: file.category || null, name: file.name || a.title, custom: !!file.custom, optional: !!file.custom, carried: !!file.carried, attachment: a, url: a.data ? `data:${a.contentType || "application/pdf"};base64,${a.data}` : undefined };
+  const session = sessionOf(file.code);
+  return { code: file.code, category: file.category || null, name: file.name || a.title, custom: !!file.custom, optional: !!file.custom, carried: !!file.carried, attachment: a, url: a.data ? `data:${a.contentType || "application/pdf"};base64,${a.data}` : undefined, ...(session ? { session } : {}) };
 };
 
 const withSaved = (docs, files) => {

@@ -130,7 +130,7 @@ function OpenLines({ rows, current = null, onOpen }) {
     <ul className="cv-blist">
       {rows.map((row) => {
         const act = chipAct(row) || (row.tone === "wait" ? null : row.act);
-        const go = () => (row.onClick ? row.onClick() : onOpen(row.id));
+        const go = () => (row.onClick ? row.onClick() : onOpen(row.open || row.id));
         return (
           <li key={row.id} className={`cv-bline is-${row.tone}`} aria-current={current === row.id ? "true" : undefined}>
             <span className="cv-bdot" aria-hidden="true" />

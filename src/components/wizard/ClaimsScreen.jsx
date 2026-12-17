@@ -463,7 +463,7 @@ export default function ClaimsScreen({ ctx }) {
                 ) : (
                   <>
                     <div className="cv-kv"><span>Admitted</span><span>{draft?.admission_date ? formatDate(draft.admission_date) : "—"}</span></div>
-                    <div className="cv-kv"><span>Discharged</span><span>{draft?.discharge_date ? formatDate(draft.discharge_date) : "Not yet"}</span></div>
+                    <div className="cv-kv"><span>Discharged</span><span>{draft?.discharge_date || draft?.discharge?.discharged_at ? formatDate(draft.discharge_date || draft.discharge.discharged_at) : "Not yet"}</span></div>
                   </>
                 )}
                 {draft?.diagnoses?.length > 0 && (

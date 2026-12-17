@@ -196,7 +196,7 @@ export function useClaimWorkflow(ctx, { navState = {}, biometric = null, locked 
     dischargeType: draft?.discharge?.type,
     hasPreauthRef,
     preauthRef: draft?.preauth_ref,
-    dischargeDate: draft?.discharge_date,
+    dischargeDate: draft?.discharge_date || draft?.discharge?.discharged_at,
     justified: justification.reduce((sum, [, codes]) => sum + codes.length, 0),
     hisBlocked: hisBlockers.length > 0,
     ceilingExcess,

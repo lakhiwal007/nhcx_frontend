@@ -35,7 +35,7 @@ function patientRows(f) {
 function stayRow(f) {
   const row = { id: "stay", group: "treatment", name: "Stay & pre-auth" };
   if (!f.hasPreauthRef) return { ...row, tone: "bad", fact: "No pre-auth", blocks: true, his: true };
-  if (!f.dischargeDate) return { ...row, tone: "warn", fact: "Not discharged", his: true };
+  if (!f.dischargeDate) return { ...row, tone: "warn", fact: "Not discharged", ...(f.dischargeRequired ? { act: "Add discharge", open: "left" } : { his: true }) };
   return { ...row, tone: "ok", fact: f.preauthRef };
 }
 
