@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { ChevronDown, Settings, SlidersHorizontal, Moon, Sun } from "lucide-react";
+import { ChevronDown, CircleHelp, Settings, SlidersHorizontal, Moon, Sun } from "lucide-react";
+import { HELP_ITEM } from "../../shell/shellNav";
 import TipsToggle from "../../help/TipsToggle";
 import useGlass from "./useGlass";
 
@@ -57,8 +58,8 @@ export default function CommandNav({ items, urgent, reduceMotion }) {
     const compute = () => {
       const widths = [...measure.children].map((el) => el.getBoundingClientRect().width);
       const pills = widths.slice(0, items.length);
-      const [settingsW = 34, moreW = 90] = widths.slice(items.length);
-      const room = nav.clientWidth - settingsW - GAP;
+      const [settingsW = 34, helpW = 34, moreW = 90] = widths.slice(items.length);
+      const room = nav.clientWidth - settingsW - helpW - GAP * 2;
       const total = pills.reduce((s, w) => s + w + GAP, 0);
       if (total <= room) {
         setFit(items.length);
@@ -104,6 +105,9 @@ export default function CommandNav({ items, urgent, reduceMotion }) {
         <span className="command-nav-pill command-nav-pill--icon">
           <Settings size={16} />
         </span>
+        <span className="command-nav-pill command-nav-pill--icon">
+          <CircleHelp size={16} />
+        </span>
         <span className="command-nav-pill">
           More
           <span className="command-nav-badge">9</span>
@@ -137,6 +141,9 @@ export default function CommandNav({ items, urgent, reduceMotion }) {
         </div>
       )}
 
+      <NavLink to={HELP_ITEM.to} title={HELP_ITEM.label} aria-label={HELP_ITEM.label} className={({ isActive: on }) => `command-nav-pill command-nav-pill--icon${on ? " active" : ""}`}>
+        <CircleHelp size={16} />
+      </NavLink>
       <NavLink to="/settings" title="Settings" className={({ isActive: on }) => `command-nav-pill command-nav-pill--icon${on ? " active" : ""}`}>
         <Settings size={16} />
       </NavLink>

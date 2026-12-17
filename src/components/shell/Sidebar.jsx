@@ -3,7 +3,7 @@ import { NavLink, Link, useLocation } from "react-router-dom";
 import { X, Building2, Globe, ChevronsUpDown, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import BrandMark from "./BrandMark";
 import useGlass from "./useGlass";
-import { SETTINGS_ITEM } from "../../shell/shellNav";
+import { HELP_ITEM, SETTINGS_ITEM } from "../../shell/shellNav";
 
 export default function Sidebar({ items, collapsed, onToggleCollapse, mobileOpen, onCloseMobile, facility, urgent, reduceMotion }) {
   const groups = [
@@ -57,6 +57,10 @@ export default function Sidebar({ items, collapsed, onToggleCollapse, mobileOpen
       </nav>
 
       <div className="sidebar-footer">
+        <NavLink to={HELP_ITEM.to} title={HELP_ITEM.label} onClick={onCloseMobile} className={({ isActive }) => `sidebar-footer-link${isActive ? " active" : ""}`}>
+          <HELP_ITEM.icon className="nav-icon" size={18} strokeWidth={1.9} aria-hidden="true" />
+          <span className="nav-label">Help</span>
+        </NavLink>
         <NavLink to={SETTINGS_ITEM.to} title={SETTINGS_ITEM.label} onClick={onCloseMobile} className={({ isActive }) => `sidebar-footer-link${isActive ? " active" : ""}`}>
           <SETTINGS_ITEM.icon className="nav-icon" size={18} strokeWidth={1.9} aria-hidden="true" />
           <span className="nav-label">{SETTINGS_ITEM.label}</span>
