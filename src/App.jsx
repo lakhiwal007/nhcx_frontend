@@ -17,6 +17,7 @@ import PatientProfile from "./components/registry/PatientProfile";
 import Communications from "./components/communications/Communications";
 import Payments from "./components/payments/Payments";
 import Analytics from "./components/insights/ClaimsInsights";
+import HowItWorks from "./components/guide/HowItWorks";
 import SettingsPage from "./components/settings/Settings";
 import CaseWrapper from "./components/wizard/CaseWrapper";
 import Sidebar from "./components/shell/Sidebar";
@@ -280,6 +281,7 @@ export default function App() {
                           />
                         }
                       />
+                      <Route path="/how-it-works" element={<HowItWorks />} />
                       <Route element={<RequireProvider hasProvider={hasProvider} sessionReady={session.ready} />}>
                         <Route path="/work-queue" element={<WorkQueue allFacilitiesMode={allFacilitiesMode} />} />
                         <Route path="/dashboard" element={<Dashboard allFacilitiesMode={allFacilitiesMode} />} />

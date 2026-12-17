@@ -29,6 +29,8 @@ const ROUTES = [
   "/payments",
   "/payments?view=unlinked",
   "/analytics",
+  "/how-it-works",
+  "/how-it-works?part=payment",
   "/settings",
   "/case/12/payer",
   "/case/12/payer?discover=1",
@@ -94,6 +96,7 @@ async function walkOne(browser, route, viewport, theme) {
       localStorage.setItem("nhcx_default_facility_name", facility);
       localStorage.setItem("nhcx_theme", theme);
       localStorage.setItem("nhcx_show_tips", "true");
+      localStorage.setItem("nhcx_hw_tour_seen", "1");
       localStorage.setItem("nhcx_workflow_schema", "2");
       localStorage.setItem("nhcx_workflow_12", JSON.stringify({ cashless_case_id: 4 }));
       localStorage.setItem("nhcx_workflow_4", JSON.stringify({ cashless_case_id: 4, preauthCorrelationId: "preauth-corr-101", claimCorrelationId: "claim-corr-101" }));

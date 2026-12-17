@@ -1,4 +1,4 @@
-import { ListTodo, LayoutDashboard, Users, MessageSquare, CreditCard, BarChart3, Settings } from "lucide-react";
+import { ListTodo, LayoutDashboard, Users, MessageSquare, CreditCard, BarChart3, Route, Settings } from "lucide-react";
 import { stageInfo } from "../components/case/frame/caseStages";
 
 export const SCREEN_LABELS = {
@@ -8,6 +8,7 @@ export const SCREEN_LABELS = {
   communications: "Communications",
   payments: "Payments",
   analytics: "Analytics",
+  "how-it-works": "How NHCX works",
   settings: "Settings",
   case: "Cashless Cases",
 };
@@ -22,6 +23,7 @@ export function navItemsFor({ pendingTasks, unreadMessages }) {
     { to: "/communications", icon: MessageSquare, label: "Communications", badge: unreadMessages, badgeTone: "info" },
     { to: "/payments", icon: CreditCard, label: "Payments" },
     { to: "/analytics", icon: BarChart3, label: "Analytics" },
+    { to: "/how-it-works", icon: Route, label: "How NHCX works" },
   ];
 }
 
