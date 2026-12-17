@@ -31,6 +31,8 @@ const ROUTES = [
   "/analytics",
   "/how-it-works",
   "/how-it-works?part=payment",
+  "/how-it-works?view=pmjay&case=cyclic",
+  "/how-it-works?view=app&screen=claim",
   "/settings",
   "/case/12/payer",
   "/case/12/payer?discover=1",

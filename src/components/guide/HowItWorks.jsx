@@ -4,6 +4,8 @@ import { ArrowLeftRight, ChevronLeft, ChevronRight, Clock, Compass, Link2, Lock,
 import { IDEAS, LANE_NAMES, STOPS, TOUR, stepsOf } from "./journey";
 import { Envelope, ExchangeArt, HospitalArt, PayerArt } from "./JourneyArt";
 import GuideTour from "./GuideTour";
+import PmjayCases from "./PmjayCases";
+import AppWalkthrough from "./AppWalkthrough";
 import "./how-it-works.css";
 
 const TECH_KEY = "nhcx_hw_tech";
@@ -13,6 +15,11 @@ const IDEA_ICON = { lock: Lock, clock: Clock, swap: ArrowLeftRight, link: Link2 
 const LANES = ["h", "n", "p"];
 const LANE_ART = { h: HospitalArt, n: ExchangeArt, p: PayerArt };
 const LANE_NOTE = { h: "Staff, in this app", n: "Checks and carries", p: "Decides and pays" };
+const VIEWS = [
+  { id: "journey", label: "The journey" },
+  { id: "pmjay", label: "PMJAY cases" },
+  { id: "app", label: "Using the app" },
+];
 
 const readFlag = (key) => {
   try {
@@ -41,12 +48,10 @@ const backward = (p) => {
 };
 const isTyping = (el) => !!el?.closest?.("input, textarea, select, [contenteditable=true]");
 
-export default function HowItWorks() {
+function JourneyView({ tech, touring }) {
   const [params, setParams] = useSearchParams();
   const [pos, setPos] = useState(() => ({ s: Math.max(0, STOPS.findIndex((o) => o.id === params.get("part"))), i: 0 }));
   const [playing, setPlaying] = useState(false);
-  const [tech, setTech] = useState(() => readFlag(TECH_KEY));
-  const [touring, setTouring] = useState(() => !readFlag(TOUR_KEY));
   const lanesRef = useRef(null);
   const artRefs = useRef({});
   const envRef = useRef(null);
@@ -129,7 +134,7 @@ export default function HowItWorks() {
   }, [stop.id, params, setParams]);
 
   useEffect(() => {
-    if (!playing) return undefined;
+    if (!playing || touring) return undefined;
     const timer = setInterval(() => {
       const p = posRef.current;
       const q = forward(p);
@@ -137,7 +142,7 @@ export default function HowItWorks() {
       else setPos(q);
     }, PLAY_MS);
     return () => clearInterval(timer);
-  }, [playing]);
+  }, [playing, touring]);
 
   useEffect(() => {
     if (touring) return undefined;
@@ -164,18 +169,6 @@ export default function HowItWorks() {
     if (atEnd) setPos({ s: 0, i: 0 });
     setPlaying(true);
   };
-  const toggleTech = () => {
-    writeFlag(TECH_KEY, !tech);
-    setTech(!tech);
-  };
-  const openTour = () => {
-    setPlaying(false);
-    setTouring(true);
-  };
-  const closeTour = useCallback(() => {
-    writeFlag(TOUR_KEY, true);
-    setTouring(false);
-  }, []);
 
   const facts = [
     ["When", stop.when],
@@ -189,24 +182,7 @@ export default function HowItWorks() {
   ];
 
   return (
-    <div className={`hw-screen${tech ? " is-tech" : ""}`}>
-      <div className="hw-intro">
-        <div>
-          <h1>How NHCX works</h1>
-          <p>A hospital asks, NHCX carries the message, the payer answers. Follow one cashless case from policy to payment.</p>
-        </div>
-        <div className="hw-intro-actions">
-          <button type="button" className="btn-modern btn-outline-modern hw-tech-btn" aria-pressed={tech} onClick={toggleTech} data-tour="tech">
-            <span className="hw-switch" aria-hidden="true" />
-            Technical side
-          </button>
-          <button type="button" className="btn-modern btn-outline-modern" onClick={openTour}>
-            <Compass size={16} />
-            Take the tour
-          </button>
-        </div>
-      </div>
-
+    <>
       <ol className="hw-strip" ref={stripRef} aria-label="Exchanges in a cashless case" data-tour="strip">
         {STOPS.map((o, k) => (
           <li key={o.id} className={`${k < pos.s ? "is-done" : ""}${o.optional ? " is-optional" : ""}`}>
@@ -345,7 +321,69 @@ export default function HowItWorks() {
         })}
       </div>
 
-      {touring && <GuideTour steps={TOUR} onClose={closeTour} />}
+    </>
+  );
+}
+
+export default function HowItWorks() {
+  const [params, setParams] = useSearchParams();
+  const [tech, setTech] = useState(() => readFlag(TECH_KEY));
+  const [touring, setTouring] = useState(() => !readFlag(TOUR_KEY));
+  const view = VIEWS.some((v) => v.id === params.get("view")) ? params.get("view") : "journey";
+
+  const showView = (id, extra = {}) => {
+    const next = new URLSearchParams(params);
+    if (id === "journey") next.delete("view");
+    else next.set("view", id);
+    Object.entries(extra).forEach(([k, v]) => next.set(k, v));
+    setParams(next, { replace: true });
+  };
+  const toJourney = (stopId) => showView("journey", { part: stopId });
+  const toggleTech = () => {
+    writeFlag(TECH_KEY, !tech);
+    setTech(!tech);
+  };
+  const openTour = () => {
+    if (view !== "journey") showView("journey");
+    setTouring(true);
+  };
+  const closeTour = useCallback(() => {
+    writeFlag(TOUR_KEY, true);
+    setTouring(false);
+  }, []);
+
+  return (
+    <div className={`hw-screen${tech ? " is-tech" : ""}`}>
+      <div className="hw-intro">
+        <div>
+          <h1>How NHCX works</h1>
+          <p>The hospital asks. NHCX carries the message. The payer answers. See the journey, the PMJAY rules and how to use this app.</p>
+        </div>
+        <div className="hw-intro-actions">
+          <button type="button" className="btn-modern btn-outline-modern hw-tech-btn" aria-pressed={tech} onClick={toggleTech} data-tour="tech">
+            <span className="hw-switch" aria-hidden="true" />
+            Technical side
+          </button>
+          <button type="button" className="btn-modern btn-outline-modern" onClick={openTour}>
+            <Compass size={16} />
+            Take the tour
+          </button>
+        </div>
+      </div>
+
+      <div className="hw-views" role="tablist" aria-label="Views" data-tour="views">
+        {VIEWS.map((v) => (
+          <button key={v.id} type="button" role="tab" aria-selected={view === v.id} onClick={() => showView(v.id)}>
+            {v.label}
+          </button>
+        ))}
+      </div>
+
+      {view === "journey" && <JourneyView tech={tech} touring={touring} />}
+      {view === "pmjay" && <PmjayCases tech={tech} onJourney={toJourney} />}
+      {view === "app" && <AppWalkthrough onJourney={toJourney} />}
+
+      {touring && view === "journey" && <GuideTour steps={TOUR} onClose={closeTour} />}
     </div>
   );
 }

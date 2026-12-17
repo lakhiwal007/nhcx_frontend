@@ -96,7 +96,7 @@ export const STOPS = [
     ans: [
       s("p", "The payer decides.", "Pre-auth: decided", "", { later: true, out: [["ok", "Approved"], ["q", "Query"], ["no", "Refused"]], tech: "ClaimResponse to /preauth/on_submit with the decision and the approved amount." }),
       s("n", "NHCX carries the decision back, sealed.", "Pre-auth: decided", "", { seal: true, tech: CB }),
-      s("h", "Staff see the decision and the approved amount.", "Pre-auth: approved ₹38,000", "A query opens a task in the work queue.", { tech: MATCH }),
+      s("h", "Staff see the decision and the approved amount.", "Pre-auth: approved ₹38,000", "A query opens a task in the Work Queue.", { tech: MATCH }),
     ],
   },
   {
@@ -115,7 +115,7 @@ export const STOPS = [
     ask: [
       s("p", "The payer asks for something more, such as a scan report.", "Pre-auth: query", "", { tech: "Either a ClaimResponse marked as a query, or a CommunicationRequest the payer starts." }),
       s("n", "NHCX passes the question on, sealed.", "Pre-auth: query", "", { seal: true, tech: CB }),
-      s("h", "Staff get a task in the work queue.", "Work queue: answer the payer", "", { tech: "The question is read from the message and shown on the case." }),
+      s("h", "Staff get a task in the Work Queue.", "Work queue: answer the payer", "", { tech: "The question is read from the message and shown on the case." }),
     ],
     ans: [
       s("h", "Staff answer and attach the document.", "Query: answered", "", { later: true, tech: "The pre-auth goes again with the answer, workflow id 19. A plain message goes on /communication/on_request." }),
@@ -229,6 +229,7 @@ export const TOUR = [
   { target: "card", title: "This step", text: "What happens now, and what staff see in the app." },
   { target: "facts", title: "At a glance", text: "When it happens, what goes in and what can come back." },
   { target: "tech", title: "Technical side", text: "Turn this on for the details IT staff need." },
+  { target: "views", title: "Two more views", text: "PMJAY cases explains the scheme's special rules. Using the app walks through the main screens." },
 ];
 
 export const IDEAS = [
