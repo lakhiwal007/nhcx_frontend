@@ -29,6 +29,12 @@ const parentsOf = (benefit) => String(benefit?.conditions?.ParentProcedure || ""
 
 const implantsOf = (benefit) => (benefit?.extras || []).filter((x) => /implant/i.test(String(x.type || "")) && x.code).map((x) => String(x.code).toUpperCase());
 
+const cyclesOf = (benefit) => {
+  if (!yes(benefit.conditions?.CyclicProcedure)) return null;
+  const max = Number.parseInt(benefit.conditions?.MaximumCyclesAllowed, 10);
+  return max > 0 ? max : null;
+};
+
 const packageChoice = (benefit) => ({
   code: benefit.code,
   name: benefit.display || benefit.code,
@@ -40,7 +46,8 @@ const packageChoice = (benefit) => ({
   needsImplant: benefit.kind !== "Implant" && yes(benefit.conditions?.ImplantApplicable),
   parents: parentsOf(benefit),
   implantCodes: implantsOf(benefit),
-  quantity: 1,
+  cycles: cyclesOf(benefit),
+  quantity: cyclesOf(benefit) || 1,
   typed: yes(benefit.conditions?.Unspecified) || /^[A-Z]{2}(U100|215)$/i.test(String(benefit.code)) || (benefit.kind === "Implant" && !(Number(benefit.rate) > 0)),
   rate: benefit.rate,
 });

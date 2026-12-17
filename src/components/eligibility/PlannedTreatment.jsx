@@ -53,7 +53,8 @@ function ChoosePackage({ choice, visit, plan, planCorrelationId, startQuery, sea
                 </div>
                 <label className="cv-chosen-qty">
                   <span className="cv-card-meta">Quantity</span>
-                  <input className="cv-ctl cv-mono" type="number" min="1" step="1" aria-label={`Quantity for ${pkg.name}`} value={pkg.quantity ?? 1} onChange={(ev) => choice.onEdit(pkg.code, { quantity: ev.target.value })} />
+                  <input className="cv-ctl cv-mono" type="number" min="1" max={pkg.cycles || undefined} step="1" aria-label={`Quantity for ${pkg.name}`} value={pkg.quantity ?? 1} onChange={(ev) => choice.onEdit(pkg.code, { quantity: ev.target.value })} />
+                  {pkg.cycles && <span className="cv-card-meta">Sessions. The plan allows up to {pkg.cycles}.</span>}
                 </label>
                 {pkg.tiers?.length > 0 && (
                   <div className={`cv-tier${pkg.modifier_code ? "" : " is-need"}`} data-tier={pkg.code}>
