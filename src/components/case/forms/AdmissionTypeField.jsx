@@ -1,6 +1,5 @@
 import { api } from "../../../api";
 import { useSend } from "../../../hooks/util/useSend";
-import Dropdown from "../../ui/Dropdown";
 
 const OPTIONS = [
   { value: "planned", label: "Planned" },
@@ -17,5 +16,13 @@ export default function AdmissionTypeField({ caseId, value, locked, onSaved }) {
     { success: "Admission type saved" },
   );
   if (locked || !caseId) return <span>{OPTIONS.find((o) => o.value === value)?.label || "Not set"}</span>;
-  return <Dropdown compact ariaLabel="Admission type" value={value || ""} placeholder="Choose" options={OPTIONS} onChange={(next) => next !== value && save.run(next)} />;
+  return (
+    <div className="pf-choice cv-admit-type" role="radiogroup" aria-label="Admission type">
+      {OPTIONS.map((o) => (
+        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} className={`pf-choice-btn${value === o.value ? " is-on" : ""}`} disabled={save.busy} onClick={() => o.value !== value && save.run(o.value)}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
 }

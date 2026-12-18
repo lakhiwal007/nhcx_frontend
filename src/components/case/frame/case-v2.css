@@ -493,6 +493,9 @@
 .pf-choice-btn:hover:not(:disabled) { border-color: var(--cv-primary); }
 .pf-choice-btn.is-on { border: 1.5px solid var(--cv-primary); background: color-mix(in srgb, var(--cv-primary) 10%, transparent); color: var(--cv-primary); font-weight: 600; }
 .pf-choice-btn:disabled { cursor: default; opacity: .7; }
+.cv-admit-type { flex: none; }
+.cv-admit-type .pf-choice-btn { flex: none; padding: 0 16px; }
+.cv-kv:has(> .cv-admit-type) { align-items: center; padding: 6px 0; }
 .pf-attach { display: grid; gap: 8px; }
 .pf-attached { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13.5px; }
 .pf-drop { position: relative; display: grid; gap: 4px; padding: 16px; border: 1.5px dashed color-mix(in srgb, var(--cv-primary) 40%, transparent); border-radius: var(--radius-md); background: color-mix(in srgb, var(--cv-primary) 5%, transparent); text-align: center; cursor: pointer; }
