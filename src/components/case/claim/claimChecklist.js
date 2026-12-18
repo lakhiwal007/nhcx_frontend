@@ -76,6 +76,7 @@ function dischargeRow(f) {
 function finalRow(f) {
   const row = { id: "final", group: "payer", name: "Final claim" };
   if (f.finalFailed) return { ...row, tone: "refused", fact: "Not delivered" };
+  if (!f.finalSent && f.dischargeIntimation && f.dischargeSent && !f.dischargeFailed && !f.dischargeDecision) return { ...row, tone: "wait", fact: "After the discharge decision" };
   return f.finalSent ? { ...row, tone: "ok", fact: "Sent" } : { ...row, tone: "idle", fact: "Not sent" };
 }
 
