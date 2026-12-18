@@ -26,6 +26,7 @@ import ReviewSendModal from "../case/step/ReviewSendModal";
 import DropToAttach from "../case/step/DropToAttach";
 import { burst } from "../../lib/confetti";
 import SendMessageDrawer, { OUTBOUND_COMMUNICATIONS_ENABLED } from "../communications/SendMessageDrawer";
+import { questionWhileWaiting } from "../case/step/payerQuestion";
 import { fieldList } from "../case/forms/fieldLabels";
 import { firstClaimItem, SEND_ROWS } from "../case/claim/claimChecklist";
 
@@ -181,7 +182,11 @@ export default function ClaimsScreen({ ctx }) {
   const queryTask = pendingTasks.find((t) => t.task_type === "respond_claim_query") || null;
   const relatedComms = (communications || []).filter((m) => !m.provider_read || m.pending_tasks?.length);
 
-  const chip = c.error
+  const asked = c.finalWaiting ? questionWhileWaiting({ communications, sentAt: data?.submitted_at, elapsedMs: c.final.elapsedMs, openMessage: ctx.openMessage }) : null;
+
+  const chip = asked?.chip
+    ? asked.chip
+    : c.error
     ? ["Draft not built", "warn"]
     : c.claimDecided
       ? [c.ambiguous ? `${view.word}, verify` : view.word, c.ambiguous ? "warn" : view.tone]
@@ -251,6 +256,7 @@ export default function ClaimsScreen({ ctx }) {
     };
   }
   if (primary?.write !== false && locked) primary = null;
+  if (!primary && asked?.primary) primary = asked.primary;
 
   const secondary = [
     c.claimDecided && (c.isApproved || c.isPartial) && c.releaseOwed > 0 && !c.releaseId && !lock.viewOnly && { label: "Ask for the balance", icon: Wallet, onClick: () => setReleaseOpen(true) },
@@ -324,7 +330,7 @@ export default function ClaimsScreen({ ctx }) {
       <strong>{money(c.claimRequested)}</strong> claimed
     </>
   ) : c.finalWaiting ? (
-    `Sent ${data?.submitted_at ? formatDateTime(data.submitted_at) : "just now"} · waiting ${formatDuration(minutes(c.final.elapsedMs))}`
+    asked?.summary || `Sent ${data?.submitted_at ? formatDateTime(data.submitted_at) : "just now"} · waiting ${formatDuration(minutes(c.final.elapsedMs))}`
   ) : draft ? (
     <>
       <strong>{money(draft.total_amount)}</strong> final bill

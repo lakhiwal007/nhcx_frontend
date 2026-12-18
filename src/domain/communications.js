@@ -73,6 +73,20 @@ export const hasOpenTask = (comm) => comm?.pending_tasks?.length > 0;
 
 export const awaitsAnswer = (comm) => comm?.direction !== "outbound" && hasOpenTask(comm);
 
+const stamp = (v) => Date.parse(v || "") || 0;
+
+export function questionSince(communications, sentAt) {
+  const since = stamp(sentAt);
+  const asked = (communications || []).filter((c) => c.direction !== "outbound" && stamp(commTime(c)) >= since);
+  const open = asked.filter(awaitsAnswer).sort((a, b) => stamp(commTime(a)) - stamp(commTime(b)))[0] || null;
+  if (open) return { open, answered: null };
+  const replies = asked
+    .map((c) => ({ comm: c, at: hospitalParts(c).map((part) => part.at).filter(Boolean).sort().at(-1) || null }))
+    .filter((r) => r.at)
+    .sort((a, b) => stamp(b.at) - stamp(a.at));
+  return { open: null, answered: replies[0] || null };
+}
+
 export function parseDocumentsFromTaskInputs(taskInputs) {
   if (!taskInputs) return [];
   return Object.entries(taskInputs)

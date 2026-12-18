@@ -10,7 +10,7 @@ import { CaseStatusChip, StageTrack } from "../ui/caseJourney";
 import { formatDate, formatMoney, formatCaseRef, formatRelative, formatSittings, humanize, priorityLabel } from "../../lib/format.js";
 import { taskLabel } from "../../domain/tasks";
 import { isPaymentPending } from "../../domain/caseStatus.js";
-import { commHeadline, commPreview } from "../../domain/communications";
+import { awaitsAnswer, commHeadline, commPreview, hospitalParts } from "../../domain/communications";
 import DiagnosisList from "../ui/DiagnosisList";
 import { STANDING_LABELS, admissionLabel, admissionMoney, amountOf, billingLabel, casesOfVisit, isOpd, isOpenCase, latestVisitOfKind, money, stayDates, visitDiagnoses, visitLabel, visitStanding } from "./registryUtil";
 
@@ -232,18 +232,27 @@ export function CasesLedger({ cases, tasksFor, onOpen }) {
   return <Ledger columns={columns} rows={rows} label="Cashless cases" empty="No case yet. Press Start case." />;
 }
 
-export function MessagesLedger({ communications, onOpen }) {
+const messageState = (c) => {
+  if (c.direction === "outbound") return ["Sent by us", "pt-sub"];
+  if (awaitsAnswer(c)) return ["Needs answer", "pt-bad"];
+  if (hospitalParts(c).length) return ["Answered", "pt-sub"];
+  if (!c.provider_read) return ["Unread", "pt-warn"];
+  if (c.priority === "urgent" || c.priority === "stat") return [priorityLabel(c.priority), "pt-bad"];
+  return ["Seen", "pt-sub"];
+};
+
+export function MessagesLedger({ communications, onOpen, empty = "No messages from payers." }) {
   const columns = [
     { key: "message", label: "Message" },
     { key: "payer", label: "Payer · case" },
-    { key: "received", label: "Received" },
+    { key: "received", label: "When" },
     { key: "flag", label: "" },
   ];
   const rows = communications.map((c) => {
-    const flag = !c.provider_read ? ["Unread", "pt-warn"] : c.priority === "urgent" || c.priority === "stat" ? [priorityLabel(c.priority), "pt-bad"] : null;
+    const flag = messageState(c);
     return {
       key: c.correlation_id,
-      flag: !c.provider_read,
+      flag: awaitsAnswer(c) || !c.provider_read,
       onOpen: () => onOpen(c),
       cells: {
         message: (
@@ -263,7 +272,7 @@ export function MessagesLedger({ communications, onOpen }) {
       },
     };
   });
-  return <Ledger columns={columns} rows={rows} label="Payer messages" empty="No messages from payers." />;
+  return <Ledger columns={columns} rows={rows} label="Payer messages" empty={empty} />;
 }
 
 export function AdmissionDrawer({ visit, allVisits = [], onClose, onStart, onResume, readOnly }) {

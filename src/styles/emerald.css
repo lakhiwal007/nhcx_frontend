@@ -63,6 +63,7 @@
 .cv-fact.is-due .cv-fact-text { color: var(--error); }
 .cv-fact.is-money { flex-shrink: 0; }
 .cv-rec-notes { flex: none; height: 38px; border-radius: 10px; }
+.cv-rec-notes.is-due { border-color: var(--error-line); background: var(--error-soft); color: var(--error); }
 .cv-rec-row > .cv-chain-trail { margin-left: 0; }
 .cv-chain-history { flex: none; height: 28px; }
 .cv-facts-more { position: relative; flex: none; display: none; }

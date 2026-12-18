@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Send } from "lucide-react";
 import { DocumentChecklist, NextStep, Tip } from "../ui/Common";
 import { formatDateTime, formatDuration, formatMoney } from "../../lib/format.js";
+import { questionWhileWaiting } from "../case/step/payerQuestion";
 import Dropdown from "../ui/Dropdown";
 import { useCaseLock } from "../../hooks/case/useCaseLock";
 import { useReprocess, REASON_CODES, reasonName } from "../../hooks/workflow/useReprocess";
@@ -103,7 +104,11 @@ export default function ReprocessScreen({ ctx }) {
   const open = firstReprocessItem(groups, pane.picked);
   const canSend = !locked && !r.send.busy && !!r.explanation && !!r.claimId;
 
-  const chip = r.loadError && !sent
+  const waitingForPayer = sent && !isComplete && !isFailed && !isNotFound;
+  const asked = waitingForPayer ? questionWhileWaiting({ communications: ctx.communications, sentAt: data?.submitted_at, elapsedMs: r.status.elapsedMs, openMessage: ctx.openMessage }) : null;
+  const chip = asked?.chip
+    ? asked.chip
+    : r.loadError && !sent
     ? ["Not loaded", "warn"]
     : !sent && r.unavailable
       ? ["Not available", "todo"]
@@ -151,6 +156,7 @@ export default function ReprocessScreen({ ctx }) {
     primary = { label: "File another appeal", icon: Send, onClick: r.startAnother };
   }
   if (primary?.write !== false && locked) primary = null;
+  if (!primary && asked?.primary) primary = asked.primary;
 
   const secondary = [
     { label: "Back to claim", icon: ArrowLeft, write: false, onClick: () => toClaim() },
@@ -184,8 +190,8 @@ export default function ReprocessScreen({ ctx }) {
       <strong>{money(r.approved)}</strong>
       {r.totals.submitted?.value != null ? ` of ${formatMoney(r.totals.submitted.value)} claimed` : " approved"}
     </>
-  ) : sent && !isComplete && !isFailed && !isNotFound ? (
-    `Sent ${data?.submitted_at ? formatDateTime(data.submitted_at) : r.send.result ? "just now" : "earlier"} · waiting ${formatDuration(minutes(r.status.elapsedMs))}`
+  ) : waitingForPayer ? (
+    asked?.summary || `Sent ${data?.submitted_at ? formatDateTime(data.submitted_at) : r.send.result ? "just now" : "earlier"} · waiting ${formatDuration(minutes(r.status.elapsedMs))}`
   ) : !sent && r.claimId ? (
     <>Appeal of claim <span className="cv-mono">{r.claimId}</span></>
   ) : null;

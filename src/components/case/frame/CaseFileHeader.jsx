@@ -1,6 +1,6 @@
 import { useState } from "react";
 import CountUp from "../../ui/CountUp";
-import { NotebookPen } from "lucide-react";
+import { MessageSquare, NotebookPen } from "lucide-react";
 import { Modal } from "../../ui/Overlay";
 import BackButton from "../../ui/BackButton";
 import PayerName from "../../ui/PayerName";
@@ -63,7 +63,7 @@ function MoreDetails({ children }) {
   );
 }
 
-export default function CaseFileHeader({ patient, caseState, effectiveCase, preauthRef, statusPill, onBack, backLabel = "Back", money = {}, notesCount = 0, onOpenNotes }) {
+export default function CaseFileHeader({ patient, caseState, effectiveCase, preauthRef, statusPill, onBack, backLabel = "Back", money = {}, notesCount = 0, onOpenNotes, messagesCount = 0, questionsCount = 0, onOpenMessages }) {
   const policyNumber = caseState.policy?.policy_number || effectiveCase.policy_number;
   const payerId = effectiveCase.payer_id;
   const payerName = caseState.payer?.name;
@@ -127,6 +127,16 @@ export default function CaseFileHeader({ patient, caseState, effectiveCase, prea
               <PayerName id={payerId} name={payerName} showCode />
             </span>
           </div>
+        )}
+        {onOpenMessages && (
+          <button
+            type="button"
+            className={`cv-btn cv-rec-notes${questionsCount ? " is-due" : ""}`}
+            onClick={onOpenMessages}
+            title={questionsCount ? `${questionsCount} waiting for your answer` : undefined}
+          >
+            <MessageSquare size={14} aria-hidden="true" /> Messages{questionsCount || messagesCount ? ` · ${questionsCount || messagesCount}` : ""}
+          </button>
         )}
         {onOpenNotes && (
           <button type="button" className="cv-btn cv-rec-notes" onClick={onOpenNotes}>

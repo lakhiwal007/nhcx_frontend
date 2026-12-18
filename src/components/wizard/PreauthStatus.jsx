@@ -18,6 +18,7 @@ import GiveUpPreauth from "../case/preauth/GiveUpPreauth";
 import PayrErrorList from "../ui/PayrErrorList";
 import { extractPayrCode } from "../../api/payrErrors";
 import SendMessageDrawer, { OUTBOUND_COMMUNICATIONS_ENABLED } from "../communications/SendMessageDrawer";
+import { questionWhileWaiting } from "../case/step/payerQuestion";
 import { buildApprovalChecklist, firstApprovalItem } from "../case/preauth/approvalChecklist";
 
 const SOFT_WARNING_MS = 120_000;
@@ -136,8 +137,9 @@ export default function PreauthStatus({ ctx }) {
                     ? { tone: "info", title: "Cancelled", text: "Withdrawn. Start a new case on readmission." }
                     : { tone: "warn", title: "Cancellation refused", text: "Cancellation refused. The pre-auth stands." };
 
-  const chipTone = isFailed ? "bad" : isNotFound ? "warn" : !isComplete ? "info" : isUnknown || ambiguous ? "warn" : view.tone === "wait" ? "info" : view.tone;
-  const chipLabel = isFailed ? failedLabel : isNotFound ? "No record" : !isComplete ? (purposeCancel ? "Awaiting cancellation" : "Waiting for the payer") : isUnknown ? "Unclear answer" : ambiguous ? `${view.word}, verify` : view.word;
+  const asked = p.waiting ? questionWhileWaiting({ communications, sentAt: data?.submitted_at, elapsedMs: p.elapsedMs, openMessage: ctx.openMessage }) : null;
+  const chipTone = asked?.chip ? asked.chip[1] : isFailed ? "bad" : isNotFound ? "warn" : !isComplete ? "info" : isUnknown || ambiguous ? "warn" : view.tone === "wait" ? "info" : view.tone;
+  const chipLabel = asked?.chip ? asked.chip[0] : isFailed ? failedLabel : isNotFound ? "No record" : !isComplete ? (purposeCancel ? "Awaiting cancellation" : "Waiting for the payer") : isUnknown ? "Unclear answer" : ambiguous ? `${view.word}, verify` : view.word;
 
   const primary = isFailed
     ? { label: "Back to pre-auth draft", write: false, onClick: () => navigate("../review") }
@@ -150,6 +152,7 @@ export default function PreauthStatus({ ctx }) {
           : isRejected && p.canAnswer
             ? { label: "Resubmit the pre-auth", icon: Send, onClick: () => setResubmitOpen(true) }
             : null;
+  const shownPrimary = primary || asked?.primary || null;
 
   const secondary = [
     (isNotFound || showGatewayRecovery || isUnknown) && p.canEnquire && !p.enquiryId && { label: p.askGateway.busy ? "Asking…" : "Ask NHCX where it stands", icon: Wifi, busy: p.askGateway.busy, onClick: p.askGateway.run },
@@ -219,7 +222,7 @@ export default function PreauthStatus({ ctx }) {
       {requestedValue != null ? ` of ${formatMoney(requestedValue)} requested` : " approved"}
     </>
   ) : p.waiting ? (
-    `Sent ${data?.submitted_at ? formatDateTime(data.submitted_at) : "just now"} · waiting ${formatDuration(minutes(p.elapsedMs))}`
+    asked?.summary || `Sent ${data?.submitted_at ? formatDateTime(data.submitted_at) : "just now"} · waiting ${formatDuration(minutes(p.elapsedMs))}`
   ) : null;
 
   if (!p.correlationId) {
@@ -249,7 +252,7 @@ export default function PreauthStatus({ ctx }) {
       <CaseStep
         ctx={ctx}
         verdict={
-          <Verdict ctx={ctx} chip={chipLabel} chipTone={chipTone} summary={summary} notes={notes} primary={primary} secondary={secondary} more={more}>
+          <Verdict ctx={ctx} chip={chipLabel} chipTone={chipTone} summary={summary} notes={notes} primary={shownPrimary} secondary={secondary} more={more}>
             {tips.map((text) => <Tip key={text} className="cv-verdict-note">{text}</Tip>)}
           </Verdict>
         }

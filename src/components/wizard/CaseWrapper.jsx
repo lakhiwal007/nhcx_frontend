@@ -9,6 +9,7 @@ import CaseFileHeader from "../case/frame/CaseFileHeader";
 import BackButton from "../ui/BackButton";
 import CaseStepper from "../case/frame/CaseStepper";
 import CaseNotesDrawer from "../case/frame/CaseNotes";
+import CaseMessagesDrawer from "../case/frame/CaseMessages";
 import AnswerPayerQuery from "../case/asks/AnswerPayerQuery";
 import CloseCaseModal from "../case/frame/CloseCaseModal";
 import TechnicalDetails from "../case/step/TechnicalDetails";
@@ -181,6 +182,7 @@ function CaseWorkspace({ reportCase }) {
 
   const { notes, loaded: notesLoaded, error: notesError, refresh: refreshNotes } = useCaseNotes(ledgerCaseId);
   const [notesOpen, setNotesOpen] = useState(false);
+  const [messagesOpen, setMessagesOpen] = useState(false);
   const [closeOpen, setCloseOpen] = useState(false);
   const [reopen, setReopen] = useState({ busy: false, error: null });
 
@@ -475,13 +477,11 @@ function CaseWorkspace({ reportCase }) {
           money={headerMoney}
           notesCount={notes.length}
           onOpenNotes={ledgerCaseId ? () => setNotesOpen(true) : null}
+          messagesCount={communications.length}
+          questionsCount={openQuestions.length}
+          onOpenMessages={ledgerCaseId ? () => setMessagesOpen(true) : null}
           statusPill={
             <>
-              {openQuestions.length > 0 && (
-                <button type="button" className="cv-chip is-bad" onClick={() => setOpenCommId(openQuestions[0].correlation_id)} title="The payer is waiting for an answer. Open the question.">
-                  {openQuestions.length === 1 ? "1 payer question" : `${openQuestions.length} payer questions`}
-                </button>
-              )}
               {caseShut ? <span className="cv-chip is-todo">Closed · read-only</span> : caseSettled ? <span className="cv-chip is-todo">Settled · read-only</span> : readOnly ? <span className="cv-chip is-todo">View only</span> : null}
               {clock && (
                 <span className={`cv-chip ${clockLate ? "is-bad" : "is-info"}`} title={`Sent ${formatDate(clock.sent_at)} ${formatTime(clock.sent_at)}. The payer's time limit is ${clock.limit_minutes >= 60 ? `${clock.limit_minutes / 60} h` : `${clock.limit_minutes} min`}.`}>
@@ -599,6 +599,16 @@ function CaseWorkspace({ reportCase }) {
           setCloseOpen(false);
           caseRecord.reload();
           refreshTimeline();
+        }}
+      />
+
+      <CaseMessagesDrawer
+        open={messagesOpen}
+        onClose={() => setMessagesOpen(false)}
+        communications={communications}
+        onOpenMessage={(id) => {
+          setMessagesOpen(false);
+          setOpenCommId(id);
         }}
       />
 
