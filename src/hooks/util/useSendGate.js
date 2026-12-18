@@ -8,7 +8,9 @@ export function useSendGate({ caseId, waived = [], label = "Request", onSend }) 
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  const [failed, setFailed] = useState(false);
   const latest = useRef({ onSend, waived });
+  const noted = useRef(false);
 
   useEffect(() => {
     latest.current = { onSend, waived };
@@ -17,6 +19,8 @@ export function useSendGate({ caseId, waived = [], label = "Request", onSend }) 
   const request = useCallback(() => {
     if (!latest.current.waived.length) return latest.current.onSend?.();
     setError(null);
+    setFailed(false);
+    noted.current = false;
     setOpen(true);
     return Promise.resolve(undefined);
   }, []);
@@ -24,6 +28,7 @@ export function useSendGate({ caseId, waived = [], label = "Request", onSend }) 
   const cancel = useCallback(() => {
     setOpen(false);
     setError(null);
+    setFailed(false);
   }, []);
 
   const proceed = useCallback(async () => {
@@ -31,7 +36,8 @@ export function useSendGate({ caseId, waived = [], label = "Request", onSend }) 
     if (!text) return undefined;
     setSaving(true);
     setError(null);
-    if (caseId) {
+    setFailed(false);
+    if (caseId && !noted.current) {
       try {
         await api.createCaseNote(caseId, {
           category: "general",
@@ -44,11 +50,17 @@ export function useSendGate({ caseId, waived = [], label = "Request", onSend }) 
         return undefined;
       }
     }
+    noted.current = true;
     setSaving(false);
-    setOpen(false);
-    setReason("");
-    return latest.current.onSend?.();
+    const res = await latest.current.onSend?.();
+    if (res) {
+      setOpen(false);
+      setReason("");
+    } else {
+      setFailed(true);
+    }
+    return res;
   }, [caseId, label, reason]);
 
-  return { open, request, cancel, proceed, reason, setReason, saving, error, waived };
+  return { open, request, cancel, proceed, reason, setReason, saving, error, failed, waived };
 }

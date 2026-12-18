@@ -389,16 +389,21 @@ export default function PreauthEnhancement({ ctx }) {
           ...(e.reason.trim() ? [["Reason", e.reason.trim()]] : []),
         ]}
         rows={groups.flatMap((g) => g.rows)}
+        error={e.send.error}
         onCancel={() => setReview(false)}
-        onConfirm={() => {
-          setReview(false);
-          gate.request();
+        onConfirm={async () => {
+          if (gate.waived.length) {
+            setReview(false);
+            gate.request();
+            return;
+          }
+          if (await gate.request()) setReview(false);
         }}
       />
 
       <DropToAttach enabled={!locked && !e.loading && !e.error} target="Documents sent with it" documents={e.documents} />
 
-      <SendGateModal gate={gate} busy={e.send.busy} title="Send without a revised estimate?" subtitle="The payer may ask for it before deciding." sendLabel="Send anyway" />
+      <SendGateModal gate={gate} busy={e.send.busy} sendError={e.send.error} title="Send without a revised estimate?" subtitle="The payer may ask for it before deciding." sendLabel="Send anyway" />
     </>
   );
 }

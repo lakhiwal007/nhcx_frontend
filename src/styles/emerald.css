@@ -161,6 +161,15 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary-fill);
 @keyframes em-fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @keyframes em-pop { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: none; } }
 @keyframes em-spin { to { transform: rotate(360deg); } }
+
+.cv-btn.is-sending { cursor: progress; pointer-events: none; }
+.cv-btn.is-sending > svg { display: none; }
+.cv-btn.is-sending::before {
+  content: ""; flex: none; width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent; animation: em-spin 0.7s linear infinite;
+}
+.confirm-body.is-sending { opacity: 0.5; pointer-events: none; user-select: none; transition: opacity 0.2s var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .cv-btn.is-sending::before { animation-duration: 1.6s; } }
 @keyframes em-shake { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
 @keyframes em-drop { from { opacity: 0; transform: translateY(-4px) scaleY(0.96); } to { opacity: 1; transform: none; } }
 @keyframes em-toast { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: none; } }

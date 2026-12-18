@@ -1,4 +1,5 @@
 import ConfirmModal from "../../ui/ConfirmModal";
+import { SENDING_LABEL, SLOW_TEXT } from "./ReviewSendModal";
 
 export default function SendGateModal({
   gate,
@@ -6,6 +7,7 @@ export default function SendGateModal({
   subtitle = "Allowed, but the payer may query.",
   sendLabel = "Send anyway",
   busy = false,
+  sendError,
   children,
 }) {
   return (
@@ -16,8 +18,10 @@ export default function SendGateModal({
       confirmLabel={sendLabel}
       cancelLabel="Go back"
       busy={gate.saving || busy}
+      busyLabel={gate.saving ? "Saving the reason…" : SENDING_LABEL}
+      slowText={SLOW_TEXT}
       disabled={!gate.reason.trim()}
-      error={gate.error}
+      error={gate.error || (gate.failed ? sendError || "Not sent. Try again." : null)}
       onCancel={gate.cancel}
       onConfirm={gate.proceed}
     >

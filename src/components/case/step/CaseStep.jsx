@@ -21,12 +21,12 @@ function ActionButton({ action, primary = false }) {
   const { label, disabled = false, reason, busy = false, busyLabel, write = true, danger = false, icon: Icon, toTodo = false } = action;
   const blocked = write && readOnly;
   const routed = toTodo && !!showTodo && !blocked && !busy;
-  const off = routed ? false : disabled || blocked || busy;
-  const onClick = routed ? showTodo : action.onClick;
+  const off = routed ? false : disabled || blocked;
+  const onClick = busy ? undefined : routed ? showTodo : action.onClick;
   const title = blocked ? READ_ONLY_TITLE : (off || routed) && reason ? reason : undefined;
-  const cls = ["cv-btn", primary && "is-primary", danger && "is-danger"].filter(Boolean).join(" ");
+  const cls = ["cv-btn", primary && "is-primary", danger && "is-danger", busy && "is-sending"].filter(Boolean).join(" ");
   return (
-    <button type="button" className={cls} onClick={onClick} disabled={off} title={title} aria-disabled={off || undefined}>
+    <button type="button" className={cls} onClick={onClick} disabled={off && !busy} title={title} aria-disabled={off || busy || undefined}>
       {Icon && <Icon size={14} aria-hidden="true" />}
       {busy ? busyLabel || "Working…" : label}
     </button>

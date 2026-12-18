@@ -1346,8 +1346,13 @@ h3,
     cursor: pointer;
 }
 
-.ov-close:hover {
+.ov-close:hover:not(:disabled) {
     background: var(--bg-main);
+}
+
+.ov-close:disabled {
+    opacity: 0.4;
+    cursor: progress;
 }
 
 .back-btn {

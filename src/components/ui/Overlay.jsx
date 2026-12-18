@@ -39,7 +39,7 @@ function Header({ title, subtitle, extra, onClose }) {
         </h3>
         {subtitle && <p className="ov-subtitle">{subtitle}</p>}
       </div>
-      <button type="button" className="ov-close" onClick={onClose} aria-label="Close">
+      <button type="button" className="ov-close" onClick={onClose} disabled={!onClose} aria-label="Close">
         <X size={18} />
       </button>
     </div>

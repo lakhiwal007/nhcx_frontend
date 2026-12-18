@@ -1,8 +1,14 @@
+import { useState } from "react";
 import { Check } from "lucide-react";
 import ConfirmModal from "../../ui/ConfirmModal";
 import PayerName from "../../ui/PayerName";
 
-export default function ReviewSendModal({ ctx, open, facts, rows, sendLabel, onCancel, onConfirm }) {
+export const SENDING_LABEL = "Sending to the payer…";
+export const SLOW_TEXT = "NHCX is slow right now. Still sending, so keep this open and don't press again.";
+
+export default function ReviewSendModal({ ctx, open, facts, rows, sendLabel, onCancel, onConfirm, busy = false, error }) {
+  const [sending, setSending] = useState(false);
+  const [tried, setTried] = useState(false);
   const payerId = ctx.cashlessCase?.payer_id;
   const payerName = ctx.caseState.payer?.name;
   const done = rows.filter((r) => r.tone === "ok");
@@ -14,8 +20,23 @@ export default function ReviewSendModal({ ctx, open, facts, rows, sendLabel, onC
       subtitle="This goes to the payer. You can't change it after."
       confirmLabel={sendLabel}
       cancelLabel="Go back"
-      onCancel={onCancel}
-      onConfirm={onConfirm}
+      busy={sending || busy}
+      busyLabel={SENDING_LABEL}
+      slowText={SLOW_TEXT}
+      error={tried ? error : null}
+      onCancel={() => {
+        setTried(false);
+        onCancel();
+      }}
+      onConfirm={async () => {
+        setTried(true);
+        setSending(true);
+        try {
+          await onConfirm();
+        } finally {
+          setSending(false);
+        }
+      }}
     >
       <div className="cv-review-facts">
         {[["Patient", ctx.patient?.name], ["Payer", (payerId || payerName) && <PayerName id={payerId} name={payerName} showCode />], ...facts]

@@ -170,9 +170,10 @@ export default function EligibilityPrep({ ctx }) {
     onEdit: (code, patch) => setChosen((prev) => prev.map((p) => (String(p.code) === String(code) ? { ...p, ...patch } : p))),
     onSend: () =>
       e.sendChecks.run(chosen.map(packageRow)).then((res) => {
-        if (!res) return;
+        if (!res) return res;
         setPicked(null);
         setEditing(false);
+        return res;
       }),
   };
   const inforce = checks?.inforce;
@@ -281,7 +282,7 @@ export default function EligibilityPrep({ ctx }) {
     ...groups.flatMap((g) => g.rows).filter((r) => r.tone === "warn" && !r.ref),
   ];
   const member = members.find((m) => m.member_id === chosenMemberId);
-  const askToSend = (run, withPackages = true) => setReview({ run, withPackages });
+  const askToSend = (run, withPackages = true, again = false) => setReview({ run, withPackages, again });
   const open = pane.picked || (choosing ? "treatment" : firstOpen(groups));
 
   const primary = closed
@@ -289,7 +290,7 @@ export default function EligibilityPrep({ ctx }) {
     : movedOn
     ? { label: `Continue to ${movedOnLabel}`, icon: ArrowRight, write: false, onClick: () => navigate(`../${movedOn}`) }
     : canRerunNow && !choosing && (needsRetry || stalled || isStalePending) && tierMissing.length === 0
-      ? { label: e.rerun.busy ? "Sending…" : "Send the checks again", icon: ArrowRight, busy: e.rerun.busy, busyLabel: "Sending…", onClick: () => askToSend(e.rerun.run) }
+      ? { label: e.rerun.busy ? "Sending…" : "Send the checks again", icon: ArrowRight, busy: e.rerun.busy, busyLabel: "Sending…", onClick: () => askToSend(e.rerun.run, true, true) }
     : choosing && !notInForce
       ? chosen.length === 0
         ? { label: "Choose the package", icon: ArrowRight, write: false, onClick: () => pane.setPicked("treatment") }
@@ -320,7 +321,7 @@ export default function EligibilityPrep({ ctx }) {
     canRerunNow && !choosing && !((needsRetry || stalled || isStalePending) && tierMissing.length === 0) && {
       label: e.rerun.busy ? "Sending…" : needsRetry ? "Retry the checks" : "Send the checks to the payer again",
       busy: e.rerun.busy,
-      onClick: tierMissing.length ? showTier : () => askToSend(e.rerun.run),
+      onClick: tierMissing.length ? showTier : () => askToSend(e.rerun.run, true, true),
     },
   ];
 
@@ -508,11 +509,10 @@ export default function EligibilityPrep({ ctx }) {
           ["Package total", sentPackages.length > 0 && packageTotal > 0 ? formatMoney(packageTotal) : null],
         ]}
         rows={reviewRows}
+        error={review?.again ? e.rerun.error : e.sendChecks.error}
         onCancel={() => setReview(null)}
-        onConfirm={() => {
-          const run = review?.run;
-          setReview(null);
-          run?.();
+        onConfirm={async () => {
+          if (await review?.run?.()) setReview(null);
         }}
       />
 

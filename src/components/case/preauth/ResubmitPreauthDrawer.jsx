@@ -155,7 +155,7 @@ export default function ResubmitPreauthDrawer({ open, onClose, ctx, preauthRef, 
           </>
         )}
       </Drawer>
-      <SendGateModal gate={gate} busy={d.send.busy} sendLabel="Resubmit anyway" />
+      <SendGateModal gate={gate} busy={d.send.busy} sendError={d.send.error} sendLabel="Resubmit anyway" />
     </>
   );
 }

@@ -408,10 +408,10 @@ export default function ReprocessScreen({ ctx }) {
           ["Explanation", r.explanation.length > 120 ? `${r.explanation.slice(0, 120)}…` : r.explanation],
         ]}
         rows={groups.flatMap((g) => g.rows)}
+        error={r.send.error}
         onCancel={() => setConfirmOpen(false)}
-        onConfirm={() => {
-          setConfirmOpen(false);
-          r.send.run();
+        onConfirm={async () => {
+          if (await r.send.run()) setConfirmOpen(false);
         }}
       />
 

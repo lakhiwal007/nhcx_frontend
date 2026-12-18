@@ -468,7 +468,7 @@ export default function PreauthDraft({ ctx }) {
         </Pane>
       </CaseStep>
 
-      <SendGateModal gate={gate} busy={d.send.busy} />
+      <SendGateModal gate={gate} busy={d.send.busy} sendError={d.send.error} />
 
       <ReviewSendModal
         open={review}
@@ -480,10 +480,15 @@ export default function PreauthDraft({ ctx }) {
           ["Asking for", formatMoney(d.effectiveTotal)],
         ]}
         rows={rows}
+        error={d.send.error}
         onCancel={() => setReview(false)}
-        onConfirm={() => {
-          setReview(false);
-          gate.request();
+        onConfirm={async () => {
+          if (gate.waived.length) {
+            setReview(false);
+            gate.request();
+            return;
+          }
+          if (await gate.request()) setReview(false);
         }}
       />
 

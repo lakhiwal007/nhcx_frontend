@@ -712,8 +712,8 @@ export default function ClaimsScreen({ ctx }) {
         </Pane>
       </CaseStep>
 
-      <SendGateModal gate={finalGate} busy={c.sendFinal.busy} title="Send the final claim without these?" sendLabel="Send anyway" />
-      <SendGateModal gate={dischargeGate} busy={c.sendDischarge.busy} title="Send the discharge claim without these?" sendLabel="Send anyway" />
+      <SendGateModal gate={finalGate} busy={c.sendFinal.busy} sendError={c.sendFinal.error} title="Send the final claim without these?" sendLabel="Send anyway" />
+      <SendGateModal gate={dischargeGate} busy={c.sendDischarge.busy} sendError={c.sendDischarge.error} title="Send the discharge claim without these?" sendLabel="Send anyway" />
 
       <ReviewSendModal
         ctx={ctx}
@@ -734,10 +734,16 @@ export default function ClaimsScreen({ ctx }) {
               ]
         }
         rows={c.groups.flatMap((g) => g.rows).filter((row) => !SEND_ROWS.includes(row.id))}
+        error={confirm === "discharge" ? c.sendDischarge.error : c.sendFinal.error}
         onCancel={() => setConfirm(null)}
-        onConfirm={() => {
-          setConfirm(null);
-          (confirm === "discharge" ? dischargeGate : finalGate).request();
+        onConfirm={async () => {
+          const gate = confirm === "discharge" ? dischargeGate : finalGate;
+          if (gate.waived.length) {
+            setConfirm(null);
+            gate.request();
+            return;
+          }
+          if (await gate.request()) setConfirm(null);
         }}
       />
 
