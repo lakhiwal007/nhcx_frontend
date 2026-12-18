@@ -27,8 +27,9 @@ export function usePulsePoll({ enabled, caseId }) {
         pending: res.pending_tasks ?? 0,
         urgent: res.urgent_tasks ?? 0,
         unread: res.unread_communications ?? 0,
+        questions: res.open_questions ?? 0,
         tasksStamp: `${res.pending_tasks}:${res.tasks_stamp ?? ""}`,
-        commsStamp: `${res.unread_communications}:${res.communications_stamp ?? ""}`,
+        commsStamp: `${res.unread_communications}:${res.open_questions}:${res.communications_stamp ?? ""}`,
         caseId: sameCase ? caseId : null,
         caseStamp: sameCase ? res.case.stamp ?? "" : undefined,
       });

@@ -207,10 +207,10 @@ export default function App() {
   const counts = usePulsePoll({ enabled: hasProvider, caseId: pulseCaseId });
 
   const shownPending = hasProvider ? counts.pending : 0;
-  const shownUnread = hasProvider ? counts.unread : 0;
-  const navItems = navItemsFor({ pendingTasks: shownPending, unreadMessages: shownUnread }).map((item) => ({
+  const shownQuestions = hasProvider ? counts.questions ?? 0 : 0;
+  const navItems = navItemsFor({ pendingTasks: shownPending, openQuestions: shownQuestions }).map((item) => ({
     ...item,
-    badgeLabel: item.to === "/work-queue" ? badgeText(shownPending) : item.to === "/communications" ? badgeText(shownUnread) : null,
+    badgeLabel: item.to === "/work-queue" ? badgeText(shownPending) : item.to === "/communications" ? badgeText(shownQuestions) : null,
   }));
   const urgent = hasProvider && counts.urgent > 0;
   const facility = { hasProvider, allMode: allFacilitiesMode, label: allFacilitiesMode ? "All facilities" : facilityName || providerId };

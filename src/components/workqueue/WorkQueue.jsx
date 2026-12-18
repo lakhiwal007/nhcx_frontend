@@ -9,7 +9,7 @@ import Dropdown from "../ui/Dropdown";
 import ConfirmModal from "../ui/ConfirmModal";
 import PayerName from "../ui/PayerName";
 import TaskDrawer from "./TaskDrawer";
-import { ageLabel, needsOwnAction, priorityBucket, taskKey, taskRef } from "./taskUtil";
+import { ageLabel, needsOwnAction, payerWaiting, priorityBucket, taskKey, taskRef } from "./taskUtil";
 import { usePoll } from "../../hooks/util/usePoll";
 import { usePulse, useOnChange } from "../../lib/pulse";
 import { useSend } from "../../hooks/util/useSend";
@@ -43,7 +43,7 @@ const PRIORITY_RANK = { urgent: 0, high: 1, normal: 2 };
 const createdAt = (t) => Date.parse(t.created_at) || 0;
 
 const SORTERS = {
-  priority: (a, b) => PRIORITY_RANK[priorityBucket(a)] - PRIORITY_RANK[priorityBucket(b)] || createdAt(a) - createdAt(b),
+  priority: (a, b) => PRIORITY_RANK[priorityBucket(a)] - PRIORITY_RANK[priorityBucket(b)] || payerWaiting(b) - payerWaiting(a) || createdAt(a) - createdAt(b),
   oldest: (a, b) => createdAt(a) - createdAt(b),
   newest: (a, b) => createdAt(b) - createdAt(a),
 };
@@ -381,7 +381,7 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
               }}
             />
           </div>
-          <div className="wq-filter wq-filter-sort" title="Same order as Waiting longest when every task has one priority.">
+          <div className="wq-filter wq-filter-sort" title="Most urgent first: by priority, then what the payer is waiting on, then the oldest.">
             <Dropdown
               compact
               ariaLabel="Sort"

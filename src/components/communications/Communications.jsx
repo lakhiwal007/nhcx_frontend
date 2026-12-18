@@ -22,8 +22,8 @@ const SORT_OPTIONS = [
 ];
 
 const VIEWS = [
+  { key: "action", label: "Needs answer", match: hasOpenTask, dot: "var(--warning)" },
   { key: "unread", label: "Unread", match: (c) => !c.provider_read, dot: "var(--info)" },
-  { key: "action", label: "Needs action", match: hasOpenTask, dot: "var(--warning)" },
   { key: "read", label: "Read", match: (c) => !!c.provider_read },
   { key: "all", label: "All", match: () => true },
 ];
@@ -39,15 +39,15 @@ export default function Communications({ allFacilitiesMode = false }) {
   const [page, setPage] = useState(0);
   const [view, setView] = useState(() => {
     try {
-      return localStorage.getItem("communications_readFilter") || "unread";
+      return localStorage.getItem("communications_view") || "action";
     } catch {
-      return "unread";
+      return "action";
     }
   });
 
   useEffect(() => {
     try {
-      localStorage.setItem("communications_readFilter", view);
+      localStorage.setItem("communications_view", view);
     } catch {
       return;
     }
@@ -179,8 +179,8 @@ export default function Communications({ allFacilitiesMode = false }) {
         ) : filtered.length === 0 ? (
           <div className="wq-empty">
             <MessageSquare className="wq-empty-icon" size={28} aria-hidden="true" />
-            <div className="wq-empty-title">{current.key === "unread" && communications.length > 0 && !q && !payerFilter ? "No unread messages" : communications.length === 0 ? "No payer messages yet" : "No messages match these filters"}</div>
-            {communications.length > 0 && <div className="cc-empty-hint">{current.key === "unread" && !q && !payerFilter ? `All ${communications.length} payer message${communications.length === 1 ? " has" : "s have"} read.` : "Try a different search, payer or view."}</div>}
+            <div className="wq-empty-title">{current.key === "action" && communications.length > 0 && !q && !payerFilter ? "No payer is waiting for an answer" : current.key === "unread" && communications.length > 0 && !q && !payerFilter ? "No unread messages" : communications.length === 0 ? "No payer messages yet" : "No messages match these filters"}</div>
+            {communications.length > 0 && <div className="cc-empty-hint">{current.key === "action" && !q && !payerFilter ? "Every payer question has an answer or was marked done." : current.key === "unread" && !q && !payerFilter ? `All ${communications.length} payer message${communications.length === 1 ? " has" : "s have"} been read.` : "Try a different search, payer or view."}</div>}
             {communications.length > 0 && current.key !== "all" && (
               <Button variant="outline" size="small" onClick={() => pickView("all")}>
                 Show all messages

@@ -71,6 +71,8 @@ export const isUrgent = (comm) => priorityRank(comm) === 2;
 
 export const hasOpenTask = (comm) => comm?.pending_tasks?.length > 0;
 
+export const awaitsAnswer = (comm) => comm?.direction !== "outbound" && hasOpenTask(comm);
+
 export function parseDocumentsFromTaskInputs(taskInputs) {
   if (!taskInputs) return [];
   return Object.entries(taskInputs)

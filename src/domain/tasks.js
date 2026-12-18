@@ -120,9 +120,9 @@ export const TASKS = {
     step: "payment",
   },
   review_communication: {
-    short: "Message",
-    label: "Read the payer's message",
-    help: "New payer message.",
+    short: "Question",
+    label: "Answer the payer's question",
+    help: "The payer asked something. Answer it, or mark it done if no answer is needed.",
     screen: "/communications",
   },
   review_callback_failure: {

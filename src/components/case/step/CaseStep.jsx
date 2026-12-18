@@ -6,6 +6,8 @@ import { LoadingBlock } from "../../ui/Common";
 import RefreshButton from "../../ui/RefreshButton";
 import CaseChecklist from "./CaseChecklist";
 import StageBar from "./StageBar";
+import { checklistProgress } from "./progress";
+import { commPreview } from "../../../domain/communications";
 
 const ShowTodo = createContext(null);
 
@@ -163,12 +165,20 @@ function ItemList({ rows, current = null, onOpen }) {
   );
 }
 
-function CompactTodo({ need, good, waiting, done, label, onOpen }) {
+function CompactTodo({ asks, need, good, waiting, done, label, onOpen }) {
   const check = [...waiting, ...good];
   return (
     <div className="cv-bbody">
-      {need.length + check.length > 0 ? (
+      {asks.length + need.length + check.length > 0 ? (
         <>
+          {asks.length > 0 && (
+            <>
+              <div className="cv-bgrp">
+                The payer is waiting <span className="cv-bcount is-warn">{asks.length}</span>
+              </div>
+              <OpenLines rows={asks} onOpen={onOpen} />
+            </>
+          )}
           {need.length > 0 && (
             <>
               <div className="cv-bgrp">
@@ -256,16 +266,19 @@ export default function CaseStep({
     .filter((n) => n.tone === "warn")
     .map((n, i) => ({ id: `note-${i}`, note: true, tone: "warn", name: n.text, act: n.action?.label, onClick: n.action?.onClick }));
   const shownVerdict = withTabs && isValidElement(verdict) ? cloneElement(verdict, { notes: verdictNotes.filter((n) => n.tone !== "warn"), children: null }) : verdict;
-  const extras = [...noteRows, ...(extraTodo || []).filter(Boolean)];
+  const questionRows = withTabs
+    ? (ctx?.openQuestions || []).map((m) => ({ id: `ask-${m.correlation_id}`, tone: "refused", name: "Payer asks", fact: commPreview(m) || "Open the message", act: "Answer", ask: true, onClick: () => ctx.openMessage?.(m.correlation_id) }))
+    : [];
+  const extras = [...questionRows, ...noteRows, ...(extraTodo || []).filter(Boolean)];
   const waiting = [...extras, ...allRows].filter((r) => r.tone === "wait");
   const todo = [...extras, ...allRows].filter((r) => r.tone === "bad" || r.tone === "warn" || r.tone === "refused");
-  const need = todo.filter((r) => r.blocks || r.tone === "refused");
-  const good = todo.filter((r) => !r.blocks && r.tone !== "refused");
+  const asks = todo.filter((r) => r.ask);
+  const need = todo.filter((r) => !r.ask && (r.blocks || r.tone === "refused"));
+  const good = todo.filter((r) => !r.ask && !r.blocks && r.tone !== "refused");
   const done = allRows.filter((r) => r.tone === "ok");
   const single = checklist.length === 1 && extras.length === 0;
   const hasTodoTab = !single && todo.length + waiting.length + done.length > 0;
-  const total = allRows.filter((r) => !r.ref).length + extras.length;
-  const ringText = done.length === 0 && waiting.length === total ? `${waiting.length} waiting` : `${done.length} of ${total} done${waiting.length ? `, ${waiting.length} waiting` : ""}`;
+  const progress = checklistProgress(allRows, todo.length);
   const firstTab = (waiting[0] || allRows.find((r) => paneIds.includes(r.id)))?.tab ?? checklist[0]?.id;
   const openTab = allRows.find((r) => r.id === shown)?.tab ?? firstTab;
   const payerSpoke = todo.some((r) => r.tone === "refused");
@@ -323,18 +336,18 @@ export default function CaseStep({
                 </button>
               ))}
               <span className="cv-tab-slider" aria-hidden="true" />
-              {total > 0 && (
-                <span className="cv-tab-ring" title={ringText}>
+              {progress && (
+                <span className="cv-tab-ring" title={progress.text}>
                   <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
                     <circle cx="15" cy="15" r="12" className="cv-ring-track" />
-                    <circle cx="15" cy="15" r="12" className="cv-ring-fill" transform="rotate(-90 15 15)" style={{ strokeDashoffset: 75.4 * (1 - done.length / total) }} />
+                    <circle cx="15" cy="15" r="12" className="cv-ring-fill" transform="rotate(-90 15 15)" style={{ strokeDashoffset: 75.4 * (1 - progress.done / progress.total) }} />
                   </svg>
-                  {ringText}
+                  {progress.text}
                 </span>
               )}
             </div>
             {activeTab === "todo" ? (
-              <CompactTodo need={need} good={good} waiting={waiting} done={done} label={sendStep ? "Fix before sending" : "To fix"} onOpen={openRow} />
+              <CompactTodo asks={asks} need={need} good={good} waiting={waiting} done={done} label={sendStep ? "Fix before sending" : "To fix"} onOpen={openRow} />
             ) : (
               tabRows.length > 0 && (
                 <ItemList rows={tabRows} current={tabShown} onOpen={openRow} />

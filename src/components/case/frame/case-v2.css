@@ -182,6 +182,8 @@
 .cv-chip.is-bad { background: var(--error-soft); border-color: var(--error-line); color: var(--error); }
 .cv-chip.is-info { background: var(--info-soft); border-color: var(--info-line); color: var(--info); }
 .cv-chip.is-todo { background: var(--neutral-soft); border-color: var(--border-hover); color: var(--cv-soft); }
+button.cv-chip { font-family: inherit; cursor: pointer; }
+button.cv-chip:hover { filter: brightness(0.97); }
 
 .cv-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;

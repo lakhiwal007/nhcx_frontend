@@ -2,6 +2,7 @@ import { formatMoney } from "../../../lib/format.js";
 import { cutLines } from "../step/verdict";
 import { groupRows, SUBJECTS } from "../step/checklistShared";
 import { asRecord } from "../step/useCasePane";
+import { asPayer } from "../step/progress";
 
 const GROUPS = SUBJECTS;
 const ANSWER_ROWS = ["decision", "amounts", "lines", "notes"];
@@ -30,7 +31,7 @@ function decisionRows(f) {
 
 export function buildReprocessChecklist(f) {
   const rows = f.sent
-    ? [...decisionRows(f), { id: "details", group: "payer", name: "What was sent", tone: "idle", ref: true, fact: f.failed && !f.refused ? "Not sent" : "Sent" }]
+    ? [...decisionRows(f).map(asPayer), { id: "details", group: "payer", name: "What was sent", tone: "idle", ref: true, fact: f.failed && !f.refused ? "Not sent" : "Sent" }]
     : f.locked
       ? formRows(f).map((r) => ({ ...asRecord(r), blocks: false }))
       : formRows(f);

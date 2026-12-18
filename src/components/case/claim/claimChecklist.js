@@ -1,6 +1,7 @@
 import { formatMoney, humanize } from "../../../lib/format.js";
 import { asRecord } from "../step/useCasePane";
 import { SUBJECTS } from "../step/checklistShared";
+import { asPayer } from "../step/progress";
 
 const GROUPS = SUBJECTS;
 export const SEND_ROWS = ["discharge", "final", "decision"];
@@ -100,7 +101,7 @@ export function buildClaimChecklist(f) {
     asksRow(f),
     filesRow(f),
   ].filter(Boolean);
-  const rows = [...(f.locked ? yours.map((r) => ({ ...asRecord(r), blocks: false })) : yours), dischargeRow(f), finalRow(f), decisionRow(f)].filter(Boolean);
+  const rows = [...(f.locked ? yours.map((r) => ({ ...asRecord(r), blocks: false })) : yours), asPayer(dischargeRow(f)), asPayer(finalRow(f)), asPayer(decisionRow(f))].filter(Boolean);
   return GROUPS.map(([id, title]) => ({ id, title, rows: rows.filter((r) => r.group === id) })).filter((g) => g.rows.length > 0);
 }
 

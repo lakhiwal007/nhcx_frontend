@@ -243,6 +243,7 @@ export default function PayerPolicy({ ctx }) {
       id: "find",
       group: "policy",
       name: "Find the policy",
+      ref: !!selectedPolicy,
       ...(loading
         ? { tone: "wait", fact: "Searching" }
         : result.error
@@ -263,6 +264,7 @@ export default function PayerPolicy({ ctx }) {
       id: "discover",
       group: "more",
       name: "Ask the payer",
+      ref: !!selectedPolicy,
       ...(latestDiscovery
         ? {
             tone: DISCOVERY_TONE[latestDiscovery.status] || "idle",

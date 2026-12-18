@@ -17,5 +17,5 @@ export function useCasePane(initial = null) {
 // rows state the record instead of asking for action.
 export const asRecord = (row) => {
   if (!row || (row.tone !== "warn" && row.tone !== "bad")) return row;
-  return { ...row, tone: "idle", fact: row.fact === "Choose one" ? "None chosen" : row.fact };
+  return { ...row, tone: "idle", record: true, fact: row.fact === "Choose one" ? "None chosen" : row.fact };
 };

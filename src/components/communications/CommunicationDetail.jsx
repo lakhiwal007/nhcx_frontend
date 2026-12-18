@@ -248,6 +248,7 @@ export default function CommunicationDetailDrawer({ correlationId, open, onClose
               {inbound ? (
                 <>
                   <div className="cv-kv"><span>Received</span><span>{formatDateTime(detail.received_at || detail.sent_at)}</span></div>
+                  {detail.provider_read_at && <div className="cv-kv"><span>Seen</span><span>{formatDateTime(detail.provider_read_at)}</span></div>}
                   {detail.received_at && !sameMoment(detail.sent_at, detail.received_at) && <div className="cv-kv"><span>Sent by payer</span><span>{formatDateTime(detail.sent_at)}</span></div>}
                 </>
               ) : (

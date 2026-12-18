@@ -1,5 +1,6 @@
 import { formatMoney } from "../../../lib/format.js";
 import { cutLines } from "./verdict";
+import { asPayer } from "./progress";
 
 export const SUBJECTS = [
   ["patient", "Patient"],
@@ -21,7 +22,9 @@ export function firstItem(groups, prefer = []) {
   return rows.find((r) => r.blocks)?.id ?? rows.find((r) => r.tone === "bad")?.id ?? rows.find((r) => r.tone === "warn")?.id ?? rows[0]?.id ?? null;
 }
 
-export function decisionRows(f, group = "decision") {
+export const decisionRows = (f, group = "decision") => answerRows(f, group).map(asPayer);
+
+function answerRows(f, group) {
   if (f.failed) return [{ id: "delivery", group, name: "Delivery", tone: "refused", fact: f.failedFact || "Not delivered" }];
   if (f.notFound) return [{ id: "record", group, name: "Payer's record", tone: "warn", fact: "No record" }];
   if (!f.complete) return [{ id: "waiting", group, name: "Payer's answer", tone: "wait", fact: "Waiting" }];

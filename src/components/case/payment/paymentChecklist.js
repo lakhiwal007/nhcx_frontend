@@ -1,5 +1,6 @@
 import { formatMoney } from "../../../lib/format.js";
 import { groupRows, SUBJECTS } from "../step/checklistShared";
+import { asPayer } from "../step/progress";
 
 const GROUPS = SUBJECTS;
 
@@ -35,7 +36,7 @@ export function buildPaymentChecklist(f) {
     { id: "payments", group: "payer", name: "Payments", tone: "idle", ref: true, fact: f.payments === 1 ? "1 payment" : `${f.payments} payments` },
     adjustmentRow(f),
     ackRow(f),
-  ]);
+  ].map(asPayer));
 }
 
 export function firstPaymentItem(groups, picked) {

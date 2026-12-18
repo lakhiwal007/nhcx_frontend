@@ -14,6 +14,7 @@ import CloseCaseModal from "../case/frame/CloseCaseModal";
 import TechnicalDetails from "../case/step/TechnicalDetails";
 import { useCaseNotes } from "../../hooks/case/useCaseNotes";
 import CommunicationDetailDrawer from "../communications/CommunicationDetail";
+import { awaitsAnswer } from "../../domain/communications";
 import { buildStages, landingStage, stageAmounts, stageInfo } from "../case/frame/caseStages";
 import { History } from "lucide-react";
 import { useCaseRecord } from "../../hooks/case/useCaseRecord";
@@ -185,6 +186,7 @@ function CaseWorkspace({ reportCase }) {
 
   const [communications, setCommunications] = useState([]);
   const [openCommId, setOpenCommId] = useState(null);
+  const openQuestions = communications.filter(awaitsAnswer);
   const [replyTo, setReplyTo] = useState(null);
 
   const refreshComms = useCallback(async () => {
@@ -436,6 +438,8 @@ function CaseWorkspace({ reportCase }) {
     onRefresh,
     casePulse,
     communications,
+    openQuestions,
+    openMessage: setOpenCommId,
     refreshComms,
     caseRecord: caseRecord.full,
     reloadCase: caseRecord.reload,
@@ -473,6 +477,11 @@ function CaseWorkspace({ reportCase }) {
           onOpenNotes={ledgerCaseId ? () => setNotesOpen(true) : null}
           statusPill={
             <>
+              {openQuestions.length > 0 && (
+                <button type="button" className="cv-chip is-bad" onClick={() => setOpenCommId(openQuestions[0].correlation_id)} title="The payer is waiting for an answer. Open the question.">
+                  {openQuestions.length === 1 ? "1 payer question" : `${openQuestions.length} payer questions`}
+                </button>
+              )}
               {caseShut ? <span className="cv-chip is-todo">Closed · read-only</span> : caseSettled ? <span className="cv-chip is-todo">Settled · read-only</span> : readOnly ? <span className="cv-chip is-todo">View only</span> : null}
               {clock && (
                 <span className={`cv-chip ${clockLate ? "is-bad" : "is-info"}`} title={`Sent ${formatDate(clock.sent_at)} ${formatTime(clock.sent_at)}. The payer's time limit is ${clock.limit_minutes >= 60 ? `${clock.limit_minutes / 60} h` : `${clock.limit_minutes} min`}.`}>

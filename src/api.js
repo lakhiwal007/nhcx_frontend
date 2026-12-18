@@ -3287,6 +3287,7 @@ const mock = {
       urgent_tasks: pending.filter((t) => t.priority === "urgent" || t.priority === "high").length,
       tasks_stamp: "mock",
       unread_communications: unread,
+      open_questions: pending.filter((t) => t.task_type === "review_communication").length,
       communications_stamp: "mock",
       ...(params.cashless_case_id ? { case: { cashless_case_id: params.cashless_case_id, stamp: String(window.__mockPulses) } } : {}),
     };

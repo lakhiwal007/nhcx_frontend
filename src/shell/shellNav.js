@@ -15,12 +15,12 @@ export const SCREEN_LABELS = {
 
 export const HOME = "/work-queue";
 
-export function navItemsFor({ pendingTasks, unreadMessages }) {
+export function navItemsFor({ pendingTasks, openQuestions }) {
   return [
     { to: "/work-queue", icon: ListTodo, label: "Work Queue", badge: pendingTasks },
     { to: "/dashboard", icon: LayoutDashboard, label: "Cashless Cases" },
     { to: "/registry", icon: Users, label: "Patient Registry" },
-    { to: "/communications", icon: MessageSquare, label: "Communications", badge: unreadMessages, badgeTone: "info" },
+    { to: "/communications", icon: MessageSquare, label: "Communications", badge: openQuestions },
     { to: "/payments", icon: CreditCard, label: "Payments" },
     { to: "/analytics", icon: BarChart3, label: "Analytics" },
   ];
