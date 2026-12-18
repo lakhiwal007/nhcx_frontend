@@ -297,6 +297,17 @@ function Card({ caseId, stage, readOnly, onVerified, onCard }) {
       </section>
     );
   }
+  if (card?.waived) {
+    return (
+      <section className="cv-card" aria-label={TITLES[stage]}>
+        <div className="cv-card-head">
+          <h2 className="cv-card-title">{TITLES[stage]}</h2>
+          <span className="cv-chip is-ok">Not needed</span>
+        </div>
+        <div className="cv-card-body">A newborn can't be verified by face, fingerprint or iris. Fill in the payer's Authentication Consent form instead.</div>
+      </section>
+    );
+  }
   if (!card?.required) return null;
 
   const packs = card.sessions ? card.sessions.packages || [card.sessions] : [];
@@ -317,6 +328,14 @@ function Card({ caseId, stage, readOnly, onVerified, onCard }) {
         {!(held && !panel) && <span className="cv-card-meta">{state.text}</span>}
         <RefreshButton iconOnly label="Refresh the verification" onClick={load} />
       </div>
+
+      {card.newborn_cyclic && (
+        <div className="cv-card-body">
+          <div className="cv-notice is-warn">
+            <div className="cv-notice-body">This newborn has a cyclic package, so the payer needs a biometric check. NHA has not said whose to scan. Ask NHA before you verify.</div>
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="cv-card-body">

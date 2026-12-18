@@ -14,6 +14,7 @@ function sessionsRow(cycle) {
 }
 
 function verifyRow(biometric) {
+  if (biometric?.waived) return { id: "verify", group: "patient", name: "Verify the patient", tone: "ok", fact: "Not needed for a newborn", act: "View" };
   if (biometric?.sessions) return sessionsRow(biometric.sessions);
   if (!biometric?.required) return null;
   const row = { id: "verify", group: "patient", name: "Verify the patient" };
