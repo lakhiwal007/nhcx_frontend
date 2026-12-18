@@ -145,7 +145,7 @@ export default function PayerPolicy({ ctx }) {
         const found = res?.data?.policies || [];
         const used = res?.data?.identifier_used;
         if (!found.length && res?.data?.error) {
-          setResult({ ...EMPTY_RESULT, n: query.n, error: "The insurance registry did not answer. Search again." });
+          setResult({ ...EMPTY_RESULT, n: query.n, error: "The policy search got no answer." });
           return;
         }
         setResult({
@@ -165,7 +165,7 @@ export default function PayerPolicy({ ctx }) {
       } catch (err) {
         if (cancelled) return;
         markHandled(err);
-        setResult({ ...EMPTY_RESULT, n: query.n, error: err?.message || "The insurance registry did not answer." });
+        setResult({ ...EMPTY_RESULT, n: query.n, error: err?.message || "The policy search got no answer." });
       }
     };
     run();
@@ -448,8 +448,8 @@ export default function PayerPolicy({ ctx }) {
               <NextStep
                 tone="bad"
                 className="pp-next"
-                title="Couldn't reach the insurance registry"
-                steps={["Search again.", "If it keeps failing, ask the payer."]}
+                title="Policy search didn't work"
+                steps={["Check what you typed and search again.", "If it still fails, ask the payer."]}
                 actions={
                   <>
                     <button type="button" className="cv-btn" onClick={() => search()}>

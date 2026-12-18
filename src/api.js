@@ -2059,7 +2059,7 @@ const mock = {
         },
       };
     }
-    if (data.member_id === "ERROR") throw new Error("The insurance registry did not answer in time (gateway timeout).");
+    if (data.member_id === "ERROR") throw new Error("The policy search got no answer in time.");
     // Searching by ABHA returns one live policy and one lapsed one, with the
     // sparse fields a registry row can have, for the preselect and expiry paths.
     if (data.identifier_type === "AbhaNumber") {
