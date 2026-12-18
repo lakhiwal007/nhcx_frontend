@@ -35,5 +35,6 @@ export const NEWBORN_MISSING = {
   "newborn.name": "the baby's name is missing in the hospital records",
   "newborn.gender": "the baby's gender is missing in the hospital records",
   "newborn.dob": "the baby's date of birth is missing in the hospital records",
-  "newborn.proof_of_birth": "attach the proof of birth under Documents",
+  "newborn.proof_of_birth": "attach the proof of birth",
+  "newborn.parent_member_id": "choose the parent on the family card",
 };
