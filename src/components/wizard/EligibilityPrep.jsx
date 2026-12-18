@@ -20,6 +20,7 @@ import { WithHisRecord } from "../eligibility/HisRecord";
 import { deriveChecks } from "../eligibility/checks";
 import { planState } from "../eligibility/planProfile";
 import { buildChecklist, firstOpen } from "../eligibility/checklist";
+import ReviewSendModal from "../case/step/ReviewSendModal";
 
 const yes = (v) => /^(y|yes|true|1)$/i.test(String(v ?? "").trim());
 
@@ -81,6 +82,7 @@ export default function EligibilityPrep({ ctx }) {
   const [biometric, setBiometric] = useState(null);
   const [picked, setPicked] = useState(null);
   const [editing, setEditing] = useState(false);
+  const [review, setReview] = useState(null);
   const [implantFor, setImplantFor] = useState("");
   const pane = useCasePane();
 
@@ -257,6 +259,29 @@ export default function EligibilityPrep({ ctx }) {
     choice,
   });
   const blockers = groups.flatMap((g) => g.rows).filter((r) => r.blocks);
+
+  const sentPackages = review?.withPackages ? chosen : [];
+  const priceOf = (p) => {
+    const tier = p.tiers?.find((t) => t.code === p.modifier_code);
+    const unit = p.typed ? p.amount : (tier?.rate ?? p.rate);
+    return unit != null && unit !== "" ? Number(unit) * (Number(p.quantity) > 0 ? Number(p.quantity) : 1) : null;
+  };
+  const packageTotal = sentPackages.reduce((sum, p) => sum + (priceOf(p) ?? 0), 0);
+  const reviewRows = [
+    ...sentPackages.map((p) => {
+      const tier = p.tiers?.find((t) => t.code === p.modifier_code);
+      const price = priceOf(p);
+      return {
+        id: `pkg-${p.code}`,
+        tone: "ok",
+        name: p.name && p.name !== p.code ? `${p.code} · ${p.name}` : p.code,
+        fact: [tier?.label, Number(p.quantity) > 1 && `× ${p.quantity}`, price != null && formatMoney(price)].filter(Boolean).join(" · "),
+      };
+    }),
+    ...groups.flatMap((g) => g.rows).filter((r) => r.tone === "warn" && !r.ref),
+  ];
+  const member = members.find((m) => m.member_id === chosenMemberId);
+  const askToSend = (run, withPackages = true) => setReview({ run, withPackages });
   const open = pane.picked || (choosing ? "treatment" : firstOpen(groups));
 
   const primary = closed
@@ -264,11 +289,11 @@ export default function EligibilityPrep({ ctx }) {
     : movedOn
     ? { label: `Continue to ${movedOnLabel}`, icon: ArrowRight, write: false, onClick: () => navigate(`../${movedOn}`) }
     : canRerunNow && !choosing && (needsRetry || stalled || isStalePending) && tierMissing.length === 0
-      ? { label: e.rerun.busy ? "Sending…" : "Send the checks again", icon: ArrowRight, busy: e.rerun.busy, busyLabel: "Sending…", onClick: e.rerun.run }
+      ? { label: e.rerun.busy ? "Sending…" : "Send the checks again", icon: ArrowRight, busy: e.rerun.busy, busyLabel: "Sending…", onClick: () => askToSend(e.rerun.run) }
     : choosing && !notInForce
       ? chosen.length === 0
         ? { label: "Choose the package", icon: ArrowRight, write: false, onClick: () => pane.setPicked("treatment") }
-        : { label: e.sendChecks.busy ? "Sending…" : "Send the checks", icon: ArrowRight, disabled: e.sendChecks.busy, reason: tierMissing.length ? `Choose a ward tier for ${tierMissing.map((p) => p.code).join(", ")}.` : implantMissing.length ? `Add an implant for ${implantMissing.map((p) => p.code).join(", ")}.` : undefined, onClick: tierMissing.length ? showTier : implantMissing.length ? () => findImplant(implantMissing[0].code) : choice.onSend }
+        : { label: e.sendChecks.busy ? "Sending…" : "Send the checks", icon: ArrowRight, disabled: e.sendChecks.busy, reason: tierMissing.length ? `Choose a ward tier for ${tierMissing.map((p) => p.code).join(", ")}.` : implantMissing.length ? `Add an implant for ${implantMissing.map((p) => p.code).join(", ")}.` : undefined, onClick: tierMissing.length ? showTier : implantMissing.length ? () => findImplant(implantMissing[0].code) : () => askToSend(choice.onSend) }
       : {
         label: "Continue to pre-auth",
         icon: ArrowRight,
@@ -290,12 +315,12 @@ export default function EligibilityPrep({ ctx }) {
     canSendNow && {
       label: e.sendChecks.busy ? "Sending…" : "Send the checks now, without the plan",
       busy: e.sendChecks.busy,
-      onClick: () => e.sendChecks.run(),
+      onClick: () => askToSend(() => e.sendChecks.run(), false),
     },
     canRerunNow && !choosing && !((needsRetry || stalled || isStalePending) && tierMissing.length === 0) && {
       label: e.rerun.busy ? "Sending…" : needsRetry ? "Retry the checks" : "Send the checks to the payer again",
       busy: e.rerun.busy,
-      onClick: tierMissing.length ? showTier : e.rerun.run,
+      onClick: tierMissing.length ? showTier : () => askToSend(e.rerun.run),
     },
   ];
 
@@ -471,6 +496,25 @@ export default function EligibilityPrep({ ctx }) {
           </Pane>
         ))}
       </CaseStep>
+
+      <ReviewSendModal
+        open={!!review}
+        sendLabel="Send the checks"
+        ctx={ctx}
+        facts={[
+          ["Policy", full?.policy_number || caseState.policy?.policy_number],
+          ["Member", member ? member.name || member.member_id : chosenMemberId],
+          ["Packages", review?.withPackages ? sentPackages.length || null : "None, sent without the plan"],
+          ["Package total", sentPackages.length > 0 && packageTotal > 0 ? formatMoney(packageTotal) : null],
+        ]}
+        rows={reviewRows}
+        onCancel={() => setReview(null)}
+        onConfirm={() => {
+          const run = review?.run;
+          setReview(null);
+          run?.();
+        }}
+      />
 
       <FormDrawer correlationId={e.planCorrelationId} url={openForm} onClose={() => setOpenForm(null)} />
     </>
