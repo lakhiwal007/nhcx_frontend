@@ -167,9 +167,11 @@ export default function CommunicationDetailDrawer({ correlationId, open, onClose
           ? { tone: "warn", title: "The payer is waiting for your reply", text: "Read the message, then reply below." }
           : answered
             ? { tone: "ok", title: "Answered", text: "Reply sent." }
-            : detail.kind === "notification"
-              ? { tone: "info", title: "For your information", text: "An update from the payer. No reply is needed." }
-              : { tone: "info", title: "For your information", text: "A note from the payer. No reply is needed." };
+            : reason?.notice && !isQuery
+              ? { tone: "info", ...reason.notice }
+              : detail.kind === "notification"
+                ? { tone: "info", title: "For your information", text: "An update from the payer. No reply is needed." }
+                : { tone: "info", title: "For your information", text: "A note from the payer. No reply is needed." };
 
   const primary = !detail || readOnly
     ? null
@@ -236,7 +238,7 @@ export default function CommunicationDetailDrawer({ correlationId, open, onClose
               <div className={`cv-notice is-${status.tone}`}>
                 <div className="cv-notice-body">
                   <strong>{status.title}.</strong> {status.text}
-                  {reason?.hint ? ` ${reason.hint}` : ""}
+                  {reason?.hint && !(reason.notice && !isQuery) ? ` ${reason.hint}` : ""}
                 </div>
               </div>
             )}
@@ -350,7 +352,7 @@ export default function CommunicationDetailDrawer({ correlationId, open, onClose
                 <h4 className="cv-sub">Already done for this message</h4>
                 <ul className="cm-done">
                   {detail.completed_tasks.map((t, i) => (
-                    <li key={i}>{t.title || humanize(t.task_type)}</li>
+                    <li key={i}>{!isQuery && t.task_type === "review_communication" ? "Closed on arrival. No reply needed." : t.title || humanize(t.task_type)}</li>
                   ))}
                 </ul>
               </section>

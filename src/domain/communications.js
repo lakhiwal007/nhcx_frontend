@@ -5,7 +5,11 @@ export const REASONS = {
   tatquery: { label: "Turnaround dispute", hint: "Reply overdue. Answer now.", tone: "warn" },
   additionalinfo: { label: "More information needed", hint: "Send the documents it asks for.", tone: "warn" },
   grievance: { label: "Grievance", hint: "Handle it, then mark reviewed.", tone: "warn" },
-  policychange: { label: "Policy changed", hint: "Fetch the policies again.", tone: "info" },
+  policychange: {
+    label: "Policy changed",
+    tone: "info",
+    notice: { title: "The payer updated its plan", text: "We fetched the plan again for open cases on this policy. Nothing to do." },
+  },
   walletupdate: { label: "Wallet updated", hint: "For information only.", tone: "info" },
 };
 
