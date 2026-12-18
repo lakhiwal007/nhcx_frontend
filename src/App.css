@@ -4388,14 +4388,6 @@ tr.en-excluded td {
     position: relative;
 }
 
-.cc-menu > summary {
-    list-style: none;
-}
-
-.cc-menu > summary::-webkit-details-marker {
-    display: none;
-}
-
 .cc-menu-trigger {
     display: inline-flex;
     align-items: center;
@@ -4409,8 +4401,8 @@ tr.en-excluded td {
     cursor: pointer;
 }
 
-.cc-menu-trigger:hover,
-.cc-menu[open] > .cc-menu-trigger {
+.cc-menu-trigger:hover:not(:disabled),
+.cc-menu-trigger.is-open {
     background: var(--neutral-soft);
     color: var(--text-main);
 }
@@ -4426,6 +4418,17 @@ tr.en-excluded td {
     border-radius: var(--radius-md);
     background: var(--bg-card);
     box-shadow: var(--shadow);
+}
+
+.cc-menu-trigger:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.cc-menu-list.is-floating {
+    position: fixed;
+    top: auto;
+    z-index: 2000;
 }
 
 .cc-menu-item {
