@@ -319,14 +319,25 @@
 .cv-pane:first-child { border-top: 0; }
 
 .cv-browser { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
-.cv-split { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 12px; align-items: start; }
+.cv-split { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 12px; align-items: start; }
 .cv-split-part { border-top: 1px solid var(--cv-line); }
 .cv-picker { display: grid; gap: 12px; }
-.cv-chosen { display: grid; gap: 6px; padding: 8px 0; border-top: 1px solid var(--cv-line); }
-.cv-chosen:first-of-type { border-top: 0; }
-.cv-chosen .cv-kv { padding: 0; border-top: 0; }
-.cv-chosen-qty { display: flex; align-items: center; gap: 8px; }
-.cv-chosen-qty > input { width: 88px; }
+.cv-chosen { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--cv-line); }
+.cv-sub + .cv-chosen { border-top: 0; padding-top: 4px; }
+.cv-chosen-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.cv-chosen-name { min-width: 0; font-size: 13.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.cv-chosen-head > .cv-btn { flex: none; }
+.cv-chosen-field { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 10px; }
+.cv-chosen-field > .cv-ctl { width: 100%; box-sizing: border-box; }
+.cv-chosen-field.cv-tier { display: grid; }
+.cv-chosen-field.cv-tier.is-need { align-items: start; margin: 0 -8px; }
+.cv-chosen-field.cv-tier.is-need > .cv-card-meta { padding-top: 10px; }
+.cv-chosen-ctl { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cv-chosen-ctl.is-stack { flex-direction: column; align-items: stretch; gap: 4px; }
+.cv-chosen-ctl > .dd-root { width: 100%; }
+.cv-chosen-field .cv-chosen-num { width: 120px; max-width: 100%; text-align: right; }
+.cv-chosen-price { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-top: 8px; border-top: 1px dashed var(--cv-line); font-size: 13.5px; }
+.cv-chosen-price > :last-child { font-weight: 600; color: var(--cv-ink); font-variant-numeric: tabular-nums; }
 .cv-picker-filters { display: flex; gap: 8px; flex-wrap: wrap; }
 .cv-picker-filters > input { flex: 1 1 220px; min-width: 0; }
 .cv-picker-filters > .dd-root { flex: 0 1 220px; }

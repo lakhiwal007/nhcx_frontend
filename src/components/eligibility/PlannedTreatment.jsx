@@ -42,30 +42,47 @@ function ChoosePackage({ choice, visit, plan, planCorrelationId, startQuery, sea
             const price = unit != null && unit !== "" ? Number(unit) * quantity : null;
             return (
               <div key={pkg.code} className="cv-chosen">
-                <div className="cv-kv">
-                  <span>
+                <div className="cv-chosen-head">
+                  <span className="cv-chosen-name">
                     <strong>{pkg.name}</strong> <span className="cv-mono cv-card-meta">{pkg.code}</span>
-                    {pkg.kind === "Implant" && <span className="cv-chip is-info" style={{ marginLeft: 6 }}>Implant</span>}
+                    {pkg.kind === "Implant" && <span className="cv-chip is-info cv-chip-after">Implant</span>}
                   </span>
-                  <button type="button" className="cv-pick" onClick={() => choice.onRemove(pkg.code)}>
+                  <button type="button" className="cv-btn" onClick={() => choice.onRemove(pkg.code)}>
                     Remove
                   </button>
                 </div>
-                <label className="cv-chosen-qty">
-                  <span className="cv-card-meta">Quantity</span>
-                  <input className="cv-ctl cv-mono" type="number" min="1" max={pkg.cycles || undefined} step="1" aria-label={`Quantity for ${pkg.name}`} value={pkg.quantity ?? 1} onChange={(ev) => choice.onEdit(pkg.code, { quantity: ev.target.value })} />
-                  {pkg.cycles && <span className="cv-card-meta">Sessions. The plan allows up to {pkg.cycles}.</span>}
+                {pkg.unspecified && (
+                  <label className="cv-chosen-field">
+                    <span className="cv-card-meta">Procedure</span>
+                    <input className="cv-ctl" aria-label={`Procedure name for ${pkg.code}`} placeholder="Procedure name" value={pkg.name} onChange={(ev) => choice.onEdit(pkg.code, { name: ev.target.value })} />
+                  </label>
+                )}
+                <label className="cv-chosen-field">
+                  <span className="cv-card-meta">{pkg.cycles ? "Sessions" : "Quantity"}</span>
+                  <span className="cv-chosen-ctl">
+                    <input className="cv-ctl cv-mono cv-chosen-num" type="number" min="1" max={pkg.cycles || undefined} step="1" aria-label={`Quantity for ${pkg.name}`} value={pkg.quantity ?? 1} onChange={(ev) => choice.onEdit(pkg.code, { quantity: ev.target.value })} />
+                    {pkg.cycles && <span className="cv-card-meta">Up to {pkg.cycles}</span>}
+                  </span>
                 </label>
+                {pkg.typed && (
+                  <label className="cv-chosen-field">
+                    <span className="cv-card-meta">Amount for one</span>
+                    <input className="cv-ctl cv-mono cv-chosen-num" type="number" min="0" aria-label={`Amount for ${pkg.code}`} placeholder="₹" value={pkg.amount ?? ""} onChange={(ev) => choice.onEdit(pkg.code, { amount: ev.target.value })} />
+                  </label>
+                )}
                 {pkg.tiers?.length > 0 && (
-                  <div className={`cv-tier${pkg.modifier_code ? "" : " is-need"}`} data-tier={pkg.code}>
-                  {!pkg.modifier_code && <span className="cv-tier-ask">Choose a ward tier. The payer needs it.</span>}
-                  <Dropdown
-                    compact
-                    ariaLabel={`Ward tier for ${pkg.name}`}
-                    value={pkg.modifier_code || ""}
-                    options={[{ value: "", label: "No ward tier" }, ...pkg.tiers.map((t) => ({ value: t.code, label: `${t.label} · ${formatMoney(t.rate)}` }))]}
-                    onChange={(v) => choice.onEdit(pkg.code, { modifier_code: v })}
-                  />
+                  <div className={`cv-chosen-field cv-tier${pkg.modifier_code ? "" : " is-need"}`} data-tier={pkg.code}>
+                    <span className="cv-card-meta">Ward tier</span>
+                    <span className="cv-chosen-ctl is-stack">
+                      {!pkg.modifier_code && <span className="cv-tier-ask">Choose a ward tier. The payer needs it.</span>}
+                      <Dropdown
+                        compact
+                        ariaLabel={`Ward tier for ${pkg.name}`}
+                        value={pkg.modifier_code || ""}
+                        options={[{ value: "", label: "No ward tier" }, ...pkg.tiers.map((t) => ({ value: t.code, label: `${t.label} · ${formatMoney(t.rate)}` }))]}
+                        onChange={(v) => choice.onEdit(pkg.code, { modifier_code: v })}
+                      />
+                    </span>
                   </div>
                 )}
                 {choice.implantMissing?.has(String(pkg.code)) && (
@@ -74,9 +91,10 @@ function ChoosePackage({ choice, visit, plan, planCorrelationId, startQuery, sea
                     <button type="button" className="cv-btn" onClick={() => choice.onFindImplant(pkg.code)}>Add an implant</button>
                   </div>
                 )}
-                {pkg.unspecified && <input className="cv-ctl" aria-label={`Procedure name for ${pkg.code}`} placeholder="Procedure name" value={pkg.name} onChange={(ev) => choice.onEdit(pkg.code, { name: ev.target.value })} />}
-                {pkg.typed && <input className="cv-ctl cv-mono" type="number" min="0" aria-label={`Amount for ${pkg.code}`} placeholder="Amount for one" value={pkg.amount ?? ""} onChange={(ev) => choice.onEdit(pkg.code, { amount: ev.target.value })} />}
-                <div className="cv-card-meta">{price != null ? `${formatMoney(price)}${pkg.typed ? "" : " at the plan's rate"}` : pkg.typed ? "No plan price. Enter the amount." : "The plan lists no rate."}</div>
+                <div className="cv-chosen-price">
+                  <span className="cv-card-meta">{pkg.typed ? "Amount" : "Plan rate"}</span>
+                  <span>{price != null ? formatMoney(price) : pkg.typed ? "Enter the amount" : "No rate in the plan"}</span>
+                </div>
               </div>
             );
           })}
