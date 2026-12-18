@@ -84,7 +84,7 @@ export function usePreauthDraft(ctx, { submit, locked = false, biometric = null,
 
   const reload = useCallback(() => setState((prev) => ({ ...prev, attempt: prev.attempt + 1 })), []);
   const draft = state.key === loadKey ? state.draft : null;
-  const missingFields = state.key === loadKey ? state.missingFields : [];
+  const loadedMissing = state.key === loadKey ? state.missingFields : [];
   const setMissingFields = (next) => setState((prev) => ({ ...prev, missingFields: next }));
 
   const refreshAsks = () => {
@@ -101,6 +101,8 @@ export function usePreauthDraft(ctx, { submit, locked = false, biometric = null,
 
   const fetchRecord = useCallback((recordId) => api.fetchHealthRecord("preauth", params(), recordId), [params]);
   const documents = useCaseDocuments(ctx, { key: filesKey, seed: draft?.supporting_documents, records: draft?.health_records, fetchRecord, persist: cashless_case_id ? { caseId: cashless_case_id, stage: "preauth" } : null });
+  const proofAttached = documents.documents.some((doc) => String(doc.category || "").toUpperCase() === "DOB" && (doc.url || doc.attachment));
+  const missingFields = proofAttached ? loadedMissing.filter((f) => f !== "newborn.proof_of_birth") : loadedMissing;
 
   useEffect(() => {
     if (locked) return undefined;
