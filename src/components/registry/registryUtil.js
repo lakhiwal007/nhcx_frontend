@@ -43,7 +43,9 @@ export const isOlderVisit = (v, visits) => !!v && visitStanding(v, visits) !== "
 
 export const latestVisitOfKind = (v, visits) => (isOpd(v) ? latestOpdVisit(visits) : admissionsOf(visits)[0]) || null;
 
-export const visitLabel = (v) => (!v ? null : isOpd(v) ? `OPD visit ${formatDate(v.started_at)}` : v.admission_no || `Admission ${v.admission_id}`);
+export const admissionLabel = (v) => (v?.admission_no ? `Adm. no. ${v.admission_no}` : null);
+
+export const visitLabel = (v) => (!v ? null : isOpd(v) ? `OPD visit ${formatDate(v.started_at)}` : admissionLabel(v) || `Admission ${v.admission_id}`);
 
 export const isOpenCase = (c) => !!c && !isSettled(c) && !/CANCELLED/i.test(c.preauth_status || "") && c.status !== "superseded" && c.status !== "closed";
 
@@ -60,10 +62,26 @@ export function admissionMoney(visit) {
   return { invoices, paid, billed, discount, finalBill, outstanding: finalBill - settled };
 }
 
+const calendarDay = (v) => {
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? null : Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000;
+};
+
 export const daysBetween = (from, to) => {
   if (!from) return null;
-  const ms = new Date(to || Date.now()) - new Date(from);
-  return Number.isFinite(ms) ? Math.max(0, Math.round(ms / 86400000)) : null;
+  const start = calendarDay(from);
+  const end = calendarDay(to || Date.now());
+  return start == null || end == null ? null : Math.max(0, end - start);
+};
+
+const dayCount = (days) => `${days} day${days === 1 ? "" : "s"}`;
+
+export const stayDates = (v) => {
+  if (!v?.started_at) return null;
+  const days = daysBetween(v.started_at, v.ended_at);
+  if (!v.ended_at) return { dates: formatDate(v.started_at), length: `In hospital · day ${(days ?? 0) + 1}`, inHospital: true };
+  if (days === 0) return { dates: formatDate(v.started_at), length: "Same day" };
+  return { dates: `${formatDate(v.started_at)} – ${formatDate(v.ended_at)}`, length: dayCount(days) };
 };
 
 export const money = (v) => (v == null ? "—" : v < 0 ? `− ${formatMoney(-v)}` : formatMoney(v));

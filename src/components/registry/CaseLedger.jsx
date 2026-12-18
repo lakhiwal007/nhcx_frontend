@@ -12,7 +12,7 @@ import { taskLabel } from "../../domain/tasks";
 import { isPaymentPending } from "../../domain/caseStatus.js";
 import { commHeadline, commPreview } from "../../domain/communications";
 import DiagnosisList from "../ui/DiagnosisList";
-import { STANDING_LABELS, admissionMoney, amountOf, billingLabel, casesOfVisit, daysBetween, isOpd, isOpenCase, latestVisitOfKind, money, visitDiagnoses, visitLabel, visitStanding } from "./registryUtil";
+import { STANDING_LABELS, admissionLabel, admissionMoney, amountOf, billingLabel, casesOfVisit, isOpd, isOpenCase, latestVisitOfKind, money, stayDates, visitDiagnoses, visitLabel, visitStanding } from "./registryUtil";
 
 function Ledger({ columns, rows, label, empty }) {
   if (!rows.length) return <p className="pt-empty">{empty}</p>;
@@ -116,7 +116,7 @@ export function AdmissionsLedger({ visits, allVisits = visits, onOpen }) {
   const rows = visits.map((v, i) => {
     const m = admissionMoney(v);
     const age = visitAge(v, allVisits);
-    const days = daysBetween(v.started_at, v.ended_at);
+    const stay = stayDates(v);
     return {
       key: v.admission_id ?? `v${i}`,
       past: age.past,
@@ -125,15 +125,15 @@ export function AdmissionsLedger({ visits, allVisits = visits, onOpen }) {
       cells: {
         admission: (
           <>
-            <span className="mono pt-strong">{v.admission_no || `Admission ${i + 1}`}</span>
+            <span className="pt-strong">{v.admission_no ? <>Adm. no. <span className="mono">{v.admission_no}</span></> : `Admission ${i + 1}`}</span>
             <div className="pt-sub">{age.label}</div>
           </>
         ),
         case: <VisitCases visit={v} />,
         stay: (
           <>
-            {formatDate(v.started_at)} {v.ended_at ? `– ${formatDate(v.ended_at)}` : ""}
-            <div className="pt-sub">{v.ended_at ? `${days} day${days === 1 ? "" : "s"}` : <span className="pt-strong">In hospital · day {(days ?? 0) + 1}</span>}</div>
+            {stay?.dates ?? "—"}
+            {stay && <div className="pt-sub">{stay.inHospital ? <span className="pt-strong">{stay.length}</span> : stay.length}</div>}
           </>
         ),
         care: (
@@ -276,9 +276,9 @@ export function AdmissionDrawer({ visit, allVisits = [], onClose, onStart, onRes
   const procedures = v.procedures || [];
   const cases = casesOfVisit(v);
   const openCase = cases.find(isOpenCase) || null;
-  const days = daysBetween(v.started_at, v.ended_at);
   const opd = isOpd(v);
-  const stayLine = v.started_at ? `${formatDate(v.started_at)}${v.ended_at ? ` – ${formatDate(v.ended_at)} · ${days} day${days === 1 ? "" : "s"}` : ` · in hospital, day ${(days ?? 0) + 1}`}` : null;
+  const stay = stayDates(v);
+  const stayLine = stay ? `${stay.dates} · ${stay.length.charAt(0).toLowerCase()}${stay.length.slice(1)}` : null;
   const dx = visitDiagnoses(v);
   const standing = open && !openCase ? visitStanding(v, allVisits) : null;
   const offLatest = OFF_LATEST[standing] || null;
@@ -288,7 +288,7 @@ export function AdmissionDrawer({ visit, allVisits = [], onClose, onStart, onRes
       <Drawer
         open={open}
         onClose={onClose}
-        title={opd ? "OPD visit" : v.admission_no || "Admission"}
+        title={opd ? "OPD visit" : admissionLabel(v) || "Admission"}
         subtitle={opd ? formatDate(v.started_at) : stayLine}
         width={720}
         footer={
