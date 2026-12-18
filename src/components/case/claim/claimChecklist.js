@@ -24,13 +24,14 @@ function verifyRow(biometric) {
 
 function patientRows(f) {
   const details = f.patientMissing > 0 && { id: "details", group: "patient", name: "Patient details", tone: "bad", fact: `${f.patientMissing} missing`, blocks: true };
+  const newborn = f.newbornMissing?.includes("newborn.proof_of_birth") && { id: "newborn", group: "patient", name: "Newborn details", tone: "bad", fact: "Attach the proof of birth", blocks: true, act: "Attach", open: "files" };
   const left = f.dischargeRequired && {
     id: "left",
     group: "patient",
     name: "How they left",
     ...(f.dischargeMissing ? { tone: "bad", fact: `${f.dischargeMissing} missing`, blocks: true } : { tone: "ok", fact: LEFT_LABELS[f.dischargeType] || "Recorded" }),
   };
-  return [verifyRow(f.biometric), details, left];
+  return [verifyRow(f.biometric), details, newborn, left];
 }
 
 function stayRow(f) {

@@ -56,7 +56,7 @@ export function useClaimWorkflow(ctx, { navState = {}, biometric = null, locked 
   }, [caseId, claimId, loadKey]);
 
   const draft = state.key === loadKey ? state.draft : null;
-  const missingFields = state.key === loadKey ? state.missingFields : [];
+  const loadedMissing = state.key === loadKey ? state.missingFields : [];
   const reload = () => setState((prev) => ({ ...prev, attempt: prev.attempt + 1 }));
   const setMissingFields = (next) => setState((prev) => ({ ...prev, missingFields: next }));
 
@@ -141,7 +141,10 @@ export function useClaimWorkflow(ctx, { navState = {}, biometric = null, locked 
   const hasMissingDocs = otherDocs.some((d) => !d.optional && !d.url && !d.attachment);
   const attached = docs.filter((d) => d.url || d.attachment);
 
-  const patientContextMissing = missingFields.filter((f) => !HIS_BLOCKERS.has(f.toLowerCase()) && !f.startsWith("discharge."));
+  const proofAttached = docs.some((doc) => String(doc.category || "").toUpperCase() === "DOB" && (doc.url || doc.attachment));
+  const missingFields = proofAttached ? loadedMissing.filter((f) => f !== "newborn.proof_of_birth") : loadedMissing;
+  const newbornMissing = missingFields.filter((f) => f.startsWith("newborn."));
+  const patientContextMissing = missingFields.filter((f) => !HIS_BLOCKERS.has(f.toLowerCase()) && !f.startsWith("discharge.") && !f.startsWith("newborn."));
   const dischargeMissing = missingFields.filter((f) => f.startsWith("discharge."));
   const hisBlockers = missingFields.filter((f) => HIS_BLOCKERS.has(f.toLowerCase()) && f.toLowerCase() !== "preauth_ref");
   const dischargeRules = draft?.discharge_rules;
@@ -191,6 +194,7 @@ export function useClaimWorkflow(ctx, { navState = {}, biometric = null, locked 
   const groups = buildClaimChecklist({
     biometric,
     patientMissing: patientContextMissing.length,
+    newbornMissing,
     dischargeRequired: !!dischargeRules?.required,
     dischargeMissing: dischargeMissing.length,
     dischargeType: draft?.discharge?.type,
@@ -293,6 +297,7 @@ export function useClaimWorkflow(ctx, { navState = {}, biometric = null, locked 
     missingFields,
     setMissingFields,
     patientContextMissing,
+    newbornMissing,
     dischargeMissing,
     hisBlockers,
     dischargeRules,
