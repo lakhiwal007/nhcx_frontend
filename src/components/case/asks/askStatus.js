@@ -18,7 +18,7 @@ export function liveAsks(asks, documents, forms) {
     const status = answered === 0 ? "unanswered" : answeredRequired < required.length ? "partial" : "answered";
     const filesMissing = required.filter((q) => q.type === "attachment" && !has(q)).length;
     const blocking =
-      row.source === "consent" ? filesMissing > 0 : status === "partial" || (status === "unanswered" && row.source === "ruling" && required.length > 0);
+      row.source === "consent" ? filesMissing > 0 : status === "partial" || (status === "unanswered" && (row.source === "ruling" || !!row.must_fill) && required.length > 0);
     return { ...row, answered, answered_required: answeredRequired, required: required.length, status, blocking };
   });
 }
