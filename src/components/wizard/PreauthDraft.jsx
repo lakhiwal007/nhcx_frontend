@@ -42,8 +42,8 @@ function CheckNotes({ checks }) {
   ));
 }
 
-function newbornAction(d, pane, navigate) {
-  if (d.newbornMissing.every((f) => f === "newborn.proof_of_birth")) return { act: "Attach", onClick: () => pane.openItem("files") };
+function newbornAction(d, navigate) {
+  if (d.newbornMissing.every((f) => f === "newborn.proof_of_birth")) return { act: "Attach", open: "files" };
   if (d.newbornMissing.includes("newborn.parent_member_id")) return { act: "Choose the parent", onClick: () => navigate("../prep") };
   return { act: "Reload", onClick: d.reload };
 }
@@ -87,7 +87,7 @@ export default function PreauthDraft({ ctx }) {
   const fixes = [
     d.notInForce && live && { id: "fix-policy", tone: "bad", blocks: true, name: "Policy not active", fact: "Pick another, or treat as cash", act: "Go to Policy", onClick: () => navigate("../payer") },
     d.hisBlockers.length > 0 && { id: "fix-his", tone: "warn", blocks: true, name: "Missing in hospital records", fact: fieldList(d.hisBlockers), act: "Reload", onClick: d.reload },
-    d.newbornMissing.length > 0 && live && { id: "fix-newborn", tone: "warn", blocks: true, name: "Newborn details", fact: d.newbornMissing.map((f) => NEWBORN_MISSING[f] || fieldList([f])).join(", "), ...newbornAction(d, pane, navigate) },
+    d.newbornMissing.length > 0 && live && { id: "fix-newborn", tone: "warn", blocks: true, name: "Newborn details", fact: d.newbornMissing.map((f) => NEWBORN_MISSING[f] || fieldList([f])).join(", "), ...newbornAction(d, navigate) },
     d.memberUnchosen && live && { id: "fix-member", tone: "warn", name: `${d.cardMembers.length} people on this policy`, fact: "Pick who is admitted", act: "Choose the patient", onClick: () => navigate("../prep") },
     d.asksError && { id: "fix-asks", tone: "warn", name: "Payer's asks", fact: "Could not reload", act: "Try again", onClick: d.refreshAsks },
     d.eligibility && d.eligibility.status !== "complete" && live && { id: "fix-elig", tone: "wait", name: "Eligibility", fact: "Not finished yet", act: "Open", onClick: () => navigate("../prep") },
@@ -246,7 +246,7 @@ export default function PreauthDraft({ ctx }) {
               </div>
               <div>
                 <div className="cv-kv"><span>Priority</span><span>{draft?.urgent ? "Urgent" : "Routine"}</span></div>
-                <div className="cv-kv"><span>Member ID</span><span className="cv-mono">{draft?.patient?.member_id || "—"}</span></div>
+                <div className="cv-kv"><span>{draft?.newborn ? "Parent's member ID" : "Member ID"}</span><span className="cv-mono">{draft?.patient?.member_id || draft?.newborn?.parent_member_id || "—"}</span></div>
               </div>
             </div>
           </section>
@@ -262,7 +262,7 @@ export default function PreauthDraft({ ctx }) {
                 <div className="cv-kv"><span>Discharge</span><span>{draft?.discharge_date ? formatDate(draft.discharge_date) : "Not discharged"}</span></div>
                 <div className="cv-kv"><span>Encounter</span><span>{draft?.inpatient === false ? "Out-patient" : "In-patient"}</span></div>
                 <div className="cv-kv"><span>Admission type</span><AdmissionTypeField caseId={d.caseId} value={draft?.admission_type} locked={locked || preauthAlreadyLive} onSaved={d.reload} /></div>
-                <div className="cv-kv"><span>Member ID</span><span className="cv-mono">{draft?.patient?.member_id || "—"}</span></div>
+                <div className="cv-kv"><span>{draft?.newborn ? "Parent's member ID" : "Member ID"}</span><span className="cv-mono">{draft?.patient?.member_id || draft?.newborn?.parent_member_id || "—"}</span></div>
               </div>
               <div>
                 <div className="cv-kv"><span>Ward</span><span>{accommodation.ward || "—"}</span></div>
