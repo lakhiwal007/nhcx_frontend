@@ -479,6 +479,11 @@ function CaseWorkspace({ reportCase }) {
                   {clockLate ? `${stageWord} answer late by ${formatDuration((now - new Date(clock.due_at)) / 60000)}` : `${stageWord} answer due by ${formatTime(clock.due_at)}`}
                 </span>
               )}
+              {effectiveCase?.newborn && (
+                <span className="cv-chip is-info" title="Sent on the parent's card. The parent is the patient and the baby is linked to them.">
+                  Newborn · on parent's card
+                </span>
+              )}
               {expiry && (
                 <span className={`cv-chip ${expiry.state === "expired_before_admission" ? "is-bad" : "is-warn"}`} title={`The policy ends on ${formatDate(expiry.ends_on)}.`}>
                   {EXPIRY_WORDS[expiry.state] || "Policy ending"} · {formatDate(expiry.ends_on)}
