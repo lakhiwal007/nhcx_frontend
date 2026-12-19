@@ -36,6 +36,12 @@ const cyclesOf = (benefit) => {
   return max > 0 ? max : null;
 };
 
+const allowedOf = (benefit) => {
+  if (!benefit || yes(benefit.conditions?.CyclicProcedure)) return null;
+  const max = Number.parseInt(benefit.conditions?.QuantityAllowed, 10);
+  return max > 0 ? max : null;
+};
+
 const packageChoice = (benefit) => ({
   code: benefit.code,
   name: benefit.display || benefit.code,
@@ -48,6 +54,7 @@ const packageChoice = (benefit) => ({
   parents: parentsOf(benefit),
   implantCodes: implantsOf(benefit),
   cycles: cyclesOf(benefit),
+  allowed: allowedOf(benefit),
   quantity: cyclesOf(benefit) || 1,
   typed: yes(benefit.conditions?.Unspecified) || /^[A-Z]{2}(U100|215)$/i.test(String(benefit.code)) || (benefit.kind === "Implant" && !(Number(benefit.rate) > 0)),
   rate: benefit.rate,
@@ -125,6 +132,7 @@ export default function EligibilityPrep({ ctx }) {
     needsImplant: line.kind !== "Implant" && yes(e.plannedPackages[String(line.code)]?.conditions?.ImplantApplicable),
     parents: parentsOf(e.plannedPackages[String(line.code)]),
     implantCodes: implantsOf(e.plannedPackages[String(line.code)]),
+    allowed: allowedOf(e.plannedPackages[String(line.code)]),
     quantity: line.quantity ?? 1,
     typed: !!line.unspecified,
     amount: line.unspecified ? line.unit_price : undefined,
@@ -132,6 +140,8 @@ export default function EligibilityPrep({ ctx }) {
   }));
   const chosen = picked ?? held;
   const tierMissing = chosen.filter((p) => p.tiers?.length > 0 && !p.modifier_code);
+  const overAllowed = chosen.filter((p) => p.allowed && Number(p.quantity) > p.allowed);
+  const quantityAsk = overAllowed.length ? `Change the quantity of ${overAllowed.map((p) => p.code).join(", ")} to ${overAllowed[0].allowed}.` : null;
   const showTier = () => {
     pane.setPicked("treatment");
     setTimeout(() => {
@@ -187,14 +197,16 @@ export default function EligibilityPrep({ ctx }) {
   const canProceed = nextActionsAllow && !notInForce;
 
   const closed = !!ctx.caseClosed || full?.status === "closed";
-  const refusedChecks = checks ? [["benefits", checks.benefits], ["authorisation", checks.auth]].filter(([, check]) => check.state === "error").map(([name]) => name) : [];
+  const refused = checks ? [["policy", checks.validation], ["benefits", checks.benefits], ["authorisation", checks.auth]].filter(([, check]) => check.state === "error") : [];
+  const refusedChecks = refused.map(([name]) => name);
+  const refusedReason = refused.flatMap(([, check]) => check.sub?.errors || []).map((err) => err?.message || err?.code).find(Boolean) || null;
   const coverText = inforce ? "Policy in force." : checks?.validation.state === "pending" && checks.validation.sub && checks.validation.sub.status !== "not_found" ? "Cover check with the payer." : checks?.validation.sub?.status === "not_found" ? "Policy not checked yet." : "Plan loaded.";
   const verdict = closed
     ? { tone: "todo", label: "Closed", text: "Case closed. Reopen to continue." }
     : needsRetry
     ? { tone: "bad", label: "Check failed", text: full?.prepare_error?.message || "Couldn't send the request.", next: "Send again. Still failing? Check the policy." }
     : choosing && !notInForce
-      ? { tone: "todo", label: "Choose the package", text: `${coverText} ${tierMissing.length ? `Choose a ward tier for ${tierMissing.map((p) => p.code).join(", ")}.` : implantMissing.length ? `Add an implant for ${implantMissing.map((p) => p.code).join(", ")}.` : chosen.length ? "Send the checks." : "Pick a package on Treatment."}` }
+      ? { tone: "todo", label: "Choose the package", text: `${coverText} ${tierMissing.length ? `Choose a ward tier for ${tierMissing.map((p) => p.code).join(", ")}.` : quantityAsk ? quantityAsk : implantMissing.length ? `Add an implant for ${implantMissing.map((p) => p.code).join(", ")}.` : chosen.length ? "Send the checks." : "Pick a package on Treatment."}` }
       : waitingOn === "plan" && isStalePending
         ? {
             tone: "warn",
@@ -214,7 +226,7 @@ export default function EligibilityPrep({ ctx }) {
           ? {
               tone: "bad",
               label: "Check refused",
-              text: `The payer refused the ${refusedChecks.join(" and ")} check${refusedChecks.length > 1 ? "s" : ""}.`,
+              text: refusedReason ? `The payer says: ${refusedReason}` : `The payer refused the ${refusedChecks.join(" and ")} check${refusedChecks.length > 1 ? "s" : ""}.`,
               next: "Open the failed check, fix it, resend from More.",
             }
         : e.polling || isPending || checksWaiting
@@ -294,7 +306,7 @@ export default function EligibilityPrep({ ctx }) {
     : choosing && !notInForce
       ? chosen.length === 0
         ? { label: "Choose the package", icon: ArrowRight, write: false, onClick: () => pane.setPicked("treatment") }
-        : { label: e.sendChecks.busy ? "Sending…" : "Send the checks", icon: ArrowRight, disabled: e.sendChecks.busy, reason: tierMissing.length ? `Choose a ward tier for ${tierMissing.map((p) => p.code).join(", ")}.` : implantMissing.length ? `Add an implant for ${implantMissing.map((p) => p.code).join(", ")}.` : undefined, onClick: tierMissing.length ? showTier : implantMissing.length ? () => findImplant(implantMissing[0].code) : () => askToSend(choice.onSend) }
+        : { label: e.sendChecks.busy ? "Sending…" : "Send the checks", icon: ArrowRight, disabled: e.sendChecks.busy, reason: tierMissing.length ? `Choose a ward tier for ${tierMissing.map((p) => p.code).join(", ")}.` : quantityAsk ? quantityAsk : implantMissing.length ? `Add an implant for ${implantMissing.map((p) => p.code).join(", ")}.` : undefined, onClick: tierMissing.length ? showTier : quantityAsk ? () => pane.setPicked("treatment") : implantMissing.length ? () => findImplant(implantMissing[0].code) : () => askToSend(choice.onSend) }
       : {
         label: "Continue to pre-auth",
         icon: ArrowRight,

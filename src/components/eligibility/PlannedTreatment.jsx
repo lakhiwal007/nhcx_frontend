@@ -60,8 +60,8 @@ function ChoosePackage({ choice, visit, plan, planCorrelationId, startQuery, sea
                 <label className="cv-chosen-field">
                   <span className="cv-card-meta">{pkg.cycles ? "Sessions" : "Quantity"}</span>
                   <span className="cv-chosen-ctl">
-                    <input className="cv-ctl cv-mono cv-chosen-num" type="number" min="1" max={pkg.cycles || undefined} step="1" aria-label={`Quantity for ${pkg.name}`} value={pkg.quantity ?? 1} onChange={(ev) => choice.onEdit(pkg.code, { quantity: ev.target.value })} />
-                    {pkg.cycles && <span className="cv-card-meta">Up to {pkg.cycles}</span>}
+                    <input className="cv-ctl cv-mono cv-chosen-num" type="number" min="1" max={pkg.cycles || pkg.allowed || undefined} step="1" aria-label={`Quantity for ${pkg.name}`} value={pkg.quantity ?? 1} onChange={(ev) => choice.onEdit(pkg.code, { quantity: ev.target.value })} />
+                    {(pkg.cycles || pkg.allowed) && <span className={`cv-card-meta${!pkg.cycles && Number(pkg.quantity) > pkg.allowed ? " is-bad" : ""}`}>Up to {pkg.cycles || pkg.allowed}</span>}
                   </span>
                 </label>
                 {pkg.typed && (
