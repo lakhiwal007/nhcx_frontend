@@ -207,11 +207,13 @@ export function usePreauthDraft(ctx, { submit, locked = false, biometric = null,
     ["Clinical findings", draft?.clinical_findings],
     ["Investigations", draft?.investigations],
     ["Medications", draft?.medications],
+    ["Vitals", draft?.vitals],
   ].filter(([, codes]) => codes?.length > 0);
   const principal = displayDiagnoses.find((d) => d.primary) || displayDiagnoses[0];
   const teamMissingReg = displayCareTeam.filter((d) => !d.registration_no).length;
   const billedCodes = new Set(displayItems.map((it) => String(it.service_code)));
-  const unbilledProcedures = (draft?.procedures || []).filter((p) => !billedCodes.has(String(p.code)));
+  const notedProcedures = (draft?.procedures || []).filter((p) => p.source === "clinical_note");
+  const unbilledProcedures = (draft?.procedures || []).filter((p) => p.source !== "clinical_note" && !billedCodes.has(String(p.code)));
   const caseId = cashless_case_id || draft?.cashless_case_id;
 
   const body = () => {
@@ -317,6 +319,7 @@ export function usePreauthDraft(ctx, { submit, locked = false, biometric = null,
     principal,
     teamMissingReg,
     unbilledProcedures,
+    notedProcedures,
     caseId,
     displayDiagnoses,
     displayItems,

@@ -29,6 +29,7 @@ import SendMessageDrawer, { OUTBOUND_COMMUNICATIONS_ENABLED } from "../communica
 import { questionWhileWaiting } from "../case/step/payerQuestion";
 import { fieldList } from "../case/forms/fieldLabels";
 import { firstClaimItem, SEND_ROWS } from "../case/claim/claimChecklist";
+import ClinicalNotes from "../case/step/ClinicalNotes";
 
 const SOFT_WARNING_MS = 180_000;
 const GATEWAY_RECOVERY_MS = 600_000;
@@ -493,19 +494,8 @@ export default function ClaimsScreen({ ctx }) {
         </Pane>
 
         <Pane id="justification">
-          <Card title="Reason for treatment" meta="Coded from the clinical note.">
-            <div className="cv-card-body">
-              {c.justification.length ? (
-                c.justification.map(([label, codes]) => (
-                  <div key={label} className="cv-kv">
-                    <span>{label}</span>
-                    <span>{codes.map((code) => code.name || code.code).join(", ")}</span>
-                  </div>
-                ))
-              ) : (
-                <div className="cv-card-meta">No complaints, findings or tests are coded on the clinical note. Ask the doctor to complete it in the hospital system.</div>
-              )}
-            </div>
+          <Card title="Reason for treatment" meta="Fuller notes mean fewer payer queries.">
+            <ClinicalNotes draft={draft} leg="claim" />
           </Card>
         </Pane>
 

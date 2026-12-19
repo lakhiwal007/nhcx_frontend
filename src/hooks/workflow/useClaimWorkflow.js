@@ -188,6 +188,7 @@ export function useClaimWorkflow(ctx, { navState = {}, biometric = null, locked 
     ["Clinical findings", draft?.clinical_findings],
     ["Investigations", draft?.investigations],
     ["Medications", draft?.medications],
+    ["Vitals", draft?.vitals],
   ].filter(([, codes]) => codes?.length > 0);
 
   const docsLocked = locked || finalSent;

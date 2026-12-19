@@ -25,6 +25,7 @@ import { usePreauthDraft } from "../../hooks/workflow/usePreauthDraft";
 import { useSendGate } from "../../hooks/util/useSendGate";
 import { fieldList, NEWBORN_MISSING } from "../case/forms/fieldLabels";
 import { firstPreauthItem } from "../case/preauth/preauthChecklist";
+import ClinicalNotes from "../case/step/ClinicalNotes";
 
 const PLAN_GROUPS = [
   ["block", "Blocks sending"],
@@ -303,18 +304,7 @@ export default function PreauthDraft({ ctx }) {
               <h2 className="cv-card-title">Reason for treatment</h2>
               <span className="cv-card-meta">Fuller notes mean fewer payer queries.</span>
             </div>
-            <div className="cv-card-body">
-              {d.justification.length ? (
-                d.justification.map(([label, codes]) => (
-                  <div key={label} className="cv-kv">
-                    <span>{label}</span>
-                    <span>{codes.map((c) => c.name || c.code).join(", ")}</span>
-                  </div>
-                ))
-              ) : (
-                <div className="cv-card-meta">No complaints, findings or tests are coded on the clinical note. Ask the doctor to add them in the hospital system.</div>
-              )}
-            </div>
+            <ClinicalNotes draft={draft} leg="pre-auth" />
           </section>
         </Pane>
 
@@ -378,6 +368,9 @@ export default function PreauthDraft({ ctx }) {
             </div>
             {d.unbilledProcedures.length > 0 && (
               <div className="cv-card-intro">Procedures not billed as a line: {d.unbilledProcedures.map((p) => `${p.name}${p.code ? ` (${p.code})` : ""}`).join(", ")}</div>
+            )}
+            {d.notedProcedures.length > 0 && (
+              <div className="cv-card-intro">Also in the doctor's notes: {d.notedProcedures.map((p) => p.name).join(", ")}.</div>
             )}
             {draft?.treatment?.length > 0 ? (
               <>

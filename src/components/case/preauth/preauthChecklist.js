@@ -30,7 +30,7 @@ function clinicalRows(f) {
   return [
     { id: "admission", group: "treatment", name: f.outpatient ? "Visit date" : "Admission date", ...(f.admissionDate ? { tone: "ok", fact: formatDate(f.admissionDate) } : { tone: "warn", fact: "Date missing" }) },
     { id: "diagnosis", group: "treatment", name: "Diagnosis", act: "Choose", ...diagnosis },
-    { id: "justification", group: "treatment", name: "Reason for treatment", act: "Add detail", ...(coded ? { tone: "ok", fact: `${coded} coded` } : { tone: "warn", fact: "Needs a little more detail", his: true }) },
+    { id: "justification", group: "treatment", name: "Reason for treatment", act: "Add detail", ...(coded ? { tone: "ok", fact: "Doctor's notes attached" } : { tone: "warn", fact: "Needs a little more detail", his: true }) },
     { id: "team", group: "treatment", name: "Treating team", ...team },
     f.hasDischargeSummary && { id: "discharge", group: "treatment", name: "Discharge summary", tone: "ok", fact: "On record" },
   ];
