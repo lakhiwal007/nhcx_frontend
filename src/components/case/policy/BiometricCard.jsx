@@ -329,14 +329,6 @@ function Card({ caseId, stage, readOnly, onVerified, onCard }) {
         <RefreshButton iconOnly label="Refresh the verification" onClick={load} />
       </div>
 
-      {card.newborn_cyclic && (
-        <div className="cv-card-body">
-          <div className="cv-notice is-warn">
-            <div className="cv-notice-body">This newborn has a cyclic package, so the payer needs a biometric check. NHA has not said whose to scan. Ask NHA before you verify.</div>
-          </div>
-        </div>
-      )}
-
       {error && (
         <div className="cv-card-body">
           <div className="cv-notice is-bad" role="alert">
