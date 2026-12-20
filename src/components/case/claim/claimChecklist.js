@@ -96,7 +96,7 @@ export function buildClaimChecklist(f) {
   const yours = [
     ...patientRows(f),
     stayRow(f),
-    { id: "justification", group: "treatment", name: "Reason for treatment", ...(f.justified ? { tone: "ok", fact: "Doctor's notes attached" } : { tone: "warn", fact: "Needs a little more detail", his: true }) },
+    { id: "justification", group: "treatment", name: "Reason for treatment", act: "View", ...(f.justified ? { tone: "ok", fact: "Doctor's notes attached" } : { tone: "warn", fact: "Add more notes in the HIS", his: true }) },
     billRow(f),
     asksRow(f),
     filesRow(f),
