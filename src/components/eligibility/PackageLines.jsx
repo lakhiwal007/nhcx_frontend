@@ -7,8 +7,12 @@ const STATUS = {
   rejected: ["Refused", "is-bad"],
 };
 
-export default function PackageLines({ lines = [], onRemove, busy }) {
+const cycleLabel = (line) => (line.cycle_from == null ? null : line.cycle_to > line.cycle_from ? `Cycles ${line.cycle_from}–${line.cycle_to}` : `Cycle ${line.cycle_from}`);
+
+export default function PackageLines({ lines = [], onRemove, onAddCycle, busy }) {
   const live = lines.filter((l) => l.status !== "rejected");
+  const lastCycle = new Map(live.filter((l) => l.cyclic).map((l) => [l.code, l.line_no]));
+  const actions = !!(onRemove || onAddCycle);
   const total = live.reduce((sum, l) => sum + (Number(l.amount) || 0), 0);
   const unpriced = live.some((l) => l.amount == null);
   return (
@@ -22,7 +26,7 @@ export default function PackageLines({ lines = [], onRemove, busy }) {
             <th className="is-num">Plan rate</th>
             <th className="is-num">Amount</th>
             <th>Payer</th>
-            {onRemove && <th aria-label="Remove" />}
+            {actions && <th aria-label="Actions" />}
           </tr>
         </thead>
         <tbody>
@@ -33,7 +37,7 @@ export default function PackageLines({ lines = [], onRemove, busy }) {
                 <td className="cv-mono">{line.line_no}</td>
                 <td>
                   <strong>{line.display || line.code}</strong> <span className="cv-mono cv-card-meta">{line.code}</span>
-                  <div className="cv-card-meta">{[line.kind === "Implant" && "Implant", line.cyclic && "Cyclic · one scan per cycle", line.cyclic && line.status === "approved" && `${line.quantity ?? 1} ${Number(line.quantity ?? 1) === 1 ? "cycle" : "cycles"} approved`, line.category_display, line.modifier_display || line.modifier_code, line.stage === "enhancement" && "Enhancement"].filter(Boolean).join(" · ")}</div>
+                  <div className="cv-card-meta">{[line.kind === "Implant" && "Implant", line.cyclic && "Cyclic · one scan per cycle", line.cyclic && cycleLabel(line), line.category_display, line.modifier_display || line.modifier_code, line.stage === "enhancement" && "Enhancement"].filter(Boolean).join(" · ")}</div>
                 </td>
                 <td className="is-num">{line.quantity ?? 1}</td>
                 <td className="is-num">
@@ -45,11 +49,16 @@ export default function PackageLines({ lines = [], onRemove, busy }) {
                   <span className={`cv-chip ${tone}`}>{label}</span>
                   {line.status === "approved" && line.approved_amount != null && <div className="cv-card-meta">{formatMoney(line.approved_amount)}</div>}
                 </td>
-                {onRemove && (
+                {actions && (
                   <td>
-                    {line.status === "planned" && (
+                    {onRemove && line.status === "planned" && (
                       <button type="button" className="cv-pick" disabled={busy} onClick={() => onRemove(line)}>
                         Remove
+                      </button>
+                    )}
+                    {onAddCycle && line.status !== "rejected" && lastCycle.get(line.code) === line.line_no && (
+                      <button type="button" className="cv-pick" disabled={busy} onClick={() => onAddCycle(line)}>
+                        Add a cycle
                       </button>
                     )}
                   </td>

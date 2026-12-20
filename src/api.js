@@ -659,7 +659,15 @@ const MOCK_TREATMENT = [
   { line_no: 2, code: "SG045A", display: "Open appendicectomy", category_code: "SG", category_display: "General Surgery", kind: "Procedure", quantity: 1, unit_price: 18500, amount: 18500, status: "planned", stage: "enhancement" },
 ];
 
-const mockTreatment = () => (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tr") === "1" ? MOCK_TREATMENT : null);
+const MOCK_TREATMENT_CYCLIC = [
+  { line_no: 1, code: "MG072C", display: "Acute haemodialysis", category_code: "MG", category_display: "General Medicine", kind: "Procedure", quantity: 3, unit_price: 1500, amount: 4500, status: "approved", approved_amount: 4500, stage: "preauth", cyclic: true, cycle_from: 1, cycle_to: 3 },
+  { line_no: 2, code: "MG072C", display: "Acute haemodialysis", category_code: "MG", category_display: "General Medicine", kind: "Procedure", quantity: 1, unit_price: 1500, amount: 1500, status: "planned", stage: "enhancement", cyclic: true, cycle_from: 4, cycle_to: 4 },
+];
+
+const mockTreatment = () => {
+  const key = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("tr") : null;
+  return key === "1" ? MOCK_TREATMENT : key === "cyc" ? MOCK_TREATMENT_CYCLIC : null;
+};
 
 const MOCK_PACKAGE_MONEY = {
   above: { bill: 42000, bill_invoices: 1, packages: { chosen: 30500, approved: 12000, count: 2, unpriced: false }, compared_to: "approved", not_covered: 30000, hospital_absorbs: 30000, advance: 5000 },

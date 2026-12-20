@@ -195,7 +195,7 @@ export default function PreauthEnhancement({ ctx }) {
                   Add the new package from the plan.
                   {e.setPackages.error && ` ${e.setPackages.error}`}
                 </div>
-                <PackageLines lines={e.treatment} onRemove={locked ? undefined : e.removePackage} busy={e.setPackages.busy} />
+                <PackageLines lines={e.treatment} onRemove={locked ? undefined : e.removePackage} onAddCycle={locked ? undefined : e.addCycle} busy={e.setPackages.busy} />
                 {ctx.caseRecord?.package_money && (
                   <div className="cv-card-body">
                     <PackageMoneyLine money={ctx.caseRecord.package_money} note hint={locked ? null : "If a procedure was done that no package covers, add its package below."} />

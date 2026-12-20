@@ -125,6 +125,7 @@ export function useEnhancement(ctx, { onSent } = {}) {
   );
   const addPackage = (benefit) => setPackages.run([...liveLines.map(lineRow), { code: benefit.code, name: benefit.display || benefit.code, ...(benefit.category_code ? { category: benefit.category_code } : {}) }]);
   const removePackage = (line) => setPackages.run(liveLines.filter((held) => held.line_no !== line.line_no).map(lineRow));
+  const addCycle = (line) => setPackages.run([...liveLines.map(lineRow), { code: line.code, name: line.display, ...(line.category_code ? { category: line.category_code } : {}) }]);
 
   const send = useSend(
     async () => {
@@ -184,5 +185,6 @@ export function useEnhancement(ctx, { onSent } = {}) {
     setPackages,
     addPackage,
     removePackage,
+    addCycle,
   };
 }

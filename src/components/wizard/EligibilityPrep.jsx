@@ -61,6 +61,14 @@ const packageChoice = (benefit) => ({
   rate: benefit.rate,
 });
 
+const byPackage = (lines) =>
+  lines.reduce((acc, line) => {
+    const same = acc.find((held) => held.code === line.code);
+    if (!same) return [...acc, { ...line }];
+    same.quantity = Number(same.quantity ?? 1) + Number(line.quantity ?? 1);
+    return acc;
+  }, []);
+
 const packageRow = (p) => ({
   code: p.code,
   name: p.name,
@@ -122,7 +130,7 @@ export default function EligibilityPrep({ ctx }) {
   const packageCoded = full?.eligibility_items === "plan_packages";
   const packagesOpen = packageCoded && state.key === "ready" && !locked;
   const canChange = packagesOpen && !!full?.next_actions?.includes("change_package");
-  const held = (full?.treatment || []).filter((line) => line.status !== "rejected").map((line) => ({
+  const held = byPackage((full?.treatment || []).filter((line) => line.status !== "rejected")).map((line) => ({
     code: line.code,
     name: line.display || line.code,
     category: line.category_code || undefined,
