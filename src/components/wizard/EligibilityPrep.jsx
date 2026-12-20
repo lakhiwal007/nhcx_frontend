@@ -435,7 +435,7 @@ export default function EligibilityPrep({ ctx }) {
         paneRef={pane.paneRef}
       >
         <Pane id="verify">
-          <BiometricCard caseId={caseId} stage="Preauth" readOnly={locked} onCard={setBiometric} onVerified={() => pane.setPicked("verify")} />
+          <BiometricCard key={full?.newborn ? "newborn" : "patient"} caseId={caseId} stage="Preauth" readOnly={locked} onCard={setBiometric} onVerified={() => pane.setPicked("verify")} />
         </Pane>
         <Pane id="who">
           {members.length > 0 ? (
