@@ -420,6 +420,7 @@ export default function Settings({ readOnly = false, manageableFacilityCodes = [
           ) : globalView && !adminFacility ? (
             <AllFacilities facilities={facilities} search={search} onSearch={setSearch} onOpen={setAdminCode} readOnly={readOnly} />
           ) : adminFacility ? (
+            <ReadOnlyContext.Provider value={readOnly && !managesAnyFacility}>
             <FacilityAdmin
               key={adminFacility.facility_code}
               facility={adminFacility}
@@ -448,6 +449,7 @@ export default function Settings({ readOnly = false, manageableFacilityCodes = [
                 ) : null
               }
             />
+            </ReadOnlyContext.Provider>
           ) : null}
         </>
       )}
