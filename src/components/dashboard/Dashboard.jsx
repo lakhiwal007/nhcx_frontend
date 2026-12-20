@@ -118,7 +118,8 @@ function ClaimCard({ claim, allFacilitiesMode, busy, onOpen }) {
         <div className="cc-card-who">
           <div className="cc-patient">{claim.patient_name || claim.child_name || "—"}</div>
           <div className="wq-sub">
-            <span className="wq-mono">{formatCaseRef(claim.id)}</span> · {formatDate(claim.created_at)}
+            <span className="wq-mono">{formatCaseRef(claim.id)}</span>
+            {claim.child_id != null && <> · <span className="wq-mono">#{claim.child_id}</span></>} · {formatDate(claim.created_at)}
           </div>
         </div>
         <CaseStatusChip claim={claim} />
@@ -232,7 +233,7 @@ export default function Dashboard({ allFacilitiesMode = false }) {
   const searched = list.filter((c) => {
     if (caseFilter) return String(c.cashless_case_id ?? c.id) === String(caseFilter);
     if (!q) return true;
-    return c.patient_name?.toLowerCase().includes(q) || c.child_name?.toLowerCase().includes(q) || formatCaseRef(c.id).toLowerCase().includes(q) || String(c.id).includes(q) || payerLabel(c.payer_id, c.payer_name).toLowerCase().includes(q) || c.payer_id?.toString().toLowerCase().includes(q) || c.policy_number?.toLowerCase().includes(q);
+    return c.patient_name?.toLowerCase().includes(q) || c.child_name?.toLowerCase().includes(q) || formatCaseRef(c.id).toLowerCase().includes(q) || String(c.id).includes(q) || String(c.child_id ?? "").includes(q) || payerLabel(c.payer_id, c.payer_name).toLowerCase().includes(q) || c.payer_id?.toString().toLowerCase().includes(q) || c.policy_number?.toLowerCase().includes(q);
   });
   const attentionScoped = attentionOnly ? searched.filter(needsAttention) : searched;
   const tabCounts = Object.fromEntries(STAGE_TABS.map((t) => [t.key, attentionScoped.filter(t.match).length]));
@@ -457,7 +458,10 @@ export default function Dashboard({ allFacilitiesMode = false }) {
                     </td>
                     <td>
                       <div className="cc-patient">{claim.patient_name || claim.child_name || "—"}</div>
-                      <div className="wq-sub cc-payer">{payerLine(claim)}</div>
+                      <div className="wq-sub cc-payer">
+                        {claim.child_id != null && <><span className="wq-mono">#{claim.child_id}</span> · </>}
+                        {payerLine(claim)}
+                      </div>
                     </td>
                     {allFacilitiesMode && <td className="cc-facility">{claim.facility_name || "—"}</td>}
                     <td>

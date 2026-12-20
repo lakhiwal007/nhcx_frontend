@@ -138,7 +138,7 @@ export default function CaseFileHeader({ patient, caseState, effectiveCase, prea
   const payerId = effectiveCase.payer_id;
   const payerName = caseState.payer?.name;
   const stay = effectiveCase.stay || {};
-  const meta = [humanize(patient.gender, null), patient.dob ? formatAge(patient.dob) : null].filter(Boolean);
+  const meta = [patient.child_id != null ? `Patient #${patient.child_id}` : null, humanize(patient.gender, null), patient.dob ? formatAge(patient.dob) : null].filter(Boolean);
   const caseRef = caseState.cashless_case_id && formatCaseRef(caseState.cashless_case_id);
   const admittedNote = [stay.admission_no, stay.admission_type && humanize(stay.admission_type)].filter(Boolean).join(" · ");
   const amount = (value) => (value != null ? formatMoney(value) : null);
