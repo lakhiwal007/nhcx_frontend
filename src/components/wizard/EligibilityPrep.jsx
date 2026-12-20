@@ -54,6 +54,7 @@ const packageChoice = (benefit) => ({
   parents: parentsOf(benefit),
   implantCodes: implantsOf(benefit),
   cycles: cyclesOf(benefit),
+  cyclic: yes(benefit.conditions?.CyclicProcedure),
   allowed: allowedOf(benefit),
   quantity: cyclesOf(benefit) || 1,
   typed: yes(benefit.conditions?.Unspecified) || /^[A-Z]{2}(U100|215)$/i.test(String(benefit.code)) || (benefit.kind === "Implant" && !(Number(benefit.rate) > 0)),
@@ -133,6 +134,7 @@ export default function EligibilityPrep({ ctx }) {
     parents: parentsOf(e.plannedPackages[String(line.code)]),
     implantCodes: implantsOf(e.plannedPackages[String(line.code)]),
     allowed: allowedOf(e.plannedPackages[String(line.code)]),
+    cyclic: !!line.cyclic || yes(e.plannedPackages[String(line.code)]?.conditions?.CyclicProcedure),
     quantity: line.quantity ?? 1,
     typed: !!line.unspecified,
     amount: line.unspecified ? line.unit_price : undefined,
@@ -476,6 +478,7 @@ export default function EligibilityPrep({ ctx }) {
             planReady={state.key === "ready"}
             choice={choice}
             treatment={full?.treatment}
+            money={full?.package_money}
             onChange={canChange && !editing ? () => setEditing(true) : undefined}
             visit={visit}
             plan={plan}

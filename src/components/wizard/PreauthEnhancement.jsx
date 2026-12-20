@@ -19,6 +19,7 @@ import PackagePicker from "../eligibility/PackagePicker";
 import { useSendGate } from "../../hooks/util/useSendGate";
 import { fieldList } from "../case/forms/fieldLabels";
 import { buildEnhancementChecklist, firstEnhancementItem } from "../case/preauth/enhancementChecklist";
+import PackageMoneyLine from "../eligibility/PackageMoneyLine";
 
 export default function PreauthEnhancement({ ctx }) {
   const navigate = useNavigate();
@@ -195,6 +196,11 @@ export default function PreauthEnhancement({ ctx }) {
                   {e.setPackages.error && ` ${e.setPackages.error}`}
                 </div>
                 <PackageLines lines={e.treatment} onRemove={locked ? undefined : e.removePackage} busy={e.setPackages.busy} />
+                {ctx.caseRecord?.package_money && (
+                  <div className="cv-card-body">
+                    <PackageMoneyLine money={ctx.caseRecord.package_money} note hint={locked ? null : "If a procedure was done that no package covers, add its package below."} />
+                  </div>
+                )}
               </>
             ) : e.newProcedures.length === 0 ? (
               <div className="cv-card-intro">No new procedure is recorded since the pre-auth.</div>

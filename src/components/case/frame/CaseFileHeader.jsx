@@ -108,8 +108,8 @@ function useFactFit(facts, { row, who, tools, ruler }) {
   return fit;
 }
 
-function FactStrip({ facts, shown, ruler }) {
-  const hidden = shown.filter((v) => !v).length;
+function FactStrip({ facts, extra, shown, ruler }) {
+  const hidden = shown.filter((v) => !v).length + extra.length;
   return (
     <div className="cv-facts">
       <div className="cv-facts-ruler" ref={ruler} aria-hidden="true">
@@ -124,7 +124,7 @@ function FactStrip({ facts, shown, ruler }) {
       </div>
       {hidden > 0 && (
         <MoreDetails hidden={hidden}>
-          {facts.map((f) => (
+          {[...facts, ...extra].map((f) => (
             <Fact key={f.label} {...f} count={null} />
           ))}
         </MoreDetails>
@@ -152,8 +152,10 @@ export default function CaseFileHeader({ patient, caseState, effectiveCase, prea
     policyNumber && { label: "Policy", term: "policy_number", value: policyNumber, copy: true, rank: 4 },
     money.requested && { label: money.requested.label, value: amount(money.requested.value), count: Number(money.requested.value), money: true, rank: 5 },
     money.approved && { label: money.approved.label, value: amount(money.approved.value), count: Number(money.approved.value), money: true, rank: 2 },
+    money.hisBill != null && { label: "HIS bill", value: amount(money.hisBill), count: Number(money.hisBill), money: true, rank: 5 },
     money.payable != null && { label: "Patient pays", value: amount(money.payable), count: Number(money.payable), note: money.estimate ? "estimate" : null, due: money.payable > 0, money: true, rank: 1 },
   ].filter(Boolean);
+  const extra = [money.notCovered != null && { label: "Not covered by packages", value: amount(money.notCovered), note: "the hospital absorbs it unless marked for the patient", money: true }].filter(Boolean);
   const row = useRef(null);
   const who = useRef(null);
   const tools = useRef(null);
@@ -178,7 +180,7 @@ export default function CaseFileHeader({ patient, caseState, effectiveCase, prea
             {meta.length > 0 && <div className="cv-head-meta">{meta.join(" · ")}</div>}
           </div>
         </div>
-        {facts.length > 0 && <FactStrip facts={facts} shown={shown.length === facts.length ? shown : facts.map(() => true)} ruler={ruler} />}
+        {facts.length > 0 && <FactStrip facts={facts} extra={extra} shown={shown.length === facts.length ? shown : facts.map(() => true)} ruler={ruler} />}
         <div className="cv-rec-tools" ref={tools}>
         {(payerId || payerName) && (
           <div className="cv-rec-payer">

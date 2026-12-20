@@ -33,7 +33,7 @@ export default function PackageLines({ lines = [], onRemove, busy }) {
                 <td className="cv-mono">{line.line_no}</td>
                 <td>
                   <strong>{line.display || line.code}</strong> <span className="cv-mono cv-card-meta">{line.code}</span>
-                  <div className="cv-card-meta">{[line.kind === "Implant" && "Implant", line.category_display, line.modifier_display || line.modifier_code, line.stage === "enhancement" && "Enhancement"].filter(Boolean).join(" · ")}</div>
+                  <div className="cv-card-meta">{[line.kind === "Implant" && "Implant", line.cyclic && "Cyclic · one scan per cycle", line.cyclic && line.status === "approved" && `${line.quantity ?? 1} ${Number(line.quantity ?? 1) === 1 ? "cycle" : "cycles"} approved`, line.category_display, line.modifier_display || line.modifier_code, line.stage === "enhancement" && "Enhancement"].filter(Boolean).join(" · ")}</div>
                 </td>
                 <td className="is-num">{line.quantity ?? 1}</td>
                 <td className="is-num">

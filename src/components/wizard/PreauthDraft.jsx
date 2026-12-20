@@ -26,6 +26,7 @@ import { useSendGate } from "../../hooks/util/useSendGate";
 import { fieldList, NEWBORN_MISSING } from "../case/forms/fieldLabels";
 import { firstPreauthItem } from "../case/preauth/preauthChecklist";
 import ClinicalNotes from "../case/step/ClinicalNotes";
+import PackageMoneyLine from "../eligibility/PackageMoneyLine";
 
 const PLAN_GROUPS = [
   ["block", "Blocks sending"],
@@ -376,7 +377,6 @@ export default function PreauthDraft({ ctx }) {
               <>
                 <div className="cv-card-intro">
                   Billed by package at plan rates.
-                  {draft?.hospital_bill_amount != null && ` The hospital bill so far is ${formatMoney(draft.hospital_bill_amount)}, for reference.`}
                   {!locked && !preauthAlreadyLive && (
                     <>
                       {" "}
@@ -390,6 +390,11 @@ export default function PreauthDraft({ ctx }) {
                   </div>
                 )}
                 <PackageLines lines={draft.treatment} />
+                {ctx.caseRecord?.package_money && (
+                  <div className="cv-card-body">
+                    <PackageMoneyLine money={ctx.caseRecord.package_money} note />
+                  </div>
+                )}
               </>
             ) : (
               <LinesEditor items={d.displayItems} total={d.effectiveTotal} unspecifiedCodes={d.unspecifiedCodes} onPick={d.pickItemCode} locked={locked || preauthAlreadyLive} onChange={d.updateItem} />

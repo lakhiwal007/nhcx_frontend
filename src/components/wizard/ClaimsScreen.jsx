@@ -16,6 +16,7 @@ import AnswerPayerQuery from "../case/asks/AnswerPayerQuery";
 import PayerAsks from "../case/asks/PayerAsks";
 import SentFiles from "../case/asks/SentFiles";
 import BiometricCard from "../case/policy/BiometricCard";
+import PatientShare from "../case/claim/PatientShare";
 import PatientDetailsForm from "../case/forms/PatientDetailsForm";
 import DischargeDetailsPane from "../case/claim/DischargeDetailsPane";
 import SessionsPane from "../case/claim/SessionsPane";
@@ -509,10 +510,14 @@ export default function ClaimsScreen({ ctx }) {
           </Card>
           {c.overCeiling && !c.docsLocked && (
             <div className="cv-notice is-warn cv-pane-note">
-              <div className="cv-notice-body">The payer will not cover the {formatMoney(c.ceilingExcess)} above the authorised amount. Collect it from the patient, or file an enhancement first.</div>
+              <div className="cv-notice-body">
+                {ctx.caseRecord?.package_money
+                  ? `The payer will not cover the ${formatMoney(c.ceilingExcess)} above the authorised amount. The hospital absorbs it unless part is marked for the patient below, or file an enhancement first.`
+                  : `The payer will not cover the ${formatMoney(c.ceilingExcess)} above the authorised amount. Collect it from the patient, or file an enhancement first.`}
+              </div>
               <label className="cv-ack">
                 <input type="checkbox" checked={c.ackOverCeiling} onChange={(e) => c.setAckOverCeiling(e.target.checked)} />
-                <span>I will collect the {formatMoney(c.ceilingExcess)} from the patient.</span>
+                <span>{ctx.caseRecord?.package_money ? `Send without the ${formatMoney(c.ceilingExcess)} above the authorised amount.` : `I will collect the ${formatMoney(c.ceilingExcess)} from the patient.`}</span>
               </label>
               <div className="cv-notice-actions">
                 <button type="button" className="cv-btn" onClick={() => navigate("../enhancement")}>
@@ -520,6 +525,15 @@ export default function ClaimsScreen({ ctx }) {
                 </button>
               </div>
             </div>
+          )}
+          {ctx.caseRecord?.package_money && (
+            <PatientShare
+              key={JSON.stringify(ctx.caseRecord.package_money.patient_share || null)}
+              caseId={c.caseId}
+              money={ctx.caseRecord.package_money}
+              locked={c.docsLocked}
+              onSaved={() => Promise.allSettled([ctx.reloadCase?.(), ctx.refreshTimeline?.()])}
+            />
           )}
           </WithHisRecord>
         </Pane>

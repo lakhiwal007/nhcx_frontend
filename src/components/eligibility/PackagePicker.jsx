@@ -14,8 +14,9 @@ export default function PackagePicker({ correlationId, plan, startQuery = "", se
   const [page, setPage] = useState(0);
   const [kind, setKind] = useState(implantFor ? "Implant" : "Procedure");
   const implants = kind === "Implant";
+  const cyclic = kind === "Cyclic";
   const term = query.trim().length >= 2 ? query.trim() : "";
-  const { loading, rows, total, error } = usePlanPackages(correlationId, { category, q: term, kind, parent: implants ? implantFor : "", limit: PAGE, offset: page * PAGE });
+  const { loading, rows, total, error } = usePlanPackages(correlationId, { category, q: term, kind: cyclic ? "Procedure" : kind, flags: cyclic ? "cyclic" : "", parent: implants ? implantFor : "", limit: PAGE, offset: page * PAGE });
   const pages = Math.max(1, Math.ceil(total / PAGE));
 
   return (
@@ -26,7 +27,7 @@ export default function PackagePicker({ correlationId, plan, startQuery = "", se
       </div>
       <div className="cv-card-body cv-picker">
         <div className="cv-picker-filters">
-          {[["Procedure", "Packages"], ["Implant", "Implants"]].map(([value, label]) => (
+          {[["Procedure", "Packages"], ["Implant", "Implants"], ["Cyclic", "Cyclic"]].map(([value, label]) => (
             <button key={value} type="button" className="cv-fchip" aria-pressed={kind === value} onClick={() => { setKind(value); setQuery(""); setPage(0); if (value !== "Implant") onClearImplant?.(); }}>
               {label}
             </button>
@@ -40,7 +41,7 @@ export default function PackagePicker({ correlationId, plan, startQuery = "", se
         <div className="cv-picker-filters">
           <input
             className="cv-ctl"
-            placeholder={implants ? "Search by implant name or code" : "Search by package name or code"}
+            placeholder={implants ? "Search by implant name or code" : cyclic ? "Search cyclic packages by name or code" : "Search by package name or code"}
             aria-label="Search packages"
             value={query}
             onChange={(e) => { setQuery(e.target.value); setPage(0); }}
@@ -83,6 +84,7 @@ export default function PackagePicker({ correlationId, plan, startQuery = "", se
                     <td className="cv-mono">{b.code}</td>
                     <td>
                       {b.display || b.code}
+                      {!cyclic && yes(b.conditions?.CyclicProcedure) && <span className="cv-chip is-info cv-chip-after">Cyclic</span>}
                       {!category && b.category_display && <div className="cv-card-meta">{b.category_display}</div>}
                     </td>
                     <td className="is-num">{b.rate != null ? formatMoney(b.rate) : "—"}</td>
@@ -103,7 +105,7 @@ export default function PackagePicker({ correlationId, plan, startQuery = "", se
               {!loading && !error && rows.length === 0 && (
                 <tr>
                   <td colSpan={5} className="cv-card-meta">
-                    {term ? `No match for "${term}".` : implants ? "The plan lists no implant here." : "No package in this speciality."}
+                    {term ? `No match for "${term}".` : implants ? "The plan lists no implant here." : cyclic ? (category ? "No cyclic package in this speciality." : "This plan has no cyclic packages.") : "No package in this speciality."}
                   </td>
                 </tr>
               )}
@@ -111,7 +113,7 @@ export default function PackagePicker({ correlationId, plan, startQuery = "", se
           </table>
         </div>
         <div className="cv-pager">
-          <span>{total ? `Showing ${page * PAGE + 1}–${Math.min(total, (page + 1) * PAGE)} of ${count(total)}` : implants ? "No implants" : "No packages"}</span>
+          <span>{total ? `Showing ${page * PAGE + 1}–${Math.min(total, (page + 1) * PAGE)} of ${count(total)}` : implants ? "No implants" : cyclic ? "No cyclic packages" : "No packages"}</span>
           <button type="button" className="cv-btn" style={{ marginLeft: "auto" }} disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Previous</button>
           <button type="button" className="cv-btn" disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>Next</button>
         </div>

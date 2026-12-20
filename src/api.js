@@ -661,6 +661,20 @@ const MOCK_TREATMENT = [
 
 const mockTreatment = () => (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tr") === "1" ? MOCK_TREATMENT : null);
 
+const MOCK_PACKAGE_MONEY = {
+  above: { bill: 42000, bill_invoices: 1, packages: { chosen: 30500, approved: 12000, count: 2, unpriced: false }, compared_to: "approved", not_covered: 30000, hospital_absorbs: 30000, advance: 5000 },
+  below: { bill: 9000, bill_invoices: 1, packages: { chosen: 12000, approved: 12000, count: 1, unpriced: false }, compared_to: "approved", below_by: 3000 },
+  none: { bill: 6400, bill_invoices: 1 },
+};
+const mockPackageMoney = () => {
+  const key = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("pm") : null;
+  const money = key && MOCK_PACKAGE_MONEY[key];
+  if (!money) return undefined;
+  const share = window.__mockPatientShare;
+  if (!share || !money.not_covered) return money;
+  return { ...money, patient_share: share, hospital_absorbs: Math.max(money.not_covered - share.amount, 0) };
+};
+
 const mockEnhancementPreview = (preview) => {
   const key = mockEnhancementKey();
   const treatment = mockTreatment();
@@ -2230,6 +2244,7 @@ const mock = {
       payer_id: "1518@hcx",
       policy_number: "POL-91711234567890-2026",
       status: "complete",
+      package_money: mockPackageMoney(),
       current_step: journey.current_step,
       next_actions: journey.next_actions,
       stay: { admission_no: "IPD-2026-0412", admitted_at: "2026-05-04T10:40:00+05:30", admission_type: "emergency", ...(journey.claim_id ? { discharged_at: "2026-05-08T11:30:00+05:30", discharge_how: "Home, after surgery" } : {}) },
@@ -3004,6 +3019,11 @@ const mock = {
 
   patchCashlessPatientContext: async (cashless_case_id, data) => {
     await delay(800);
+    if (data?.patient_context && "patient_share" in data.patient_context) {
+      const share = data.patient_context.patient_share;
+      const labels = { outside_package: "A service outside any package, or care outside the PMJAY episode", patient_choice: "A room or extra the patient chose above their entitlement", other: "Another reason" };
+      window.__mockPatientShare = share ? { amount: Number(share.amount), reason: share.reason, reason_label: labels[share.reason], note: share.note, by_name: "Dr Admin", at: new Date().toISOString() } : null;
+    }
     return {
       status: "success",
       message: "Patient context updated",

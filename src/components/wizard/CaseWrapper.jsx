@@ -357,6 +357,8 @@ function CaseWorkspace({ reportCase }) {
     approved: approvedAmount && { label: approvedAmount.word === "approved" ? "Approved" : "Authorised", value: approvedAmount.value },
     payable,
     estimate: payable != null && timeline?.money_ledger?.patient_payable?.confidence === "estimated",
+    hisBill: caseRecord.full?.package_money?.bill ?? null,
+    notCovered: caseRecord.full?.package_money?.not_covered ?? null,
   };
   const preauthRef = caseState.preauthRef || effectiveCase.preauth_ref;
   const preauthDecision = caseState.preauthDecision || effectiveCase.preauth_status;

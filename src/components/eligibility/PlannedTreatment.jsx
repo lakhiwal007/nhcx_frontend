@@ -2,6 +2,7 @@ import { formatDate, formatMoney, humanize } from "../../lib/format.js";
 import Dropdown from "../ui/Dropdown";
 import PackagePicker from "./PackagePicker";
 import PackageLines from "./PackageLines";
+import PackageMoneyLine from "./PackageMoneyLine";
 
 const yes = (v) => /^(y|yes|true|1)$/i.test(String(v ?? "").trim());
 
@@ -15,7 +16,16 @@ const VISIT_ROWS = [
   ["OPD visit", (v) => (v.visit_type === "opd" && v.admitted_on ? formatDate(v.admitted_on) : null)],
 ];
 
-function ChoosePackage({ choice, visit, plan, planCorrelationId, startQuery, searchTerms }) {
+function chosenTotal(chosen) {
+  return chosen.reduce((sum, pkg) => {
+    const tier = pkg.tiers?.find((t) => t.code === pkg.modifier_code);
+    const unit = pkg.typed ? pkg.amount : (tier?.rate ?? pkg.rate);
+    const quantity = Number(pkg.quantity) > 0 ? Number(pkg.quantity) : 1;
+    return unit != null && unit !== "" ? sum + Number(unit) * quantity : sum;
+  }, 0);
+}
+
+function ChoosePackage({ choice, visit, plan, planCorrelationId, startQuery, searchTerms, money }) {
   const facts = visit ? VISIT_ROWS.map(([label, read]) => [label, read(visit)]).filter(([, value]) => value) : [];
   return (
     <div className="cv-split">
@@ -46,6 +56,7 @@ function ChoosePackage({ choice, visit, plan, planCorrelationId, startQuery, sea
                   <span className="cv-chosen-name">
                     <strong>{pkg.name}</strong> <span className="cv-mono cv-card-meta">{pkg.code}</span>
                     {pkg.kind === "Implant" && <span className="cv-chip is-info cv-chip-after">Implant</span>}
+                    {pkg.cyclic && <span className="cv-chip is-info cv-chip-after">Cyclic · one scan per cycle</span>}
                   </span>
                   <button type="button" className="cv-btn" onClick={() => choice.onRemove(pkg.code)}>
                     Remove
@@ -99,6 +110,7 @@ function ChoosePackage({ choice, visit, plan, planCorrelationId, startQuery, sea
             );
           })}
           {choice.chosen.length === 0 && <div className="cv-card-meta">None yet. Pick a package from the plan.</div>}
+          {money && <PackageMoneyLine money={money} draftTotal={chosenTotal(choice.chosen)} />}
         </div>
       </section>
       <PackagePicker
@@ -117,8 +129,8 @@ function ChoosePackage({ choice, visit, plan, planCorrelationId, startQuery, sea
   );
 }
 
-export default function PlannedTreatment({ procedures, packages, checks, source, planReady, choice, visit, plan, planCorrelationId, startQuery, searchTerms, treatment, onChange }) {
-  if (choice?.active) return <ChoosePackage choice={choice} visit={visit} plan={plan} planCorrelationId={planCorrelationId} startQuery={startQuery} searchTerms={searchTerms} />;
+export default function PlannedTreatment({ procedures, packages, checks, source, planReady, choice, visit, plan, planCorrelationId, startQuery, searchTerms, treatment, onChange, money }) {
+  if (choice?.active) return <ChoosePackage choice={choice} visit={visit} plan={plan} planCorrelationId={planCorrelationId} startQuery={startQuery} searchTerms={searchTerms} money={money} />;
 
   return (
     <section className="cv-card" aria-label="Planned treatment">
@@ -133,6 +145,11 @@ export default function PlannedTreatment({ procedures, packages, checks, source,
         {source && <span className="cv-card-meta">{source === "override" ? "Chosen at the desk" : `From the ${humanize(source).toLowerCase()}`}</span>}
       </div>
       {treatment?.length > 0 && <PackageLines lines={treatment} />}
+      {money && (
+        <div className="cv-card-body">
+          <PackageMoneyLine money={money} />
+        </div>
+      )}
       {treatment?.length > 0 ? null : procedures.length === 0 ? (
         <div className="cv-card-body">
           No procedure recorded. Ask the doctor to add it, then resend.
