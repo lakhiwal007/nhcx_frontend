@@ -1,0 +1,55 @@
+export const yes = (v) => /^(y|yes|true|1)$/i.test(String(v ?? "").trim());
+
+export const tiersOf = (benefit) => (benefit?.extras || []).filter((x) => x.code && Number(x.rate) > 0 && /strat/i.test(`${x.type || ""} ${x.code}`)).map((x) => ({ code: x.code, label: x.label || x.code, rate: Number(x.rate) }));
+
+export const parentsOf = (benefit) => String(benefit?.conditions?.ParentProcedure || "").toUpperCase().split(/[ ,]+/).filter((c) => c && c !== "NA");
+
+export const implantsOf = (benefit) => (benefit?.extras || []).filter((x) => /implant/i.test(String(x.type || "")) && x.code).map((x) => String(x.code).toUpperCase());
+
+export const cyclesOf = (benefit) => {
+  if (!yes(benefit.conditions?.CyclicProcedure)) return null;
+  const max = Number.parseInt(benefit.conditions?.MaximumCyclesAllowed, 10);
+  return max > 0 ? max : null;
+};
+
+export const allowedOf = (benefit) => {
+  if (!benefit || yes(benefit.conditions?.CyclicProcedure)) return null;
+  const max = Number.parseInt(benefit.conditions?.QuantityAllowed, 10);
+  return max > 0 ? max : null;
+};
+
+export const packageChoice = (benefit) => ({
+  code: benefit.code,
+  name: benefit.display || benefit.code,
+  category: benefit.category_code || undefined,
+  modifier_code: "",
+  tiers: tiersOf(benefit),
+  unspecified: yes(benefit.conditions?.Unspecified) || /^[A-Z]{2}(U100|215)$/i.test(String(benefit.code)),
+  kind: benefit.kind,
+  needsImplant: benefit.kind !== "Implant" && yes(benefit.conditions?.ImplantApplicable),
+  parents: parentsOf(benefit),
+  implantCodes: implantsOf(benefit),
+  cycles: cyclesOf(benefit),
+  cyclic: yes(benefit.conditions?.CyclicProcedure),
+  allowed: allowedOf(benefit),
+  quantity: cyclesOf(benefit) || 1,
+  typed: yes(benefit.conditions?.Unspecified) || /^[A-Z]{2}(U100|215)$/i.test(String(benefit.code)) || (benefit.kind === "Implant" && !(Number(benefit.rate) > 0)),
+  rate: benefit.rate,
+});
+
+export const byPackage = (lines) =>
+  lines.reduce((acc, line) => {
+    const same = acc.find((held) => held.code === line.code);
+    if (!same) return [...acc, { ...line }];
+    same.quantity = Number(same.quantity ?? 1) + Number(line.quantity ?? 1);
+    return acc;
+  }, []);
+
+export const packageRow = (p) => ({
+  code: p.code,
+  name: p.name,
+  ...(p.category ? { category: p.category } : {}),
+  ...(p.modifier_code ? { modifier_code: p.modifier_code } : {}),
+  ...(Number(p.quantity) > 1 ? { quantity: Number(p.quantity) } : {}),
+  ...(p.typed && Number(p.amount) > 0 ? { amount: Number(p.amount) } : {}),
+});

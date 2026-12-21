@@ -15,7 +15,7 @@ import { useCaseLock } from "../../hooks/case/useCaseLock";
 import { useEnhancement } from "../../hooks/workflow/useEnhancement";
 import PackageLines from "../eligibility/PackageLines";
 import { WithHisRecord } from "../eligibility/HisRecord";
-import PackagePicker from "../eligibility/PackagePicker";
+import PlannedTreatment from "../eligibility/PlannedTreatment";
 import { useSendGate } from "../../hooks/util/useSendGate";
 import { fieldList } from "../case/forms/fieldLabels";
 import { buildEnhancementChecklist, firstEnhancementItem } from "../case/preauth/enhancementChecklist";
@@ -50,6 +50,9 @@ export default function PreauthEnhancement({ ctx }) {
   const groups = buildEnhancementChecklist({
     patientMissing: e.patientMissing.length,
     hisMissing: e.hisBlockers.length,
+    packages: !!e.treatment,
+    picked: e.picked.length,
+    packageAsk: e.packageAsk,
     procedures: e.newProcedures.length,
     proceduresKept: e.newProcedures.filter(e.procedureKept).length,
     lines: e.newItems.length,
@@ -63,6 +66,12 @@ export default function PreauthEnhancement({ ctx }) {
     reasonGiven: !e.missingReason,
     locked,
   });
+  const visit = ctx.caseRecord?.visit || null;
+  const searchTerms = [...(visit?.procedures || []), ...(visit?.diagnoses || []), visit?.diagnosis]
+    .map((term) => String(term || "").trim())
+    .filter((term, i, all) => term.length >= 2 && all.indexOf(term) === i)
+    .slice(0, 8);
+  const choice = { ...e.choice, onBrowse: () => navigate("../prep") };
   const blockers = groups.flatMap((g) => g.rows).filter((r) => r.blocks);
   const canSubmit = !locked && !blockedReason && !e.send.busy && e.missingFields.length === 0 && e.missingDocs.length === 0 && !e.missingReason && (e.revisedDelta ?? 0) > 0;
   const open = pane.picked || firstEnhancementItem(groups);
@@ -193,7 +202,7 @@ export default function PreauthEnhancement({ ctx }) {
             {e.treatment ? (
               <>
                 <div className="cv-card-intro">
-                  Add the new package from the plan.
+                  Pick the extra package from the plan, with its ward tier, quantity or implant, then save.
                   {e.setPackages.error && ` ${e.setPackages.error}`}
                 </div>
                 <PackageLines lines={e.treatment} onRemove={locked ? undefined : e.removePackage} onAddCycle={locked ? undefined : e.addCycle} busy={e.setPackages.busy} />
@@ -222,15 +231,22 @@ export default function PreauthEnhancement({ ctx }) {
             )}
           </section>
           {e.treatment && !locked && (
-            <div className="cv-pane-action">
-              <PackagePicker
-                correlationId={e.planCorrelationId}
+            <>
+              <PlannedTreatment
+                choice={choice}
+                visit={visit}
                 plan={ctx.caseRecord?.insurance_plan}
-                chosenCodes={new Set(e.treatment.filter((line) => line.status !== "rejected").map((line) => String(line.code)))}
-                onChoose={e.addPackage}
-                onBrowse={() => navigate("../prep")}
+                planCorrelationId={e.planCorrelationId}
+                startQuery={searchTerms[0] || ""}
+                searchTerms={searchTerms}
               />
-            </div>
+              <div className="cv-pane-action">
+                {e.packageAsk && <div className="cv-card-meta is-bad">{e.packageAsk}</div>}
+                <button type="button" className="cv-btn is-primary" disabled={e.picked.length === 0 || !!e.packageAsk || e.setPackages.busy} onClick={e.savePicked}>
+                  {e.setPackages.busy ? "Saving…" : "Save the packages"}
+                </button>
+              </div>
+            </>
           )}
           </WithHisRecord>
         </Pane>

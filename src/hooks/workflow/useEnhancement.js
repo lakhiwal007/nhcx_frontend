@@ -3,6 +3,8 @@ import { api, markHandled } from "../../api";
 import { useSend } from "../util/useSend";
 import { useCaseDocuments } from "../case/useCaseDocuments";
 import { CLAIM_WITH_PAYER } from "../../components/case/frame/caseStages";
+import { usePlannedPackages } from "./useEligibility";
+import { packageChoice, packageRow, parentsOf, implantsOf } from "../../components/eligibility/packageChoice";
 
 const HIS_BLOCKERS = new Set(["diagnoses", "items", "preauth_ref"]);
 export const REVISED_ESTIMATE = { category: "revised_estimate", name: "Revised estimate", code: "REVISED_ESTIMATE", optional: true };
@@ -125,6 +127,44 @@ export function useEnhancement(ctx, { onSent } = {}) {
   );
   const addPackage = (benefit) => setPackages.run([...liveLines.map(lineRow), { code: benefit.code, name: benefit.display || benefit.code, ...(benefit.category_code ? { category: benefit.category_code } : {}) }]);
   const removePackage = (line) => setPackages.run(liveLines.filter((held) => held.line_no !== line.line_no).map(lineRow));
+  const planCorrelationId = preview?.plan_correlation_id || null;
+  const plannedPackages = usePlannedPackages(planCorrelationId, [...new Set(liveLines.map((line) => String(line.code ?? "")).filter((c) => c.length >= 2))]);
+  const [picked, setPicked] = useState([]);
+  const [implantFor, setImplantFor] = useState("");
+  const heldChoices = liveLines.map((line) => ({
+    code: line.code,
+    kind: line.kind,
+    needsImplant: false,
+    parents: parentsOf(plannedPackages[String(line.code)]),
+    implantCodes: implantsOf(plannedPackages[String(line.code)]),
+  }));
+  const everyPackage = [...heldChoices, ...picked];
+  const tierMissing = picked.filter((p) => p.tiers?.length > 0 && !p.modifier_code);
+  const overAllowed = picked.filter((p) => p.allowed && Number(p.quantity) > p.allowed);
+  const implantMissing = picked.filter((p) => p.needsImplant && !everyPackage.some((i) => i.kind === "Implant" && (p.implantCodes?.includes(String(i.code).toUpperCase()) || i.parents?.includes(String(p.code).toUpperCase()))));
+  const packageAsk = tierMissing.length
+    ? `Choose a ward tier for ${tierMissing.map((p) => p.code).join(", ")}.`
+    : overAllowed.length
+      ? `Change the quantity of ${overAllowed.map((p) => p.code).join(", ")} to ${overAllowed[0].allowed}.`
+      : implantMissing.length
+        ? `Add an implant for ${implantMissing.map((p) => p.code).join(", ")}.`
+        : null;
+  const choice = {
+    active: true,
+    chosen: picked,
+    sending: setPackages.busy,
+    onRemove: (code) => setPicked((prev) => prev.filter((p) => String(p.code) !== String(code))),
+    onBrowse: () => {},
+    implantFor,
+    implantMissing: new Set(implantMissing.map((p) => String(p.code))),
+    onFindImplant: (code) => setImplantFor(code ? String(code) : ""),
+    onChoose: (benefit) => setPicked((prev) => (prev.some((p) => String(p.code) === String(benefit.code)) ? prev : [...prev, packageChoice(benefit)])),
+    onEdit: (code, patch) => setPicked((prev) => prev.map((p) => (String(p.code) === String(code) ? { ...p, ...patch } : p))),
+  };
+  const savePicked = () => setPackages.run([...liveLines.map(lineRow), ...picked.map(packageRow)]).then((res) => {
+    if (res) setPicked([]);
+    return res;
+  });
   const addCycle = (line) => setPackages.run([...liveLines.map(lineRow), { code: line.code, name: line.display, ...(line.category_code ? { category: line.category_code } : {}) }]);
 
   const send = useSend(
@@ -181,7 +221,12 @@ export function useEnhancement(ctx, { onSent } = {}) {
     missingReason,
     itemKey,
     treatment,
-    planCorrelationId: preview?.plan_correlation_id || null,
+    planCorrelationId,
+    plannedPackages,
+    choice,
+    picked,
+    packageAsk,
+    savePicked,
     setPackages,
     addPackage,
     removePackage,

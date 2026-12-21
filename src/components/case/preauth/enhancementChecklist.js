@@ -11,7 +11,19 @@ export function buildEnhancementChecklist(f) {
   const rows = [
     f.patientMissing > 0 && { id: "details", group: "patient", name: "Patient details", tone: "bad", fact: `${f.patientMissing} missing`, blocks: true },
     f.hisMissing > 0 && { id: "lines", group: "treatment", name: "Hospital records", tone: "bad", fact: `${f.hisMissing} missing`, blocks: true, his: true },
-    countRow("procedures", "New procedures", f.proceduresKept, f.procedures),
+    !f.packages && countRow("procedures", "New procedures", f.proceduresKept, f.procedures),
+    f.packages && {
+      id: "procedures",
+      group: "treatment",
+      name: "Package to add",
+      ...(f.packageAsk
+        ? { tone: "bad", fact: "Needs a choice", blocks: true }
+        : f.picked > 0
+          ? { tone: "warn", fact: `${f.picked} chosen, not saved`, blocks: true }
+          : f.delta > 0
+            ? { tone: "ok", fact: "Added" }
+            : { tone: "bad", fact: "None added yet", blocks: true }),
+    },
     !f.hisMissing && countRow("lines", "New lines", f.linesKept, f.lines),
     {
       id: "revised",

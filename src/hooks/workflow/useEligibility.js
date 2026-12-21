@@ -23,7 +23,7 @@ const sumInsuredMessage = (message) => {
   return text.includes("sum_insured_exceeded") || text.toLowerCase().includes("exceeds policy sum insured") ? text : null;
 };
 
-function usePlannedPackages(correlationId, codes) {
+export function usePlannedPackages(correlationId, codes) {
   const [byCode, setByCode] = useState({});
   const key = codes.join("|");
   useEffect(() => {
