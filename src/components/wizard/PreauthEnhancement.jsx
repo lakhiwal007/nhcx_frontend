@@ -193,7 +193,7 @@ export default function PreauthEnhancement({ ctx }) {
         )}
 
         <Pane id="procedures">
-          <WithHisRecord visit={ctx.caseRecord?.visit}>
+          <WithHisRecord visit={e.treatment && !locked ? null : ctx.caseRecord?.visit}>
           <section className="cv-card" aria-label="New procedures">
             <div className="cv-card-head">
               <h2 className="cv-card-title">New procedures</h2>
