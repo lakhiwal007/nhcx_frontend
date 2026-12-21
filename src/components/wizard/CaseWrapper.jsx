@@ -215,6 +215,17 @@ function CaseWorkspace({ reportCase }) {
   });
   const cashlessCase = caseRecord.record;
   const overrideCase = caseRecord.override;
+  const recordPreauthId = caseRecord.full?.preauth?.correlation_id || null;
+  const recordPreauthDecision = caseRecord.full?.preauth?.decision || null;
+  const seenPreauth = useRef(null);
+  useEffect(() => {
+    if (!recordPreauthId) return;
+    const fresh = recordPreauthId !== seenPreauth.current;
+    seenPreauth.current = recordPreauthId;
+    if (fresh && caseState.preauthCorrelationId && recordPreauthId !== caseState.preauthCorrelationId) {
+      updateCaseState({ preauthCorrelationId: recordPreauthId, preauthDecision: recordPreauthDecision });
+    }
+  }, [recordPreauthId, recordPreauthDecision, caseState.preauthCorrelationId, updateCaseState]);
   const resetCase = useCallback(() => {
     setSeed(null);
     overrideCase(() => null);
