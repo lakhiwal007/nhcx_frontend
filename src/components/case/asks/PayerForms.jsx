@@ -5,6 +5,8 @@ import { Drawer } from "../../ui/Overlay";
 
 const LEG_LABEL = { preauth: "pre-auth", claim: "claim" };
 const NO_INPUT = ["group", "display"];
+const INJURY_DETAIL = /incident/i;
+const MEDICO_LEGAL = /medico\s*-?\s*legal/i;
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 
 const readFile = (file) =>
@@ -53,7 +55,7 @@ function DropZone({ id, file, loadFile, disabled, onFile }) {
   );
 }
 
-function Question({ item, number, value, file, loadFile, disabled, onChange, onFile }) {
+function Question({ item, number, value, file, loadFile, disabled, missing, required, onChange, onFile }) {
   const id = `pf-${item.linkId}`;
   if (item.type === "group") return <div className="pf-group" style={{ marginLeft: `${(item.depth || 0) * 16}px` }}>{item.text}</div>;
   if (item.type === "display") return <div className="pf-display" style={{ marginLeft: `${(item.depth || 0) * 16}px` }}>{item.text}</div>;
@@ -92,11 +94,11 @@ function Question({ item, number, value, file, loadFile, disabled, onChange, onF
       );
   }
   return (
-    <div className="pf-question">
+    <div className={`pf-question${missing ? " is-missing" : ""}`} data-link={item.linkId}>
       <label htmlFor={id} id={`${id}-label`} className="pf-label">
         <span className="pf-num">{number}</span>
         <span>{item.text || item.linkId}</span>
-        {item.required && <span className="pf-req">Required</span>}
+        {required && <span className="pf-req">Required</span>}
       </label>
       {input}
       {item.initial && !value && item.type !== "attachment" && <div className="pf-hint">The payer's default: {item.initial}</div>}
@@ -111,6 +113,7 @@ export default function FormEditor({ caseId, stage, form, readOnly, lockedBy, on
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [warnedClose, setWarnedClose] = useState(false);
+  const [askedRequired, setAskedRequired] = useState(false);
 
   const pickFile = async (linkId, file) => {
     if (!file) return;
@@ -128,6 +131,11 @@ export default function FormEditor({ caseId, stage, form, readOnly, lockedBy, on
   };
 
   const save = async () => {
+    if (requiredLeft.length > 0 && !askedRequired) {
+      setAskedRequired(true);
+      document.querySelector(`.pf-question[data-link="${requiredLeft[0].linkId}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -147,6 +155,11 @@ export default function FormEditor({ caseId, stage, form, readOnly, lockedBy, on
   const asked = form.items.filter((it) => !NO_INPUT.includes(it.type));
   const answered = asked.filter((it) => (it.type === "attachment" ? files[it.linkId] || it.file : String(values[it.linkId] ?? "").trim())).length;
   const numbers = Object.fromEntries(asked.map((it, i) => [it.linkId, i + 1]));
+  const filled = (it) => (it.type === "attachment" ? !!(files[it.linkId] || it.file) : String(values[it.linkId] ?? "").trim() !== "");
+  const medicoLegal = asked.find((it) => MEDICO_LEGAL.test(it.text || ""));
+  const isRequired = (it) => it.required && (!INJURY_DETAIL.test(it.text || "") || !medicoLegal || String(values[medicoLegal.linkId] ?? "").trim().toLowerCase() === "yes");
+  const requiredLeft = form.consent ? [] : asked.filter((it) => isRequired(it) && !filled(it));
+  const askingRequired = askedRequired && requiredLeft.length > 0;
   const dirty = !readOnly && (Object.keys(files).length > 0 || asked.some((it) => it.type !== "attachment" && String(values[it.linkId] ?? "") !== String(it.answer ?? "")));
   const close = () => {
     if (dirty && !warnedClose) {
@@ -169,7 +182,7 @@ export default function FormEditor({ caseId, stage, form, readOnly, lockedBy, on
           <>
             <span className="pf-count">{answered} of {asked.length} answered{dirty ? " · not saved" : ""}</span>
             <Button write variant="primary" onClick={save} disabled={saving}>
-              {saving ? "Saving…" : "Save answers"}
+              {saving ? "Saving…" : askingRequired ? "Save anyway" : "Save answers"}
             </Button>
           </>
         )
@@ -192,6 +205,11 @@ export default function FormEditor({ caseId, stage, form, readOnly, lockedBy, on
       )}
       {warnedClose && dirty && <div className="ep-notice is-bad">Answers not saved. Save, or close again to drop them.</div>}
       {error && <div className="ep-notice is-bad">{error}</div>}
+      {askingRequired && (
+        <div className="ep-notice is-bad">
+          {requiredLeft.length === 1 ? "1 required answer is blank" : `${requiredLeft.length} required answers are blank`}: {requiredLeft.map((it) => it.text || it.linkId).join(", ")}. Fill {requiredLeft.length === 1 ? "it" : "them"}, or save anyway; the payer needs {requiredLeft.length === 1 ? "it" : "them"} before the request can be sent.
+        </div>
+      )}
       <div className="pf-form">
       {form.items.map((it) => (
         <Question
@@ -202,6 +220,8 @@ export default function FormEditor({ caseId, stage, form, readOnly, lockedBy, on
           file={files[it.linkId] || it.file}
           loadFile={it.file ? () => api.getCaseFile(caseId, { stage, form_url: form.url, link_id: it.linkId }) : undefined}
           disabled={readOnly}
+          missing={askingRequired && requiredLeft.some((r) => r.linkId === it.linkId)}
+          required={isRequired(it)}
           onChange={(v) => setValues((prev) => ({ ...prev, [it.linkId]: v }))}
           onFile={(f) => pickFile(it.linkId, f)}
         />

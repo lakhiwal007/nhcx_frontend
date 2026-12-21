@@ -488,6 +488,8 @@
 .pf-question { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--cv-line); border-radius: var(--radius-md); background: var(--bg-card); }
 .pf-label { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--text-main); font-size: 13.5px; font-weight: 600; }
 .pf-num { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px; background: color-mix(in srgb, var(--cv-primary) 12%, transparent); color: var(--cv-primary); font-size: 11.5px; font-weight: 600; flex: none; }
+.pf-question.is-missing { border-color: var(--cv-bad); }
+.pf-question.is-missing .pf-req { background: color-mix(in srgb, var(--cv-bad) 14%, transparent); color: var(--cv-bad); }
 .pf-req { padding: 1px 6px; border-radius: 4px; background: color-mix(in srgb, var(--cv-warn) 12%, transparent); color: var(--cv-warn); font-size: 11px; font-weight: 500; }
 .pf-hint { color: var(--cv-soft); font-size: 12.5px; }
 .pf-question .cv-ctl { box-sizing: border-box; width: 100%; height: 40px; border: 1px solid var(--border-hover); background: var(--bg-card); color: var(--text-main); }
