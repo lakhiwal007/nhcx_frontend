@@ -40,7 +40,8 @@ export default function PreauthEnhancement({ ctx }) {
 
   const preview = e.preview;
   const notEnhanceable = preview && (preview.status === "not_found" || !preview.enhanceable);
-  const blockedReason = e.unavailable || (notEnhanceable ? preview.reason || "Nothing new to ask for" : null);
+  const canAddPackage = !!e.treatment && preview?.status !== "not_found";
+  const blockedReason = e.unavailable || (notEnhanceable && !canAddPackage ? preview.reason || "Nothing new to ask for" : null);
 
   const authorizedItems = preview?.authorized?.items || [];
   const authorizedTotal = preview?.authorized?.total_amount;
