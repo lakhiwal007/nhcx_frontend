@@ -9,10 +9,18 @@ export const SEND_ROWS = ["discharge", "final", "decision"];
 
 const LEFT_LABELS = { DTH: "Home", DTM: "Death", LAMA: "LAMA", DAMA: "DAMA" };
 
-function sessionsRow(cycle) {
+function afterDischarge(cycle, dischargedAt) {
+  if (!dischargedAt || !String(dischargedAt).includes("T")) return null;
+  const left = new Date(dischargedAt).getTime();
+  return (cycle.packages || [cycle]).flatMap((p) => p.sessions).find((s) => s.ended_at && new Date(s.ended_at).getTime() > left) || null;
+}
+
+function sessionsRow(cycle, dischargedAt) {
   const count = cycle.sessions.length;
   const row = { id: "sessions", group: "patient", name: "Sessions" };
   if (!count) return { ...row, tone: "bad", blocks: true, fact: "0 recorded" };
+  const late = afterDischarge(cycle, dischargedAt);
+  if (late) return { ...row, tone: "bad", blocks: true, fact: `Session ${late.number} is after the discharge time`, act: "Fix", open: "left" };
   const short = shortPacks(cycle);
   if (short.length) {
     const done = short.reduce((n, p) => n + p.sessions.length, 0);
@@ -24,9 +32,9 @@ function sessionsRow(cycle) {
   return { ...row, tone: "ok", fact };
 }
 
-function verifyRow(biometric) {
+function verifyRow(biometric, dischargedAt) {
   if (biometric?.waived) return { id: "verify", group: "patient", name: "Verify the patient", tone: "ok", fact: "Not needed for a newborn", act: "View" };
-  if (biometric?.sessions) return sessionsRow(biometric.sessions);
+  if (biometric?.sessions) return sessionsRow(biometric.sessions, dischargedAt);
   if (!biometric?.required) return null;
   const row = { id: "verify", group: "patient", name: "Verify the patient" };
   if (biometric.current) return { ...row, tone: "ok", fact: "Verified" };
@@ -42,7 +50,7 @@ function patientRows(f) {
     name: "How they left",
     ...(f.dischargeMissing ? { tone: "bad", fact: `${f.dischargeMissing} missing`, blocks: true } : { tone: "ok", fact: LEFT_LABELS[f.dischargeType] || "Recorded" }),
   };
-  return [verifyRow(f.biometric), details, newborn, left];
+  return [verifyRow(f.biometric, f.dischargedAt), details, newborn, left];
 }
 
 function stayRow(f) {

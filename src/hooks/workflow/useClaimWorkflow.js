@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, markHandled } from "../../api";
 import { useSend } from "../util/useSend";
 import { useCaseDocuments } from "../case/useCaseDocuments";
@@ -89,10 +89,15 @@ export function useClaimWorkflow(ctx, { navState = {}, biometric = null, locked 
   const recordFinal = caseRecord?.claim?.final_correlation_id;
   const recordDischarge = caseRecord?.claim?.discharge_correlation_id;
   const recordLeg = caseRecord?.legs?.claim;
+  const seenRecord = useRef({});
   useEffect(() => {
     if (recordFinal !== undefined) {
-      if (recordFinal && !finalId && recordLeg !== "draft") updateCaseState({ claimCorrelationId: recordFinal });
-      if (recordDischarge && !dischargeId) updateCaseState({ dischargeCorrelationId: recordDischarge });
+      const seen = seenRecord.current;
+      const newFinal = recordFinal && recordFinal !== seen.final;
+      const newDischarge = recordDischarge && recordDischarge !== seen.discharge;
+      seenRecord.current = { final: recordFinal, discharge: recordDischarge };
+      if (recordFinal && recordLeg !== "draft" && (!finalId || (newFinal && recordFinal !== finalId))) updateCaseState({ claimCorrelationId: recordFinal });
+      if (recordDischarge && (!dischargeId || (newDischarge && recordDischarge !== dischargeId))) updateCaseState({ dischargeCorrelationId: recordDischarge });
       return;
     }
     if (!recordClaim || finalId) return;
@@ -199,6 +204,7 @@ export function useClaimWorkflow(ctx, { navState = {}, biometric = null, locked 
     dischargeRequired: !!dischargeRules?.required,
     dischargeMissing: dischargeMissing.length,
     dischargeType: draft?.discharge?.type,
+    dischargedAt: draft?.discharge?.discharged_at,
     hasPreauthRef,
     preauthRef: draft?.preauth_ref,
     dischargeDate: draft?.discharge_date || draft?.discharge?.discharged_at,
