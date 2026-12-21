@@ -14,7 +14,17 @@ const NEWBORN_PROOFS = [
 const photoSrc = (photo) =>
   !photo ? null : /^https?:/i.test(photo) ? photo : `data:image/${photo.startsWith("iVBOR") ? "png" : "jpeg"};base64,${photo}`;
 
-export default function Members({ members, chosenId, choosing, onChoose, canChoose, newborn, savingNewborn, canEditNewborn, onNewborn, error }) {
+const NEWBORN_MAX_YEARS = 6;
+
+const overNewbornAge = (dob) => {
+  const born = dob ? new Date(dob) : null;
+  if (!born || Number.isNaN(born.getTime())) return false;
+  const limit = new Date();
+  limit.setFullYear(limit.getFullYear() - NEWBORN_MAX_YEARS);
+  return born < limit;
+};
+
+export default function Members({ members, chosenId, choosing, onChoose, canChoose, newborn, patientDob, savingNewborn, canEditNewborn, onNewborn, error }) {
   const many = members.length > 1;
   const label = newborn ? "This is the parent" : "This is the patient";
   return (
@@ -99,6 +109,11 @@ export default function Members({ members, chosenId, choosing, onChoose, canChoo
           </>
         ) : (
           <span className="cv-card-meta">Baby without a member id? Pick the parent.</span>
+        )}
+        {newborn && overNewbornAge(patientDob) && (
+          <div className="cv-notice is-warn" style={{ flexBasis: "100%" }}>
+            <div className="cv-notice-body">This child is older than {NEWBORN_MAX_YEARS}. PMJAY takes a newborn only up to that age, so treat them on their own card instead.</div>
+          </div>
         )}
       </div>
     </section>

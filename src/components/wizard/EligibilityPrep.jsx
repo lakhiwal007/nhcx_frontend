@@ -1,3 +1,4 @@
+import { lateAdmissionNote } from "../registry/registryUtil";
 import BackButton from "../ui/BackButton";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -152,16 +153,17 @@ export default function EligibilityPrep({ ctx }) {
   const canProceed = nextActionsAllow && !notInForce;
 
   const closed = !!ctx.caseClosed || full?.status === "closed";
+  const lateNote = lateAdmissionNote({ started_at: full?.stay?.admitted_at, visit_type: full?.stay?.visited_at ? "opd" : "ipd" });
   const refused = checks ? [["policy", checks.validation], ["benefits", checks.benefits], ["authorisation", checks.auth]].filter(([, check]) => check.state === "error") : [];
   const refusedChecks = refused.map(([name]) => name);
   const refusedReason = refused.flatMap(([, check]) => check.sub?.errors || []).map((err) => err?.message || err?.code).find(Boolean) || null;
   const coverText = inforce ? "Policy in force." : checks?.validation.state === "pending" && checks.validation.sub && checks.validation.sub.status !== "not_found" ? "Cover check with the payer." : checks?.validation.sub?.status === "not_found" ? "Policy not checked yet." : "Plan loaded.";
   const verdict = closed
     ? { tone: "todo", label: "Closed", text: "Case closed. Reopen to continue." }
-    : needsRetry
+    : needsRetry && !choosing
     ? { tone: "bad", label: "Check failed", text: full?.prepare_error?.message || "Couldn't send the request.", next: "Send again. Still failing? Check the policy." }
     : choosing && !notInForce
-      ? { tone: "todo", label: "Choose the package", text: `${coverText} ${tierMissing.length ? `Choose a ward tier for ${tierMissing.map((p) => p.code).join(", ")}.` : quantityAsk ? quantityAsk : implantMissing.length ? `Add an implant for ${implantMissing.map((p) => p.code).join(", ")}.` : chosen.length ? "Send the checks." : "Pick a package on Treatment."}` }
+      ? { tone: "todo", label: "Choose the package", text: `${needsRetry ? "The first check did not reach the payer. " : ""}${coverText} ${tierMissing.length ? `Choose a ward tier for ${tierMissing.map((p) => p.code).join(", ")}.` : quantityAsk ? quantityAsk : implantMissing.length ? `Add an implant for ${implantMissing.map((p) => p.code).join(", ")}.` : chosen.length ? "Send the checks." : "Pick a package on Treatment."}` }
       : waitingOn === "plan" && isStalePending
         ? {
             tone: "warn",
@@ -393,6 +395,11 @@ export default function EligibilityPrep({ ctx }) {
           <BiometricCard key={full?.newborn ? "newborn" : "patient"} caseId={caseId} stage="Preauth" readOnly={locked} onCard={setBiometric} onVerified={() => pane.setPicked("verify")} />
         </Pane>
         <Pane id="who">
+          {lateNote && !closed && (
+            <div className="cv-notice is-warn">
+              <div className="cv-notice-body">{lateNote}</div>
+            </div>
+          )}
           {members.length > 0 ? (
             <Members
               members={members}
@@ -404,6 +411,7 @@ export default function EligibilityPrep({ ctx }) {
               }}
               canChoose={(members.length > 1 || !!full?.newborn) && !locked && !!caseId}
               newborn={full?.newborn || null}
+              patientDob={patient?.dob}
               savingNewborn={e.setNewborn.busy}
               canEditNewborn={!locked && !!caseId}
               onNewborn={(next) => {

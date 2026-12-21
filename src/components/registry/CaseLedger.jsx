@@ -12,7 +12,7 @@ import { taskLabel } from "../../domain/tasks";
 import { isPaymentPending } from "../../domain/caseStatus.js";
 import { awaitsAnswer, commHeadline, commPreview, hospitalParts } from "../../domain/communications";
 import DiagnosisList from "../ui/DiagnosisList";
-import { STANDING_LABELS, admissionLabel, admissionMoney, amountOf, billingLabel, casesOfVisit, isOpd, isOpenCase, latestVisitOfKind, money, stayDates, visitDiagnoses, visitLabel, visitStanding } from "./registryUtil";
+import { STANDING_LABELS, admissionLabel, admissionMoney, amountOf, billingLabel, casesOfVisit, isOpd, isOpenCase, latestVisitOfKind, money, lateAdmissionNote, stayDates, visitDiagnoses, visitLabel, visitStanding } from "./registryUtil";
 
 function Ledger({ columns, rows, label, empty }) {
   if (!rows.length) return <p className="pt-empty">{empty}</p>;
@@ -291,6 +291,7 @@ export function AdmissionDrawer({ visit, allVisits = [], onClose, onStart, onRes
   const dx = visitDiagnoses(v);
   const standing = open && !openCase ? visitStanding(v, allVisits) : null;
   const offLatest = OFF_LATEST[standing] || null;
+  const lateNote = lateAdmissionNote(v);
   const latestLabel = visitLabel(latestVisitOfKind(v, allVisits));
   return (
     <>
@@ -323,6 +324,11 @@ export function AdmissionDrawer({ visit, allVisits = [], onClose, onStart, onRes
         {offLatest && (
           <div className="cv-notice is-info cv-drawer-note">
             <div className="cv-notice-body">{offLatest.note(latestLabel)}</div>
+          </div>
+        )}
+        {!openCase && lateNote && (
+          <div className="cv-notice is-warn cv-drawer-note">
+            <div className="cv-notice-body">{lateNote}</div>
           </div>
         )}
         <div className="cv-card-body pt-drawer-facts">

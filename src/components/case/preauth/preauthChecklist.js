@@ -56,7 +56,7 @@ const RULE_FACTS = {
 };
 
 const ROUTED_FACTS = {
-  admission_back_dated: "Too late for pre-auth",
+  admission_back_dated: "Admitted a while ago",
   admission_ahead: "Date is ahead",
   diagnosis_uncoded: "Needs a code",
   unspecified_no_amount: "No amount yet",

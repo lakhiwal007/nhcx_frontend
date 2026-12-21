@@ -74,6 +74,15 @@ export const daysBetween = (from, to) => {
   return start == null || end == null ? null : Math.max(0, end - start);
 };
 
+export const LATE_ADMISSION_DAYS = 3;
+
+export const lateAdmissionNote = (v) => {
+  if (!v?.started_at || isOpd(v)) return null;
+  const days = daysBetween(v.started_at);
+  if (days == null || days <= LATE_ADMISSION_DAYS) return null;
+  return `Admitted ${days} days ago. Some payers refuse a late pre-auth. Send it if the patient is covered.`;
+};
+
 const dayCount = (days) => `${days} day${days === 1 ? "" : "s"}`;
 
 export const stayDates = (v) => {

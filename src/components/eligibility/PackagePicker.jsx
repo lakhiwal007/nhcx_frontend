@@ -89,7 +89,7 @@ export default function PackagePicker({ correlationId, plan, startQuery = "", se
                       {!category && b.category_display && <div className="cv-card-meta">{b.category_display}</div>}
                     </td>
                     <td className="is-num">{b.rate != null ? formatMoney(b.rate) : "—"}</td>
-                    <td><span className={`cv-chip ${needs ? "is-warn" : "is-todo"}`}>{needs ? "Needed" : "Not needed"}</span></td>
+                    <td><span className={`cv-chip ${needs ? "is-warn" : "is-todo"}`} title={needs ? undefined : "The payer approves this package itself, so there is no pre-auth to enhance."}>{needs ? "Needed" : "Not needed"}</span></td>
                     <td>
                       {chosen ? (
                         <span className="cv-chip is-ok">Chosen</span>

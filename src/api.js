@@ -1075,7 +1075,7 @@ const mockPreauthState = (draft) => {
   if (key === "mixed") {
     const code = draft.items[0]?.service_code || "BMU100";
     const checks = [
-      { level: "block", kind: "admission_back_dated", message: "Admitted 7 days ago. The payer allows a pre-auth up to 3 days after admission." },
+      { level: "warn", kind: "admission_back_dated", message: "Admitted 7 days ago. Some payers refuse a late pre-auth. Send it if the patient is covered." },
       { level: "block", kind: "diagnosis_uncoded", message: `Diagnosis "${draft.diagnoses[0]?.name || "sinus pilonidal"}" needs a code.` },
       { level: "warn", kind: "readmission", message: "Readmitted 0 days after case 73. Say why the patient came back." },
       { level: "warn", kind: "unspecified_no_amount", code, message: `Enter the amount for ${code}.` },
