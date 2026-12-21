@@ -25,13 +25,16 @@ function sessionState(cycle) {
   const count = cycle.sessions.length;
   const limit = cycle.approved_sessions ?? cycle.max_sessions;
   const full = limit != null && count >= limit;
-  const wait = !full && !!cycle.next_allowed_at && new Date(cycle.next_allowed_at) > new Date();
+  const ended = !full && !!cycle.ended;
+  const wait = !full && !ended && !!cycle.next_allowed_at && new Date(cycle.next_allowed_at) > new Date();
   const text = full
     ? `All ${limit} ${cycle.approved_sessions != null ? "approved " : ""}sessions recorded.`
-    : wait
+    : ended
+      ? "The course ended early."
+      : wait
       ? `Next session from ${formatDateTime(cycle.next_allowed_at)}.`
       : "Scan at every session, on the day.";
-  return { label: `${count} recorded`, tone: count ? "ok" : "warn", text, closed: full || wait };
+  return { label: `${count} recorded`, tone: count ? "ok" : "warn", text, closed: full || ended || wait };
 }
 
 function cardState(card, pack) {
@@ -159,7 +162,7 @@ function DevicePanel({ ids, method, pid, setPid, capturing, captured, onDevice }
   );
 }
 
-function Card({ caseId, stage, readOnly, onVerified, onCard }) {
+function Card({ caseId, stage, readOnly, onVerified, onCard, reload }) {
   const ids = useId();
   const [card, setCard] = useState(null);
   const [loadError, setLoadError] = useState(null);
@@ -194,7 +197,7 @@ function Card({ caseId, stage, readOnly, onVerified, onCard }) {
   useEffect(() => {
     const timer = setTimeout(load, 0);
     return () => clearTimeout(timer);
-  }, [load]);
+  }, [load, reload]);
 
   const attemptId = panel?.attempt?.id;
   const face = panel?.attempt?.auth_method === "FACE_AUTH";
@@ -423,7 +426,7 @@ function Card({ caseId, stage, readOnly, onVerified, onCard }) {
   );
 }
 
-export default function BiometricCard({ caseId, stage, readOnly, onVerified, onCard }) {
+export default function BiometricCard({ caseId, stage, readOnly, onVerified, onCard, reload }) {
   if (!caseId) return null;
-  return <Card key={`${caseId}-${stage}`} caseId={caseId} stage={stage} readOnly={readOnly} onVerified={onVerified} onCard={onCard} />;
+  return <Card key={`${caseId}-${stage}`} caseId={caseId} stage={stage} readOnly={readOnly} onVerified={onVerified} onCard={onCard} reload={reload} />;
 }

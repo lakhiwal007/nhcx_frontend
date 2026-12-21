@@ -582,6 +582,7 @@ const mockSessions = (rows) => {
     name: "Acute Haemodialysis",
     max_sessions: max,
     approved_sessions: 4,
+    ...(window.__mockCourseEnded ? { ended: window.__mockCourseEnded } : {}),
     next_allowed_at: scans.length < max ? new Date(new Date(scans.at(-1).ended_at).getTime() + 86400000).toISOString() : null,
     sessions: scans.map((scan, i) => ({ number: i + 1, ...scan })),
   };
@@ -3031,6 +3032,11 @@ const mock = {
       const share = data.patient_context.patient_share;
       const labels = { outside_package: "A service outside any package, or care outside the PMJAY episode", patient_choice: "A room or extra the patient chose above their entitlement", other: "Another reason" };
       window.__mockPatientShare = share ? { amount: Number(share.amount), reason: share.reason, reason_label: labels[share.reason], note: share.note, by_name: "Dr Admin", at: new Date().toISOString() } : null;
+    }
+    if (data?.patient_context && "course_ended" in data.patient_context) {
+      const ended = data.patient_context.course_ended;
+      const labels = { stopped: "The patient stopped coming", lama: "The patient left against medical advice", death: "The patient died", other: "Another reason" };
+      window.__mockCourseEnded = ended ? { reason: ended.reason, reason_label: labels[ended.reason], note: ended.note, sessions: MOCK_SESSION_SCANS.length, by_name: "Dr Admin", at: new Date().toISOString() } : null;
     }
     return {
       status: "success",

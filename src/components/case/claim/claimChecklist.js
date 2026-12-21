@@ -1,4 +1,5 @@
 import { formatMoney, humanize } from "../../../lib/format.js";
+import { shortPacks } from "./courseState";
 import { asRecord } from "../step/useCasePane";
 import { SUBJECTS } from "../step/checklistShared";
 import { asPayer } from "../step/progress";
@@ -10,8 +11,17 @@ const LEFT_LABELS = { DTH: "Home", DTM: "Death", LAMA: "LAMA", DAMA: "DAMA" };
 
 function sessionsRow(cycle) {
   const count = cycle.sessions.length;
+  const row = { id: "sessions", group: "patient", name: "Sessions" };
+  if (!count) return { ...row, tone: "bad", blocks: true, fact: "0 recorded" };
+  const short = shortPacks(cycle);
+  if (short.length) {
+    const done = short.reduce((n, p) => n + p.sessions.length, 0);
+    const approved = short.reduce((n, p) => n + p.approved_sessions, 0);
+    return { ...row, tone: "warn", blocks: true, fact: `${done} of ${approved} done` };
+  }
+  if (cycle.ended) return { ...row, tone: "ok", fact: `${count} recorded, ended early` };
   const fact = cycle.approved_sessions ? `${count} of ${cycle.approved_sessions} approved` : cycle.max_sessions ? `${count} of ${cycle.max_sessions} recorded` : `${count} recorded`;
-  return { id: "sessions", group: "patient", name: "Sessions", fact, ...(count ? { tone: "ok" } : { tone: "bad", blocks: true }) };
+  return { ...row, tone: "ok", fact };
 }
 
 function verifyRow(biometric) {

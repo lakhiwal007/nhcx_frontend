@@ -140,6 +140,7 @@ export default function ClaimsScreen({ ctx }) {
   const lock = useCaseLock(ctx, "claim");
   const locked = lock.viewOnly || lock.settled;
   const [biometric, setBiometric] = useState(null);
+  const [biometricReload, setBiometricReload] = useState(0);
   const cycle = biometric?.sessions || null;
   const pane = useCasePane();
   const c = useClaimWorkflow(ctx, {
@@ -414,12 +415,24 @@ export default function ClaimsScreen({ ctx }) {
       >
         <Pane id={cycle ? "sessions" : "verify"}>
           <div className="cv-pane-stack">
-            {cycle && <SessionsPane cycle={cycle} hisSittings={biometric?.his_sittings} docs={c.docs} documents={c.documents} readOnly={c.docsLocked} reportsRequired={!c.dischargeNext} />}
+            {cycle && (
+              <SessionsPane
+                caseId={c.caseId}
+                cycle={cycle}
+                hisSittings={biometric?.his_sittings}
+                docs={c.docs}
+                documents={c.documents}
+                readOnly={c.docsLocked}
+                reportsRequired={!c.dischargeNext}
+                onCourseChanged={() => setBiometricReload((n) => n + 1)}
+              />
+            )}
             <BiometricCard
               caseId={c.caseId}
               stage="Discharge"
               readOnly={c.docsLocked}
               onCard={setBiometric}
+              reload={biometricReload}
               onVerified={() => {
                 pane.setPicked(cycle ? "sessions" : "verify");
                 c.refreshAsks();

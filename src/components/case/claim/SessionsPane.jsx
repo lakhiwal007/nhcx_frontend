@@ -1,13 +1,14 @@
 import { DocumentChecklist } from "../../ui/Common";
 import Dropdown from "../../ui/Dropdown";
 import { formatDate, formatTime } from "../../../lib/format";
+import CourseEnd from "./CourseEnd";
 
 const METHOD_WORD = { FACE_AUTH: "face", FINGERPRINT: "fingerprint", IRIS: "iris" };
 
 const limitText = (pack) =>
   pack.approved_sessions ? `${pack.approved_sessions} approved. ` : pack.max_sessions ? `The plan allows ${pack.max_sessions} sessions. ` : "";
 
-export default function SessionsPane({ cycle, hisSittings, docs, documents, readOnly, reportsRequired }) {
+export default function SessionsPane({ caseId, cycle, hisSittings, docs, documents, readOnly, reportsRequired, onCourseChanged }) {
   const free = docs.filter((d) => d.kind === "health_record" && !d.session && !d.url);
   const options = free.map((d) => ({ value: d.record_id, label: d.event_date ? `${d.name}, visit on ${d.event_date}` : d.name }));
 
@@ -100,6 +101,7 @@ export default function SessionsPane({ cycle, hisSittings, docs, documents, read
             Hospital bill: {sittings.map((item) => `${item.pkg === item.name ? item.name : `${item.pkg}, ${item.name}`} ${item.used} of ${item.sittings} sittings`).join("; ")}. Only scanned sessions are paid.
           </div>
         )}
+        <CourseEnd caseId={caseId} cycle={cycle} readOnly={readOnly} onSaved={onCourseChanged} />
         {total > 0 && <div className="cv-card-meta cv-sub-note-top">{reportsRequired ? "Attach a report for each session." : "Attach reports now or before the final claim."}</div>}
       </div>
     </section>
