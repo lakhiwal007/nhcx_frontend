@@ -113,11 +113,12 @@ export default function PreauthStatus({ ctx }) {
   const showSoftWarning = p.waiting && p.elapsedMs > SOFT_WARNING_MS;
   const showGatewayRecovery = p.waiting && p.elapsedMs > GATEWAY_RECOVERY_MS;
 
+  const approvedBefore = ["APPROVED", "PARTIALLY_APPROVED"].includes(String(cashlessCase?.preauth_status || "").toUpperCase()) && !caseClosed && !p.claimWithPayer;
   const guide = isFailed
     ? givenUp
       ? { tone: "bad", title: "This pre-auth was given up", steps: ["The payer never answered it.", "Resend from the pre-auth draft."] }
       : refusedByPayer
-        ? { tone: "bad", title: "The payer refused this pre-auth", steps: ["Read the payer's reason in the Delivery pane.", "Fix it in the draft and resend."] }
+        ? { tone: "bad", title: "The payer refused this pre-auth", steps: ["Read the payer's reason in the Delivery pane.", approvedBefore ? "Change the packages in the enhancement and resend." : "Fix it in the draft and resend."] }
         : { tone: "bad", title: "The payer never received this pre-auth", steps: ["Read the reason in the Delivery pane.", "Fix it in the draft and resend."] }
     : isNotFound
       ? { tone: "warn", title: "The payer's system has no record of this request yet", text: "Refresh later. Still stuck? Call the payer." }
@@ -142,7 +143,9 @@ export default function PreauthStatus({ ctx }) {
   const chipLabel = asked?.chip ? asked.chip[0] : isFailed ? failedLabel : isNotFound ? "No record" : !isComplete ? (purposeCancel ? "Awaiting cancellation" : "Waiting for the payer") : isUnknown ? "Unclear answer" : ambiguous ? `${view.word}, verify` : view.word;
 
   const primary = isFailed
-    ? { label: "Back to pre-auth draft", write: false, onClick: () => navigate("../review") }
+    ? approvedBefore
+      ? { label: "Edit the enhancement", icon: PlusCircle, write: false, onClick: () => navigate("../enhancement") }
+      : { label: "Back to pre-auth draft", write: false, onClick: () => navigate("../review") }
     : !isComplete
       ? null
       : isApproved || isPartial
