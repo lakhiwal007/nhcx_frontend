@@ -92,7 +92,7 @@ export function useEnhancement(ctx, { onSent } = {}) {
   const docs = documents.documents;
   const missingDocs = docs.filter((d) => !d.optional && !d.url && !d.attachment);
   const waivedDocs = docs.filter((d) => d.optional && d.code === REVISED_ESTIMATE.code && !d.url && !d.attachment);
-  const unavailable = unavailableReason(cashlessCase?.legs, caseClosed, caseShut);
+  const unavailable = unavailableReason(cashlessCase?.legs, caseClosed, caseShut) || (preview?.blocked?.code === "PAYR-1245" ? preview.blocked.message : null);
 
   const toggleProcedure = (proc, i, checked) => {
     setUncheckedProcedures((p) => ({ ...p, [procKey(proc)]: !checked }));
@@ -155,6 +155,7 @@ export function useEnhancement(ctx, { onSent } = {}) {
     sending: setPackages.busy,
     onRemove: (code) => setPicked((prev) => prev.filter((p) => String(p.code) !== String(code))),
     onBrowse: () => {},
+    blocked: (benefit) => (String(benefit.conditions?.EnhancementAllowed ?? "").toUpperCase() === "N" ? "The plan does not allow this package on an enhancement." : null),
     implantFor,
     implantMissing: new Set(implantMissing.map((p) => String(p.code))),
     onFindImplant: (code) => setImplantFor(code ? String(code) : ""),

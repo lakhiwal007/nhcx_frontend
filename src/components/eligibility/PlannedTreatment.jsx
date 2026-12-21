@@ -124,6 +124,7 @@ function ChoosePackage({ choice, visit, plan, planCorrelationId, startQuery, sea
         chosenCodes={new Set(choice.chosen.map((p) => String(p.code)))}
         onChoose={choice.onChoose}
         onBrowse={choice.onBrowse}
+        blocked={choice.blocked}
       />
     </div>
   );

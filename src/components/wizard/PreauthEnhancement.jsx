@@ -73,7 +73,7 @@ export default function PreauthEnhancement({ ctx }) {
     .slice(0, 8);
   const choice = { ...e.choice, onBrowse: () => navigate("../prep") };
   const blockers = groups.flatMap((g) => g.rows).filter((r) => r.blocks);
-  const canSubmit = !locked && !blockedReason && !e.send.busy && e.missingFields.length === 0 && e.missingDocs.length === 0 && !e.missingReason && (e.revisedDelta ?? 0) > 0;
+  const canSubmit = !locked && !blockedReason && !e.send.busy && e.missingFields.length === 0 && e.missingDocs.length === 0 && !e.missingReason && !preview?.blocked && (e.revisedDelta ?? 0) > 0;
   const open = pane.picked || firstEnhancementItem(groups);
 
   const chip = e.error
@@ -106,6 +106,7 @@ export default function PreauthEnhancement({ ctx }) {
     lock.viewOnly && { tone: "info", text: lock.reason },
     e.hisBlockers.length > 0 && { tone: "warn", text: `Missing in hospital records: ${fieldList(e.hisBlockers)}. Add it, then reopen.` },
     e.scopeChanged && !locked && { tone: "info", text: "The amount is recomputed from what is kept.", action: { label: "Reset to the hospital record", onClick: e.resetScope } },
+    ...(preview?.blocked && preview.blocked.code !== "PAYR-1245" ? [{ tone: "bad", text: preview.blocked.message }] : []),
     ...(preview?.warnings || []).map((text) => ({ tone: "warn", text })),
   ];
 

@@ -7,7 +7,7 @@ const PAGE = 8;
 const yes = (v) => /^(y|yes|true|1)$/i.test(String(v ?? "").trim());
 const count = (n) => (n == null ? "—" : Number(n).toLocaleString("en-IN"));
 
-export default function PackagePicker({ correlationId, plan, startQuery = "", searchTerms = [], chosenCodes, onChoose, onBrowse, implantFor = "", onClearImplant }) {
+export default function PackagePicker({ correlationId, plan, startQuery = "", searchTerms = [], chosenCodes, onChoose, onBrowse, implantFor = "", onClearImplant, blocked }) {
   const categories = (plan?.categories || []).filter((c) => c.code);
   const [query, setQuery] = useState(startQuery);
   const [category, setCategory] = useState("");
@@ -79,6 +79,7 @@ export default function PackagePicker({ correlationId, plan, startQuery = "", se
               {rows.map((b) => {
                 const chosen = chosenCodes?.has(String(b.code));
                 const needs = !yes(b.conditions?.ApprovalNotRequired);
+                const barred = blocked?.(b) || null;
                 return (
                   <tr key={b.id ?? `${b.category_code}:${b.code}`} className={chosen ? "is-selected" : undefined}>
                     <td className="cv-mono">{b.code}</td>
@@ -92,6 +93,8 @@ export default function PackagePicker({ correlationId, plan, startQuery = "", se
                     <td>
                       {chosen ? (
                         <span className="cv-chip is-ok">Chosen</span>
+                      ) : barred ? (
+                        <span className="cv-chip is-warn" title={barred}>Not on an enhancement</span>
                       ) : (
                         <button type="button" className="cv-btn" onClick={() => onChoose(b)}>Use</button>
                       )}
