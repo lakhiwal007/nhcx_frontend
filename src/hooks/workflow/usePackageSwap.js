@@ -20,9 +20,9 @@ const fromLine = (line, benefit) => {
 };
 
 export function usePackageSwap(ctx, { treatment, reload }) {
-  const { caseState, cashlessCase } = ctx;
+  const { caseState, caseRecord } = ctx;
   const caseId = caseState.cashless_case_id;
-  const plan = cashlessCase?.insurance_plan;
+  const plan = caseRecord?.insurance_plan;
   const planCorrelationId = plan?.plan_status === "ready" ? plan.correlation_id : null;
   const live = (treatment || []).filter((line) => line.status !== "rejected");
   const held = usePlannedPackages(planCorrelationId, [...new Set(live.map((line) => String(line.code ?? "")).filter((c) => c.length >= 2))]);
