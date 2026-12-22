@@ -39,6 +39,7 @@ const isFailed = (e) => e.status === "failed" || !!e.error;
 const needsVerify = (e) => !!e.decision?.ambiguous;
 const actorOf = (e) => e.actor?.kind || "system";
 const payerRefused = (e, all) => e.error?.phase === "payer" || (!!e.correlation_id && all.some((o) => o.correlation_id === e.correlation_id && o.error?.phase === "payer"));
+const cancelRefused = (e, all) => payerRefused(e, all) && (/cancel/.test(e.type || "") || all.some((o) => !!e.correlation_id && o.correlation_id === e.correlation_id && /cancel/.test(o.type || "")));
 const failureWord = (e, all) => (e.error?.phase === "check" ? "stopped by a check before sending" : payerRefused(e, all) ? "refused by the payer" : e.direction === "outbound" ? "never reached the payer" : "failed");
 
 function EventFacts({ event, bundle, refused }) {
@@ -252,7 +253,7 @@ export default function CaseTimeline({ ctx }) {
                             {e.title}
                             {failed && <span className="is-bad"> · {failureWord(e, all)}</span>}
                           </div>
-                          <EventFacts event={e} bundle={bundle} refused={payerRefused(e, all)} />
+                          <EventFacts event={e} bundle={bundle} refused={cancelRefused(e, all)} />
                         </td>
                         <td className="tl-by">
                           <span className="tl-actor" title={e.direction ? `${e.direction} message` : undefined}>
