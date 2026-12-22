@@ -25,7 +25,7 @@ function chosenTotal(chosen) {
   }, 0);
 }
 
-function ChoosePackage({ choice, visit, plan, planCorrelationId, startQuery, searchTerms, money }) {
+export function ChoosePackage({ choice, visit, plan, planCorrelationId, startQuery, searchTerms, money }) {
   const facts = visit ? VISIT_ROWS.map(([label, read]) => [label, read(visit)]).filter(([, value]) => value) : [];
   return (
     <div className="cv-split">

@@ -7,6 +7,8 @@ import PayerAsks from "../asks/PayerAsks";
 import LinesEditor from "../forms/LinesEditor";
 import DiagnosesEditor from "../forms/DiagnosesEditor";
 import SendGateModal from "../step/SendGateModal";
+import { ChoosePackage } from "../../eligibility/PlannedTreatment";
+import { usePackageSwap } from "../../../hooks/workflow/usePackageSwap";
 import { usePreauthDraft } from "../../../hooks/workflow/usePreauthDraft";
 import { useSendGate } from "../../../hooks/util/useSendGate";
 
@@ -19,10 +21,11 @@ export default function ResubmitPreauthDrawer({ open, onClose, ctx, preauthRef, 
       onClose();
     },
   });
+  const swap = usePackageSwap(ctx, { treatment: d.draft?.treatment, reload: d.reload });
   const gate = useSendGate({ caseId: d.caseId, waived: d.warnAsks, label: "Pre-auth resubmission", onSend: d.send.run });
   const rows = d.groups.flatMap((g) => g.rows);
   const blockers = rows.filter((r) => r.blocks);
-  const canSend = !!d.draft && !d.send.busy && blockers.length === 0 && !d.notInForce;
+  const canSend = !!d.draft && !d.send.busy && blockers.length === 0 && !d.notInForce && !swap.editing;
   const texts = (notes || []).map((n) => (typeof n === "string" ? n : n?.text)).filter(Boolean);
 
   const TABS = [
@@ -38,7 +41,7 @@ export default function ResubmitPreauthDrawer({ open, onClose, ctx, preauthRef, 
         onClose={d.send.busy ? undefined : onClose}
         title="Resubmit the pre-auth"
         subtitle="Fix what the payer named, then resend."
-        width={760}
+        width={swap.editing ? 1120 : 760}
         footer={
           <>
             <button type="button" className="cv-btn" onClick={onClose} disabled={d.send.busy}>
@@ -94,10 +97,34 @@ export default function ResubmitPreauthDrawer({ open, onClose, ctx, preauthRef, 
                 </button>
               ))}
             </div>
-            {tab === "lines" && (
+            {tab === "lines" && swap.editing && (
+              <>
+                <ChoosePackage choice={swap.choice} plan={swap.plan} planCorrelationId={swap.planCorrelationId} />
+                {swap.save.error && (
+                  <div className="cv-notice is-bad cv-drawer-note" role="alert">
+                    <div className="cv-notice-body">{swap.save.error}</div>
+                  </div>
+                )}
+                <div className="cv-drawer-note">
+                  <button type="button" className="cv-btn is-primary" aria-busy={swap.save.busy} disabled={!!swap.ask || swap.save.busy} title={swap.ask || undefined} onClick={() => swap.save.run()}>
+                    {swap.save.busy ? "Saving…" : "Save packages"}
+                  </button>{" "}
+                  <button type="button" className="cv-btn" disabled={swap.save.busy} onClick={swap.cancel}>
+                    Keep the current packages
+                  </button>
+                  {swap.ask && <span className="cv-card-meta"> {swap.ask}</span>}
+                </div>
+              </>
+            )}
+            {tab === "lines" && !swap.editing && (
               <section className="cv-card">
                 <div className="cv-card-head">
                   <h3 className="cv-card-title">Treatment and cost</h3>
+                  {swap.available && (
+                    <button type="button" className="cv-btn" style={{ marginLeft: "auto" }} onClick={swap.start}>
+                      Change packages
+                    </button>
+                  )}
                   {d.edited.items && (
                     <span className="cv-card-tools">
                       <button type="button" className="cv-link" onClick={d.resetItems}>
