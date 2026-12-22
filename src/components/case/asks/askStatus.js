@@ -1,3 +1,6 @@
+const INJURY_DETAIL = /incident/i;
+const MEDICO_LEGAL = /medico\s*-?\s*legal/i;
+
 const same = (a, b) => String(a || "").trim().toUpperCase() === String(b || "").trim().toUpperCase();
 
 export function liveAsks(asks, documents, forms) {
@@ -12,7 +15,9 @@ export function liveAsks(asks, documents, forms) {
     if (!form) return row;
     const questions = (form.items || []).filter((q) => !["group", "display"].includes(q.type));
     const has = (q) => q.answer != null && q.answer !== "" || !!q.file;
-    const required = questions.filter((q) => q.required);
+    const medicoLegal = questions.find((q) => MEDICO_LEGAL.test(q.text || ""));
+    const injuryCase = !medicoLegal || String(medicoLegal.answer ?? "").trim().toLowerCase() === "yes";
+    const required = questions.filter((q) => q.required && (injuryCase || !INJURY_DETAIL.test(q.text || "")));
     const answered = questions.filter(has).length;
     const answeredRequired = required.filter(has).length;
     const status = answered === 0 ? "unanswered" : answeredRequired < required.length ? "partial" : "answered";
