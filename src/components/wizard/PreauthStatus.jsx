@@ -181,7 +181,7 @@ export default function PreauthStatus({ ctx }) {
     },
     !billOver && bill?.approved > 0 && (isApproved || isPartial) && { tone: "info", text: `Bill so far ${formatMoney(bill.value)} of ${formatMoney(bill.approved)} approved.` },
     isFailed && { tone: givenUp ? "warn" : "bad", text: givenUp ? "No answer from the payer. Resend when ready." : `${refusedByPayer ? "The payer refused the pre-auth." : "The pre-auth could not be delivered to the payer."} ${view.message || ""}`.trim() },
-    p.cancelRefused && { tone: "warn", text: "Cancellation refused. The pre-auth stands." },
+    (p.cancelRefused || ctx.caseRecord?.cancel_refused) && { tone: "warn", text: "Cancellation refused by the payer. The pre-auth stands." },
     p.claimWithPayer && { tone: "info", text: READ_ONLY_NOTICE },
     lock.viewOnly && { tone: "info", text: lock.reason },
     ambiguous && { tone: "warn", text: "Confirm this decision with the payer." },
