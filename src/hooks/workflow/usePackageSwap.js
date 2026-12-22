@@ -2,7 +2,7 @@ import { useState } from "react";
 import { api } from "../../api";
 import { useSend } from "../util/useSend";
 import { usePlannedPackages } from "./useEligibility";
-import { packageChoice, packageRow } from "../../components/eligibility/packageChoice";
+import { packageChoice, packageRow, implantBarred } from "../../components/eligibility/packageChoice";
 
 const codeOf = (item) => String(item.code ?? "").toUpperCase();
 
@@ -78,7 +78,7 @@ export function usePackageSwap(ctx, { treatment, reload }) {
     sending: save.busy,
     onRemove: remove,
     onBrowse: () => {},
-    blocked: () => null,
+    blocked: (benefit) => implantBarred(benefit, chosen),
     implantFor,
     implantMissing: new Set(implantMissing.map((p) => String(p.code))),
     onFindImplant: (code) => setImplantFor(code ? String(code) : ""),

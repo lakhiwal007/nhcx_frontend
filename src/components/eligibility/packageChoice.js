@@ -6,6 +6,16 @@ export const parentsOf = (benefit) => String(benefit?.conditions?.ParentProcedur
 
 export const implantsOf = (benefit) => (benefit?.extras || []).filter((x) => /implant/i.test(String(x.type || "")) && x.code).map((x) => String(x.code).toUpperCase());
 
+export const implantBarred = (benefit, held) => {
+  if (benefit?.kind !== "Implant") return null;
+  const parents = parentsOf(benefit);
+  if (!parents.length) return null;
+  const code = String(benefit.code).toUpperCase();
+  const packages = held.filter((h) => h.kind !== "Implant");
+  if (packages.some((h) => parents.includes(String(h.code).toUpperCase()) || h.implantCodes?.includes(code))) return null;
+  return `${benefit.code} only goes with ${parents.slice(0, 3).join(", ")}${parents.length > 3 ? " and others" : ""}. Add one of those packages first.`;
+};
+
 export const cyclesOf = (benefit) => {
   if (!yes(benefit.conditions?.CyclicProcedure)) return null;
   const max = Number.parseInt(benefit.conditions?.MaximumCyclesAllowed, 10);

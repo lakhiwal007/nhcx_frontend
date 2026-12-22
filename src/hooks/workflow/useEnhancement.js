@@ -4,7 +4,7 @@ import { useSend } from "../util/useSend";
 import { useCaseDocuments } from "../case/useCaseDocuments";
 import { CLAIM_WITH_PAYER } from "../../components/case/frame/caseStages";
 import { usePlannedPackages } from "./useEligibility";
-import { packageChoice, packageRow, parentsOf, implantsOf } from "../../components/eligibility/packageChoice";
+import { packageChoice, packageRow, parentsOf, implantsOf, implantBarred } from "../../components/eligibility/packageChoice";
 
 const HIS_BLOCKERS = new Set(["diagnoses", "items", "preauth_ref"]);
 export const REVISED_ESTIMATE = { category: "revised_estimate", name: "Revised estimate", code: "REVISED_ESTIMATE", optional: true };
@@ -155,7 +155,7 @@ export function useEnhancement(ctx, { onSent } = {}) {
     sending: setPackages.busy,
     onRemove: (code) => setPicked((prev) => prev.filter((p) => String(p.code) !== String(code))),
     onBrowse: () => {},
-    blocked: (benefit) => (String(benefit.conditions?.EnhancementAllowed ?? "").toUpperCase() === "N" ? "The plan does not allow this package on an enhancement." : null),
+    blocked: (benefit) => (String(benefit.conditions?.EnhancementAllowed ?? "").toUpperCase() === "N" ? "The plan does not allow this package on an enhancement." : implantBarred(benefit, everyPackage)),
     implantFor,
     implantMissing: new Set(implantMissing.map((p) => String(p.code))),
     onFindImplant: (code) => setImplantFor(code ? String(code) : ""),

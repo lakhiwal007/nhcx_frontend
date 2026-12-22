@@ -17,7 +17,7 @@ import PayerAnswer from "../eligibility/EligibilityResponses";
 import Members from "../eligibility/Members";
 import FormDrawer from "../eligibility/FormDrawer";
 import PlannedTreatment from "../eligibility/PlannedTreatment";
-import { yes, tiersOf, parentsOf, implantsOf, allowedOf, packageChoice, byPackage, packageRow } from "../eligibility/packageChoice";
+import { yes, tiersOf, parentsOf, implantsOf, allowedOf, packageChoice, byPackage, packageRow, implantBarred } from "../eligibility/packageChoice";
 import { WithHisRecord } from "../eligibility/HisRecord";
 import { deriveChecks } from "../eligibility/checks";
 import { planState } from "../eligibility/planProfile";
@@ -129,6 +129,7 @@ export default function EligibilityPrep({ ctx }) {
     sending: e.sendChecks.busy,
     onRemove: (code) => setChosen((prev) => prev.filter((p) => String(p.code) !== String(code))),
     onBrowse: () => pane.setPicked("plan"),
+    blocked: (benefit) => implantBarred(benefit, chosen),
     implantFor,
     implantMissing: new Set(implantMissing.map((p) => String(p.code))),
     onFindImplant: findImplant,

@@ -94,7 +94,7 @@ export default function PackagePicker({ correlationId, plan, startQuery = "", se
                       {chosen ? (
                         <span className="cv-chip is-ok">Chosen</span>
                       ) : barred ? (
-                        <span className="cv-chip is-warn" title={barred}>Not on an enhancement</span>
+                        <span className="cv-chip is-warn" title={barred}>Not allowed</span>
                       ) : (
                         <button type="button" className="cv-btn" onClick={() => onChoose(b)}>Use</button>
                       )}
