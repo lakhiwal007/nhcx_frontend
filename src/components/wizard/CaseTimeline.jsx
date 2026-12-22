@@ -38,7 +38,8 @@ const money = (v) => (v == null ? null : formatMoney(v));
 const isFailed = (e) => e.status === "failed" || !!e.error;
 const needsVerify = (e) => !!e.decision?.ambiguous;
 const actorOf = (e) => e.actor?.kind || "system";
-const failureWord = (e) => (e.error?.phase === "check" ? "stopped by a check before sending" : e.direction === "outbound" && e.error?.phase !== "payer" ? "never reached the payer" : e.error?.phase === "payer" ? "refused by the payer" : "failed");
+const payerRefused = (e, all) => e.error?.phase === "payer" || (!!e.correlation_id && all.some((o) => o.correlation_id === e.correlation_id && o.error?.phase === "payer"));
+const failureWord = (e, all) => (e.error?.phase === "check" ? "stopped by a check before sending" : payerRefused(e, all) ? "refused by the payer" : e.direction === "outbound" ? "never reached the payer" : "failed");
 
 function EventFacts({ event, bundle }) {
   const d = event.decision;
@@ -65,7 +66,7 @@ function EventFacts({ event, bundle }) {
           {d.ambiguous && <span className="tl-verify"> · Confirm with the payer.</span>}
         </div>
       )}
-      {event.error && (event.error.message !== event.summary || event.error.code) && (
+      {event.error && event.error.phase !== "payer" && (event.error.message !== event.summary || event.error.code) && (
         <div className="tl-line is-bad">
           {event.error.message !== event.summary && (event.error.message || "No reason given")}
           {event.error.code ? <span className="cv-mono cv-card-meta"> {event.error.code}</span> : null}
@@ -249,7 +250,7 @@ export default function CaseTimeline({ ctx }) {
                         <td className="tl-event">
                           <div className="tl-title">
                             {e.title}
-                            {failed && <span className="is-bad"> · {failureWord(e)}</span>}
+                            {failed && <span className="is-bad"> · {failureWord(e, all)}</span>}
                           </div>
                           <EventFacts event={e} bundle={bundle} />
                         </td>
