@@ -278,6 +278,7 @@ export default function ReprocessScreen({ ctx }) {
                   placeholder="Your reason…"
                   value={r.description}
                   readOnly={locked}
+                  onFocus={() => pane.pin(open)}
                   onChange={(e) => r.setDescription(e.target.value)}
                 />
               </div>

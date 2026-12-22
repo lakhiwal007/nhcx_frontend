@@ -343,6 +343,7 @@ export default function PreauthEnhancement({ ctx }) {
                   maxLength={4000}
                   value={e.reason}
                   disabled={locked}
+                  onFocus={() => pane.pin(open)}
                   onChange={(ev) => e.setReason(ev.target.value)}
                 />
               </div>

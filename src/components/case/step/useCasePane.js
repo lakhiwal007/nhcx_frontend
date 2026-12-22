@@ -10,7 +10,8 @@ export function useCasePane(initial = null) {
     // On a narrow screen the detail sits under the checklist, out of sight.
     if (window.matchMedia("(max-width: 900px)").matches) paneRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
-  return { picked, setPicked, paneRef, openItem };
+  const pin = (id) => setPicked((current) => current ?? id);
+  return { picked, setPicked, paneRef, openItem, pin };
 }
 
 // A settled, moved-on or view-only case has nothing left for staff to do, so its
