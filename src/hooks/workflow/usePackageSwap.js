@@ -2,7 +2,7 @@ import { useState } from "react";
 import { api } from "../../api";
 import { useSend } from "../util/useSend";
 import { usePlannedPackages } from "./useEligibility";
-import { packageChoice, packageRow, pickBarred, limitAsk } from "../../components/eligibility/packageChoice";
+import { packageChoice, packageRow, pickBarred, limitAsk, tierAsk } from "../../components/eligibility/packageChoice";
 
 const codeOf = (item) => String(item.code ?? "").toUpperCase();
 
@@ -53,7 +53,7 @@ export function usePackageSwap(ctx, { treatment, reload }) {
   const ask = !chosen.length
     ? "Choose at least one package."
     : tierMissing.length
-      ? `Choose a ward tier for ${tierMissing.map((p) => p.code).join(", ")}.`
+      ? tierAsk(tierMissing)
       : ruleAsk
         ? ruleAsk
         : implantMissing.length

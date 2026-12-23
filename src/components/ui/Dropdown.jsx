@@ -23,6 +23,7 @@ export default function Dropdown({ value, options = [], onChange, compact = fals
   }, [open]);
 
   const pick = (v) => {
+    if (options.find((o) => o.value === v)?.disabled) return;
     setOpen(false);
     onChange?.(v);
   };
@@ -71,7 +72,8 @@ export default function Dropdown({ value, options = [], onChange, compact = fals
                 key={o.value}
                 role="option"
                 aria-selected={sel}
-                className={`dd-option${sel ? " is-selected" : ""}${!sel && i === hi ? " is-highlighted" : ""}`}
+                aria-disabled={o.disabled || undefined}
+                className={`dd-option${sel ? " is-selected" : ""}${!sel && i === hi ? " is-highlighted" : ""}${o.disabled ? " is-disabled" : ""}`}
                 onClick={() => pick(o.value)}
                 onMouseEnter={() => setHi(i)}
               >

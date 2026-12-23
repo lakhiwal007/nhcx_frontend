@@ -155,7 +155,11 @@ export default function CaseFileHeader({ patient, caseState, effectiveCase, prea
     money.hisBill != null && { label: "HIS bill", value: amount(money.hisBill), count: Number(money.hisBill), money: true, rank: 5 },
     money.payable != null && { label: "Patient pays", value: amount(money.payable), count: Number(money.payable), note: money.estimate ? "estimate" : null, due: money.payable > 0, money: true, rank: 1 },
   ].filter(Boolean);
-  const extra = [money.notCovered != null && { label: "Not covered by packages", value: amount(money.notCovered), note: "the hospital absorbs it unless marked for the patient", money: true }].filter(Boolean);
+  const payerRef = caseState.payer_case_number || effectiveCase.payer_case_number;
+  const extra = [
+    payerRef && payerRef !== caseRef && { label: "Case number with payer", value: payerRef, note: "new after a cancelled pre-auth", copy: true },
+    money.notCovered != null && { label: "Not covered by packages", value: amount(money.notCovered), note: "the hospital absorbs it unless marked for the patient", money: true },
+  ].filter(Boolean);
   const row = useRef(null);
   const who = useRef(null);
   const tools = useRef(null);

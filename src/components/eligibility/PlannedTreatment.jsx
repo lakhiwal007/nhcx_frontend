@@ -2,7 +2,7 @@ import { formatDate, formatMoney, humanize, plainName } from "../../lib/format.j
 import Dropdown from "../ui/Dropdown";
 import PackagePicker from "./PackagePicker";
 import PackageLines from "./PackageLines";
-import { mainMissing, ruleFacts } from "./packageChoice";
+import { mainMissing, ruleFacts, tierWord } from "./packageChoice";
 import PackageMoneyLine from "./PackageMoneyLine";
 
 const yes = (v) => /^(y|yes|true|1)$/i.test(String(v ?? "").trim());
@@ -50,7 +50,7 @@ export function ChoosePackage({ choice, visit, plan, planCorrelationId, startQue
             const tier = pkg.tiers?.find((t) => t.code === pkg.modifier_code);
             const unit = pkg.typed ? pkg.amount : (tier?.rate ?? pkg.rate);
             const quantity = Number(pkg.quantity) > 0 ? Number(pkg.quantity) : 1;
-            const facts = ruleFacts({ day_care: pkg.dayCare, ward_tier: pkg.tiers?.length > 0, needs_implant: pkg.needsImplant, standalone: pkg.standalone });
+            const facts = ruleFacts({ day_care: pkg.dayCare, ward_tier: pkg.tiers?.length > 0 && tierWord(pkg) === "ward tier", needs_implant: pkg.needsImplant, standalone: pkg.standalone });
             const most = pkg.cycles || pkg.allowed || null;
             const price = unit != null && unit !== "" ? Number(unit) * quantity : null;
             return (
@@ -89,14 +89,14 @@ export function ChoosePackage({ choice, visit, plan, planCorrelationId, startQue
                 )}
                 {pkg.tiers?.length > 0 && (
                   <div className={`cv-chosen-field cv-tier${pkg.modifier_code ? "" : " is-need"}`} data-tier={pkg.code}>
-                    <span className="cv-card-meta">Ward tier</span>
+                    <span className="cv-card-meta">{tierWord(pkg) === "option" ? "Option" : "Ward tier"}</span>
                     <span className="cv-chosen-ctl is-stack">
-                      {!pkg.modifier_code && <span className="cv-tier-ask">Choose a ward tier. The payer needs it.</span>}
+                      {!pkg.modifier_code && <span className="cv-tier-ask">Choose {tierWord(pkg) === "option" ? "an option" : "a ward tier"}. The payer needs it.</span>}
                       <Dropdown
                         compact
-                        ariaLabel={`Ward tier for ${pkg.name}`}
+                        ariaLabel={`${tierWord(pkg) === "option" ? "Option" : "Ward tier"} for ${pkg.name}`}
                         value={pkg.modifier_code || ""}
-                        options={[{ value: "", label: "No ward tier" }, ...pkg.tiers.map((t) => ({ value: t.code, label: `${t.label} · ${formatMoney(t.rate)}` }))]}
+                        options={[{ value: "", label: `No ${tierWord(pkg)}` }, ...pkg.tiers.map((t) => ({ value: t.code, label: `${t.label} · ${formatMoney(t.rate)}` }))]}
                         onChange={(v) => choice.onEdit(pkg.code, { modifier_code: v })}
                       />
                     </span>
@@ -107,7 +107,7 @@ export function ChoosePackage({ choice, visit, plan, planCorrelationId, startQue
                     <span className="cv-tier-ask">Add-on. Add its main package too: {pkg.parents.slice(0, 3).join(", ")}{pkg.parents.length > 3 ? " or others" : ""}.</span>
                   </div>
                 )}
-                {pkg.noEnhancement && <div className="cv-card-meta">No enhancement later. Check the ward tier and quantity now.</div>}
+                {pkg.noEnhancement && <div className="cv-card-meta">No enhancement later. Check the {tierWord(pkg)} and quantity now.</div>}
                 {choice.implantMissing?.has(String(pkg.code)) && (
                   <div className="cv-tier is-need">
                     <span className="cv-tier-ask">Needs an implant. The payer requires it.</span>
@@ -186,7 +186,8 @@ export default function PlannedTreatment({ procedures, packages, checks, source,
                 const pkg = packages[String(proc.code)];
                 const benefit = checks?.benefits.items.find((it) => String(it.product_or_service?.code) === String(proc.code));
                 const auth = checks?.auth.items.find((it) => String(it.product_or_service?.code) === String(proc.code));
-                const needs = auth?.authorization_required ?? (pkg ? !yes(pkg.conditions?.ApprovalNotRequired) : null);
+                const needs = auth?.authorization_required ?? (pkg ? true : null);
+                const auto = needs && yes(pkg?.conditions?.ApprovalNotRequired);
                 const docs = [
                   ...(auth?.authorization_supporting || []).map((d) => d.display || d.code),
                   ...(pkg?.supporting_info || []).map((d) => d.display || d.code),
@@ -201,7 +202,7 @@ export default function PlannedTreatment({ procedures, packages, checks, source,
                     <td className="is-num">
                       {benefit?.excluded ? <span className="cv-chip is-bad">Excluded</span> : benefit?.benefit?.[0]?.allowed?.value != null ? formatMoney(benefit.benefit[0].allowed.value) : "—"}
                     </td>
-                    <td>{needs == null ? "—" : <span className={`cv-chip ${needs ? "is-warn" : "is-todo"}`}>{needs ? "Needed" : "Not needed"}</span>}</td>
+                    <td>{needs == null ? "—" : <span className={`cv-chip ${needs && !auto ? "is-warn" : "is-todo"}`}>{auto ? "Auto-approved" : needs ? "Needed" : "Not needed"}</span>}</td>
                     <td>{docs.length ? docs.join(", ") : "—"}</td>
                   </tr>
                 );

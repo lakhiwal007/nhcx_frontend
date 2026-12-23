@@ -67,6 +67,17 @@ const validityOf = (policy) => {
   return from ? `From ${from}` : null;
 };
 
+const previousOption = (policy) => {
+  const ended = isExpired(policy);
+  const seen = policy.last_seen_at && `Last seen ${formatDate(policy.last_seen_at)}`;
+  return {
+    value: `${policy.payer_id}|${policy.policy_number}`,
+    label: policy.product_name || policy.policy_number,
+    hint: [policy.payer_name || policy.payer_id, policy.member_id && `Member ID ${policy.member_id}`, ended ? validityOf(policy) : seen].filter(Boolean).join(" · "),
+    disabled: !isUsable(policy),
+  };
+};
+
 const columnsFor = (rows) => {
   const shown = {
     member: rows.some((p) => p.member_id),
@@ -226,6 +237,13 @@ export default function PayerPolicy({ ctx }) {
     setRowNotice(null);
     if (caseState.cashless_case_id) setPendingPolicy(policy);
     else applyPolicy(policy);
+  };
+
+  const previousPolicies = patient?.previous_policies || [];
+  const previousOptions = previousPolicies.map(previousOption);
+  const pickPrevious = (value) => {
+    const policy = previousPolicies.find((p) => `${p.payer_id}|${p.policy_number}` === value);
+    if (policy) handlePolicySelect(policy);
   };
 
   const effectivePayer = payerFromPolicy(selectedPolicy);
@@ -397,6 +415,18 @@ export default function PayerPolicy({ ctx }) {
                   {searchDone || result.error ? <RefreshCw size={14} aria-hidden="true" /> : <Search size={14} aria-hidden="true" />}
                   {searchDone || result.error ? "Search again" : "Search"}
                 </button>
+                {previousOptions.length > 0 && (
+                  <div className="pp-previous-select">
+                    <Dropdown
+                      compact
+                      ariaLabel="Previous policies"
+                      placeholder={`Previous policies (${previousOptions.length})`}
+                      value={selectedPolicy ? `${selectedPolicy.payer_id}|${selectedNumber}` : ""}
+                      options={previousOptions}
+                      onChange={pickPrevious}
+                    />
+                  </div>
+                )}
                 {askButton()}
               </div>
             )}

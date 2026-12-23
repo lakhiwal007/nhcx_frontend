@@ -1676,6 +1676,10 @@ const mock = {
           abha_number: "91-7112-3456-7890",
           created_at: "2026-05-04T10:30:00+05:30",
           cashless_cases_count: 1,
+          previous_policies: [
+            { policy_number: "POL-91711234567890-2026", payer_id: "1518@hcx", payer_name: "PMJAY", product_name: "Ayushman Bharat", member_id: "MEMB-1001", status: "active", effective_to: "2027-12-31", last_seen_at: "2026-05-04T10:35:00+05:30" },
+            { policy_number: "POL-OLD-2025", payer_id: "2044@hcx", payer_name: "Star Health & Allied", product_name: "Family Health Optima", member_id: "SH-22019", effective_to: "2025-12-31", last_seen_at: "2025-11-03T09:00:00+05:30" },
+          ],
           last_activity: "2026-05-24T16:10:00+05:30",
           latest_claim: {
             cashless_case_id: 4,

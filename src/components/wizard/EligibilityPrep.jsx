@@ -17,7 +17,7 @@ import PayerAnswer from "../eligibility/EligibilityResponses";
 import Members from "../eligibility/Members";
 import FormDrawer from "../eligibility/FormDrawer";
 import PlannedTreatment from "../eligibility/PlannedTreatment";
-import { yes, tiersOf, parentsOf, implantsOf, allowedOf, cyclesOf, packageChoice, byPackage, packageRow, pickBarred, limitAsk, rulesOf } from "../eligibility/packageChoice";
+import { yes, tiersOf, implantNeeded, parentsOf, implantsOf, allowedOf, cyclesOf, packageChoice, byPackage, packageRow, pickBarred, limitAsk, rulesOf, tierAsk } from "../eligibility/packageChoice";
 import { WithHisRecord } from "../eligibility/HisRecord";
 import { deriveChecks } from "../eligibility/checks";
 import { planState } from "../eligibility/planProfile";
@@ -85,7 +85,7 @@ export default function EligibilityPrep({ ctx }) {
     tiers: line.modifier_code ? [{ code: line.modifier_code, label: line.modifier_display || line.modifier_code, rate: line.unit_price }] : tiersOf(e.plannedPackages[String(line.code)]),
     unspecified: !!line.unspecified,
     kind: line.kind,
-    needsImplant: line.kind !== "Implant" && yes(e.plannedPackages[String(line.code)]?.conditions?.ImplantApplicable),
+    needsImplant: line.kind !== "Implant" && implantNeeded(e.plannedPackages[String(line.code)]),
     parents: parentsOf(e.plannedPackages[String(line.code)]),
     implantCodes: implantsOf(e.plannedPackages[String(line.code)]),
     allowed: allowedOf(e.plannedPackages[String(line.code)]),
@@ -168,7 +168,7 @@ export default function EligibilityPrep({ ctx }) {
     : needsRetry && !choosing
     ? { tone: "bad", label: "Check failed", text: full?.prepare_error?.message || "Couldn't send the request.", next: "Send again. Still failing? Check the policy." }
     : choosing && !notInForce
-      ? { tone: "todo", label: "Choose the package", text: `${needsRetry ? "The first check did not reach the payer. " : ""}${coverText} ${tierMissing.length ? `Choose a ward tier for ${tierMissing.map((p) => p.code).join(", ")}.` : quantityAsk ? quantityAsk : implantMissing.length ? `Add an implant for ${implantMissing.map((p) => p.code).join(", ")}.` : chosen.length ? "Send the checks." : "Pick a package on Treatment."}` }
+      ? { tone: "todo", label: "Choose the package", text: `${needsRetry ? "The first check did not reach the payer. " : ""}${coverText} ${tierMissing.length ? tierAsk(tierMissing) : quantityAsk ? quantityAsk : implantMissing.length ? `Add an implant for ${implantMissing.map((p) => p.code).join(", ")}.` : chosen.length ? "Send the checks." : "Pick a package on Treatment."}` }
       : waitingOn === "plan" && isStalePending
         ? {
             tone: "warn",
@@ -268,7 +268,7 @@ export default function EligibilityPrep({ ctx }) {
     : choosing && !notInForce
       ? chosen.length === 0
         ? { label: "Choose the package", icon: ArrowRight, write: false, onClick: () => pane.setPicked("treatment") }
-        : { label: e.sendChecks.busy ? "Sending…" : "Send the checks", icon: ArrowRight, disabled: e.sendChecks.busy, reason: tierMissing.length ? `Choose a ward tier for ${tierMissing.map((p) => p.code).join(", ")}.` : quantityAsk ? quantityAsk : implantMissing.length ? `Add an implant for ${implantMissing.map((p) => p.code).join(", ")}.` : undefined, onClick: tierMissing.length ? showTier : quantityAsk ? () => pane.setPicked("treatment") : implantMissing.length ? () => findImplant(implantMissing[0].code) : () => askToSend(choice.onSend) }
+        : { label: e.sendChecks.busy ? "Sending…" : "Send the checks", icon: ArrowRight, disabled: e.sendChecks.busy, reason: tierMissing.length ? tierAsk(tierMissing) : quantityAsk ? quantityAsk : implantMissing.length ? `Add an implant for ${implantMissing.map((p) => p.code).join(", ")}.` : undefined, onClick: tierMissing.length ? showTier : quantityAsk ? () => pane.setPicked("treatment") : implantMissing.length ? () => findImplant(implantMissing[0].code) : () => askToSend(choice.onSend) }
       : {
         label: "Continue to pre-auth",
         icon: ArrowRight,

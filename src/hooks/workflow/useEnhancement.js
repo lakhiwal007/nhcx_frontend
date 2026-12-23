@@ -4,7 +4,7 @@ import { useSend } from "../util/useSend";
 import { useCaseDocuments } from "../case/useCaseDocuments";
 import { CLAIM_WITH_PAYER } from "../../components/case/frame/caseStages";
 import { usePlannedPackages } from "./useEligibility";
-import { packageChoice, packageRow, parentsOf, implantsOf, pickBarred, limitAsk, rulesOf } from "../../components/eligibility/packageChoice";
+import { packageChoice, packageRow, parentsOf, implantsOf, pickBarred, limitAsk, rulesOf, tierAsk } from "../../components/eligibility/packageChoice";
 
 const HIS_BLOCKERS = new Set(["diagnoses", "items", "preauth_ref"]);
 export const REVISED_ESTIMATE = { category: "revised_estimate", name: "Revised estimate", code: "REVISED_ESTIMATE", optional: true };
@@ -135,6 +135,7 @@ export function useEnhancement(ctx, { onSent } = {}) {
     code: line.code,
     kind: line.kind,
     needsImplant: false,
+    quantity: Number(line.quantity) > 0 ? Number(line.quantity) : 1,
     parents: parentsOf(plannedPackages[String(line.code)]),
     ...rulesOf(plannedPackages[String(line.code)]),
     implantCodes: implantsOf(plannedPackages[String(line.code)]),
@@ -144,7 +145,7 @@ export function useEnhancement(ctx, { onSent } = {}) {
   const ruleAsk = limitAsk(picked, everyPackage);
   const implantMissing = picked.filter((p) => p.needsImplant && !everyPackage.some((i) => i.kind === "Implant" && (p.implantCodes?.includes(String(i.code).toUpperCase()) || i.parents?.includes(String(p.code).toUpperCase()))));
   const packageAsk = tierMissing.length
-    ? `Choose a ward tier for ${tierMissing.map((p) => p.code).join(", ")}.`
+    ? tierAsk(tierMissing)
     : picked.length && ruleAsk
       ? ruleAsk
       : implantMissing.length

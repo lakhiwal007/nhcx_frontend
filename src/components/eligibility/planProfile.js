@@ -50,7 +50,7 @@ export function planFieldGroups(plan) {
         f("Group size", cost.group_size, "plan.generalCost.groupSize", "0..1", false),
         f("Comment", cost.comment, "plan.generalCost.comment", "0..1", false),
         f("Specialties", categories.length ? String(categories.length) : null, "plan.specificCost.category", "1..1", true),
-        f("Packages", plan?.benefit_count ? `${plan.benefit_count.toLocaleString("en-IN")}${stats.needs_preauth != null ? ` (${stats.needs_preauth.toLocaleString("en-IN")} need pre-auth)` : ""}` : null, "plan.specificCost.benefit", "0..*", true),
+        f("Packages", plan?.benefit_count ? `${plan.benefit_count.toLocaleString("en-IN")}${stats.needs_preauth != null ? ` (${stats.needs_preauth.toLocaleString("en-IN")} the payer reviews)` : ""}` : null, "plan.specificCost.benefit", "0..*", true),
         f("Coverage groups", p.coverage_count ? String(p.coverage_count) : null, "coverage", "1..*", true),
         f("Proof of presence", summary.proof_of_presence_required ? "Required (ADN on the plan)" : "Not required", "extension:claim-supportingInfoRequirement", "0..*", false),
       ],

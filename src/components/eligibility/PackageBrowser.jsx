@@ -4,7 +4,7 @@ import { formatMoney } from "../../lib/format.js";
 import Dropdown from "../ui/Dropdown";
 
 const FLAGS = [
-  ["needs_preauth", "Needs pre-auth"],
+  ["needs_preauth", "Payer reviews"],
   ["day_care", "Day care"],
   ["implants", "Implants"],
   ["tiers", "Ward tiers"],
@@ -13,7 +13,7 @@ const FLAGS = [
 ];
 const STATS = [
   ["total", "Packages"],
-  ["needs_preauth", "Need pre-auth"],
+  ["needs_preauth", "Payer reviews"],
   ["day_care", "Day care"],
   ["implants", "With implants"],
   ["tiers", "With ward tiers"],
@@ -39,7 +39,7 @@ function rules(b) {
 
 const CONDITIONS = [
   ["ProcedureType", "Procedure type"],
-  ["ApprovalNotRequired", "Pre-auth needed", (v) => (v == null ? null : yes(v) ? "No" : "Yes")],
+  ["ApprovalNotRequired", "Auto-approved"],
   ["EnhancementAllowed", "Enhancement"],
   ["IsDayCare", "Day care"],
   ["StratificationAllowed", "Ward tiers"],
@@ -249,7 +249,7 @@ export default function PackageBrowser({ correlationId, plan, plannedCodes, onOp
                         {!category && b.category_display && <div className="cv-card-meta">{b.category_display}</div>}
                       </td>
                       <td className="is-num">{b.rate != null ? formatMoney(b.rate) : "—"}</td>
-                      <td><span className={`cv-chip ${needs ? "is-warn" : "is-todo"}`}>{needs ? "Needed" : "Not needed"}</span></td>
+                      <td><span className={`cv-chip ${needs ? "is-warn" : "is-todo"}`}>{needs ? "Needed" : "Auto-approved"}</span></td>
                       <td className="cv-card-meta">{rules(b) || "—"}</td>
                       {onChoose && (
                         <td>

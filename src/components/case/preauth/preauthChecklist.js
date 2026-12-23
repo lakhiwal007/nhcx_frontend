@@ -51,6 +51,11 @@ const RULE_FACTS = {
   package_public_only: (c) => `${c.code || "A package"} public hospitals only`,
   policy_expiry: () => "Policy ended",
   implant_missing: () => "Implant missing",
+  package_claim_only: (c) => `${c.code || "A package"} is for the claim only`,
+  tier_missing: (c) => `${c.code || "A package"} needs an option`,
+  tiers_over_allowed: (c) => `${c.code || "A package"} takes one option`,
+  implants_over_allowed: (c) => `Too many implants for ${c.code || "a package"}`,
+  implant_not_applicable: (c) => `${c.code || "A package"} takes no implant`,
   medical_packages_multiple: () => "Too many medical packages",
   unspecified_over_balance: () => "Over the balance",
 };
