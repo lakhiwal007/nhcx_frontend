@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, markHandled } from "../../api";
 import { useSend } from "../util/useSend";
 import { useCaseDocuments } from "../case/useCaseDocuments";
-import { liveAsks } from "../../components/case/asks/askStatus";
+import { liveAsks, needsReason } from "../../components/case/asks/askStatus";
 import { effectiveSystem } from "../../components/case/forms/diagnosisCodes";
 import { buildPreauthChecklist } from "../../components/case/preauth/preauthChecklist";
 import { eligibilityBeneficiaries } from "../../domain/caseStatus";
@@ -197,7 +197,7 @@ export function usePreauthDraft(ctx, { submit, locked = false, biometric = null,
   const planNotes = planRuleChecks.filter((c) => c.level === "warn" || c.level === "block");
   const unspecifiedCodes = new Set(checks.filter((c) => c.kind === "unspecified_package").map((c) => String(c.code || "").toUpperCase()));
   const blockingAsks = asks.filter((a) => a.blocking);
-  const warnAsks = asks.filter((a) => !a.blocking && a.status !== "attached" && a.status !== "answered");
+  const warnAsks = asks.filter(needsReason);
   const cardMembers = eligibilityBeneficiaries(cashlessCase?.coverage_eligibility);
   const memberUnchosen = cardMembers.length > 1 && !(caseState.beneficiaryMemberId || cashlessCase?.beneficiary_member_id);
   const eligibility = draft?.eligibility;

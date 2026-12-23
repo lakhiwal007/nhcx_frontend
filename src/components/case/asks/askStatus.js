@@ -3,6 +3,8 @@ const MEDICO_LEGAL = /medico\s*-?\s*legal/i;
 
 const same = (a, b) => String(a || "").trim().toUpperCase() === String(b || "").trim().toUpperCase();
 
+export const needsReason = (ask) => !ask.blocking && ask.status !== "attached" && ask.status !== "answered" && !(ask.kind === "form" && !ask.required);
+
 export function liveAsks(asks, documents, forms) {
   const attached = (documents || []).filter((d) => d.url || d.attachment);
   return (asks || []).map((row) => {

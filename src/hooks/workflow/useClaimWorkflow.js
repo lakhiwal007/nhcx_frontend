@@ -4,7 +4,7 @@ import { useSend } from "../util/useSend";
 import { useCaseDocuments } from "../case/useCaseDocuments";
 import { useWorkflowStatus } from "../case/useWorkflowStatus";
 import { useStageRefresh } from "../case/useStageRefresh";
-import { liveAsks } from "../../components/case/asks/askStatus";
+import { liveAsks, needsReason } from "../../components/case/asks/askStatus";
 import { verdictFor } from "../../components/case/step/verdict";
 import { buildClaimChecklist } from "../../components/case/claim/claimChecklist";
 
@@ -142,7 +142,7 @@ export function useClaimWorkflow(ctx, { navState = {}, biometric = null, locked 
   const askCodes = asks.filter((a) => a.kind === "document").map((a) => String(a.code));
   const otherDocs = documents.partition(askCodes).otherDocs.filter((d) => !d.session);
   const blockingAsks = asks.filter((a) => a.blocking);
-  const warnAsks = asks.filter((a) => !a.blocking && a.status !== "attached" && a.status !== "answered");
+  const warnAsks = asks.filter(needsReason);
   const hasMissingDocs = otherDocs.some((d) => !d.optional && !d.url && !d.attachment);
   const attached = docs.filter((d) => d.url || d.attachment);
 
