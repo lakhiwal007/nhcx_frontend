@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from "react";
 // The open item of a checklist-and-detail case step. `picked` is null until staff
 // choose or act on an item, so the screen follows its own first item until then.
 export function useCasePane(initial = null) {
-  const [{ picked, moves }, setPane] = useState({ picked: initial, moves: 0 });
+  const [{ picked, moves }, setPane] = useState({ picked: initial, moves: initial ? 1 : 0 });
   const setPicked = useCallback((id) => setPane((pane) => ({ picked: id, moves: pane.moves + 1 })), []);
   const paneRef = useRef(null);
   const openItem = (id) => {

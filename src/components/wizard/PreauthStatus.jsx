@@ -6,6 +6,7 @@ import { ArrowRight, RefreshCw, PlusCircle, X, Wifi, Send, MessageSquare } from 
 import { NextStep, Tip } from "../ui/Common";
 import { formatCaseRef, formatDate, formatDateTime, formatDuration, formatMoney, humanize, plainName } from "../../lib/format.js";
 import { useCaseLock } from "../../hooks/case/useCaseLock";
+import { preauthReopened } from "../case/frame/caseStages";
 import { usePreauthDecision } from "../../hooks/workflow/usePreauthDecision";
 import { useCasePane } from "../case/step/useCasePane";
 import CaseStep, { Pane, Verdict } from "../case/step/CaseStep";
@@ -61,6 +62,7 @@ export default function PreauthStatus({ ctx }) {
   const isQueried = decision === "QUERIED";
   const isRejected = decision === "REJECTED";
   const isCancelled = decision === "CANCELLED";
+  const reopened = isCancelled && !caseClosed && preauthReopened(cashlessCase);
   const isUnknown = isComplete && (!decision || decision === "UNKNOWN");
   const ambiguous = isComplete && !isUnknown && p.ambiguous;
   const purposeCancel = data?.purpose === "cancel";
@@ -143,7 +145,7 @@ export default function PreauthStatus({ ctx }) {
                 : isRejected
                   ? { tone: "bad", title: "Rejected", steps: ["Read the payer's reason under Payer notes.", "Fixable? Correct it and resubmit.", "If not, the patient can pay cash."] }
                   : isCancelled
-                    ? { tone: "info", title: "Cancelled", text: "Withdrawn. Start a new case on readmission." }
+                    ? { tone: "info", title: "Cancelled", text: reopened ? "Withdrawn. Edit it and send it again, or close the case." : "Withdrawn. Start a new case on readmission." }
                     : { tone: "warn", title: "Cancellation refused", text: "Cancellation refused. The pre-auth stands." };
 
   const asked = p.waiting ? questionWhileWaiting({ communications, sentAt: data?.submitted_at, elapsedMs: p.elapsedMs, openMessage: ctx.openMessage }) : null;
@@ -164,7 +166,9 @@ export default function PreauthStatus({ ctx }) {
           ? { label: "Answer the query", icon: Send, onClick: () => setQueryOpen(true) }
           : isRejected && p.canAnswer
             ? { label: "Resubmit the pre-auth", icon: Send, onClick: () => setResubmitOpen(true) }
-            : null;
+            : reopened
+              ? { label: "Edit and send again", icon: ArrowRight, write: false, onClick: () => navigate("../review") }
+              : null;
   const shownPrimary = primary || asked?.primary || null;
 
   const secondary = [

@@ -3,7 +3,7 @@ import { api, markHandled } from "../../api";
 import { usePoll } from "../util/usePoll";
 import { useSend } from "../util/useSend";
 import { usePlanForms } from "./usePlanForms";
-import { STEP_FORWARD_ROUTE } from "../../components/case/frame/caseStages";
+import { STEP_FORWARD_ROUTE, preauthReopened } from "../../components/case/frame/caseStages";
 
 const POLL_INTERVAL_MS = 7000;
 const SAFETY_INTERVAL_MS = 120_000;
@@ -95,7 +95,7 @@ export function useEligibility(ctx) {
     if (correlationId && correlationId !== storedCorrelationId) updateCaseState({ eligibility_correlation_id: correlationId });
   }, [correlationId, storedCorrelationId, updateCaseState]);
 
-  const movedOn = STEP_FORWARD_ROUTE[full?.current_step] || null;
+  const movedOn = preauthReopened(full) ? null : STEP_FORWARD_ROUTE[full?.current_step] || null;
   const polling = !!caseId && !!full && !movedOn && !shouldStopPolling(full);
 
   usePoll(

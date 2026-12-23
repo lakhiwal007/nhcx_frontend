@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Send, FileJson, ArrowRight } from "lucide-react";
+import { Send, FileJson, ArrowRight, Pencil } from "lucide-react";
 import { DocumentChecklist } from "../ui/Common";
 import { formatDate, formatMoney, plainText } from "../../lib/format.js";
 import PatientDetailsForm from "../case/forms/PatientDetailsForm";
@@ -8,7 +8,6 @@ import PayerAsks from "../case/asks/PayerAsks";
 import SentFiles from "../case/asks/SentFiles";
 import BiometricCard from "../case/policy/BiometricCard";
 import FhirBundleModal from "../ui/FhirBundleModal";
-import ConfirmModal from "../ui/ConfirmModal";
 import SendGateModal from "../case/step/SendGateModal";
 import ReviewSendModal from "../case/step/ReviewSendModal";
 import DropToAttach from "../case/step/DropToAttach";
@@ -21,6 +20,7 @@ import AdmissionTypeField from "../case/forms/AdmissionTypeField";
 import CaseStep, { Pane, Verdict } from "../case/step/CaseStep";
 import { useCasePane } from "../case/step/useCasePane";
 import { useCaseLock } from "../../hooks/case/useCaseLock";
+import { preauthReopened } from "../case/frame/caseStages";
 import { usePreauthDraft } from "../../hooks/workflow/usePreauthDraft";
 import { useSendGate } from "../../hooks/util/useSendGate";
 import { fieldList, NEWBORN_MISSING } from "../case/forms/fieldLabels";
@@ -55,8 +55,10 @@ export default function PreauthDraft({ ctx }) {
   const { caseState, cashlessCase } = ctx;
   const { cashless_case_id, claim_id } = caseState;
   const lock = useCaseLock(ctx, "review");
-  const preauthRefused = cashlessCase?.legs?.preauth === "error";
-  const preauthAlreadyLive = !preauthRefused && !!(caseState.preauthCorrelationId || caseState.preauthDecision || cashlessCase?.preauth_status || cashlessCase?.preauth?.correlation_id);
+  const leg = cashlessCase?.legs?.preauth;
+  const preauthRefused = leg === "error";
+  const reopened = preauthReopened(cashlessCase);
+  const preauthAlreadyLive = !preauthRefused && !reopened && !!((leg && leg !== "none") || caseState.preauthCorrelationId || caseState.preauthDecision || cashlessCase?.preauth_status || cashlessCase?.preauth?.correlation_id);
   const locked = lock.viewOnly || lock.settled;
   const sentCorrelationId = caseState.preauthCorrelationId || cashlessCase?.preauth?.correlation_id || null;
 
@@ -71,7 +73,6 @@ export default function PreauthDraft({ ctx }) {
   });
   const gate = useSendGate({ caseId: d.caseId, waived: d.warnAsks, label: "Pre-auth", onSend: d.send.run });
   const pane = useCasePane();
-  const [confirmResend, setConfirmResend] = useState(false);
   const [showSent, setShowSent] = useState(false);
   const [review, setReview] = useState(false);
 
@@ -129,11 +130,20 @@ export default function PreauthDraft({ ctx }) {
           onClick: () => setReview(true),
         };
 
+  const canChange = preauthAlreadyLive && !lock.settled && !lock.viewOnly && !lock.claimWithPayer;
+  const change = !canChange
+    ? null
+    : leg === "rejected"
+      ? { label: "Edit and resubmit", icon: Pencil, onClick: () => navigate("../status", { state: { openAction: "resubmit_preauth" } }) }
+      : leg === "queried"
+        ? { label: "Answer the query", icon: Pencil, onClick: () => navigate("../status", { state: { openAction: "respond_preauth_query" } }) }
+        : (leg === "approved" || leg === "partial") && !ctx.caseRecord?.enhancement_blocked
+          ? { label: "Ask for an enhancement", icon: Pencil, write: false, onClick: () => navigate("../enhancement") }
+          : null;
+
   const secondary = [
-    preauthAlreadyLive && sentCorrelationId && d.caseId && { label: "View what was sent", icon: FileJson, write: false, onClick: () => setShowSent(true) },
-  ];
-  const more = [
-    preauthAlreadyLive && !lock.settled && !lock.viewOnly && { label: "Send a fresh pre-auth…", disabled: !canSubmit, reason: "Finish the marked items first.", onClick: () => setConfirmResend(true) },
+    change,
+    (preauthAlreadyLive || reopened) && sentCorrelationId && d.caseId && { label: reopened ? "View the cancelled one" : "View what was sent", icon: FileJson, write: false, onClick: () => setShowSent(true) },
   ];
 
   const notes = [
@@ -141,9 +151,10 @@ export default function PreauthDraft({ ctx }) {
     gate.error && { tone: "bad", text: gate.error },
     preauthAlreadyLive && {
       tone: "info",
-      text: `A pre-auth has already been sent${lock.movedOnLabel ? ` and the case has moved on to ${lock.movedOnLabel}` : ""}. This form is rebuilt from current records, not what was sent.`,
+      text: `A pre-auth has already been sent${lock.movedOnLabel ? ` and the case has moved on to ${lock.movedOnLabel}` : ""}. ${leg === "submitting" ? "It can be changed once the payer answers." : "This form is rebuilt from current records, not what was sent."}`,
       action: lock.movedOnTo ? { label: `Go to ${lock.movedOnLabel}`, onClick: () => navigate(`../${lock.movedOnTo}`) } : null,
     },
+    reopened && !locked && { tone: "info", text: "The last pre-auth was cancelled. Change what you need and send it again as a new request." },
     lock.viewOnly && { tone: "info", text: lock.reason },
   ];
 
@@ -188,7 +199,6 @@ export default function PreauthDraft({ ctx }) {
             notes={notes}
             primary={primary}
             secondary={secondary}
-            more={more}
           />
         }
         checklist={groups}
@@ -380,7 +390,7 @@ export default function PreauthDraft({ ctx }) {
                   {!locked && !preauthAlreadyLive && (
                     <>
                       {" "}
-                      <button type="button" className="cv-pick" onClick={() => navigate("../prep")}>Change packages</button>
+                      <button type="button" className="cv-pick" onClick={() => navigate("../prep", { state: { changePackages: true } })}>Change packages</button>
                     </>
                   )}
                 </div>
@@ -492,22 +502,6 @@ export default function PreauthDraft({ ctx }) {
       />
 
       <DropToAttach enabled={!locked && !preauthAlreadyLive && !d.loading && !d.error} documents={d.documents} />
-
-      <ConfirmModal
-        open={confirmResend}
-        title="Send a fresh pre-auth?"
-        subtitle="Sends a new pre-auth from current records."
-        confirmLabel={`Send ${formatMoney(d.effectiveTotal)} pre-auth`}
-        busy={d.send.busy}
-        disabled={!canSubmit}
-        onCancel={() => setConfirmResend(false)}
-        onConfirm={() => {
-          setConfirmResend(false);
-          gate.request();
-        }}
-      >
-        <p>For queries, rejections or more money, use the Approval step. This restarts the review.</p>
-      </ConfirmModal>
 
       <FhirBundleModal open={showSent} onClose={() => setShowSent(false)} cashlessCaseId={d.caseId} transactionType="preauth" correlationId={sentCorrelationId} />
     </>

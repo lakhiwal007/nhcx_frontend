@@ -1,4 +1,4 @@
-import { formatMoney } from "../../lib/format.js";
+import { formatMoney, plainName } from "../../lib/format.js";
 import { ruleFacts } from "./packageChoice";
 
 const STATUS = {
@@ -37,7 +37,7 @@ export default function PackageLines({ lines = [], onRemove, onAddCycle, busy })
               <tr key={line.line_no}>
                 <td className="cv-mono">{line.line_no}</td>
                 <td>
-                  <strong>{line.display || line.code}</strong> <span className="cv-mono cv-card-meta">{line.code}</span>
+                  <strong>{plainName(line.display) || line.code}</strong> <span className="cv-mono cv-card-meta">{line.code}</span>
                   <div className="cv-card-meta">{[line.kind === "Implant" && "Implant", line.cyclic && "Cyclic · one scan per cycle", line.cyclic && cycleLabel(line), line.category_display, line.modifier_display || line.modifier_code, line.stage === "enhancement" && "Enhancement"].filter(Boolean).join(" · ")}</div>
                   {ruleFacts(line.rules).length > 0 && <div className="cv-card-meta">Plan: {ruleFacts(line.rules).join(" · ")}</div>}
                 </td>

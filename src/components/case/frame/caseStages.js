@@ -327,6 +327,12 @@ export const routeAtOrAfter = (route, reference) => {
   return a >= b;
 };
 
+export const preauthReopened = (record) =>
+  record?.legs?.preauth === "cancelled" &&
+  (record.legs.claim ?? "draft") === "draft" &&
+  (record.legs.discharge ?? "none") === "none" &&
+  !["closed", "superseded"].includes(record.status);
+
 const PREAUTH_STAGES = new Set(["review", "status", "enhancement"]);
 
 export function lockFor(record, stage, { readOnly = false, closed = false } = {}) {
@@ -334,7 +340,8 @@ export function lockFor(record, stage, { readOnly = false, closed = false } = {}
   const viewOnly = !!readOnly;
   const shut = r.status === "closed";
   const settled = !!closed || shut;
-  const forward = STEP_FORWARD_ROUTE[r.current_step] || null;
+  const reopened = (stage === "prep" || stage === "review") && preauthReopened(r);
+  const forward = reopened ? null : STEP_FORWARD_ROUTE[r.current_step] || null;
   const movedOnTo = forward && stage && !routeAtOrAfter(stage, forward) ? forward : null;
   const claimWithPayer = PREAUTH_STAGES.has(stage) && CLAIM_WITH_PAYER.includes(r.legs?.claim);
   const movedOnLabel = movedOnTo ? STEP_FORWARD_LABEL[movedOnTo] || movedOnTo : null;

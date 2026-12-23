@@ -1,7 +1,7 @@
 import { lateAdmissionNote, admissionDeadlineNote } from "../registry/registryUtil";
 import BackButton from "../ui/BackButton";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { NextStep, Tip } from "../ui/Common";
 import { formatDate, formatMoney, plainName } from "../../lib/format.js";
@@ -43,10 +43,11 @@ export default function EligibilityPrep({ ctx }) {
   const [openForm, setOpenForm] = useState(null);
   const [biometric, setBiometric] = useState(null);
   const [picked, setPicked] = useState(null);
-  const [editing, setEditing] = useState(false);
+  const changePackages = !!useLocation().state?.changePackages;
+  const [editing, setEditing] = useState(changePackages);
   const [review, setReview] = useState(null);
   const [implantFor, setImplantFor] = useState("");
-  const pane = useCasePane();
+  const pane = useCasePane(changePackages ? "treatment" : null);
 
   const noWayToPrepare = !caseId && (!payer || !policy);
   useEffect(() => {
