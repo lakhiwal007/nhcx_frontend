@@ -28,10 +28,28 @@ export const allowedOf = (benefit) => {
   return max > 0 ? max : null;
 };
 
+export const ruleFacts = (rules) =>
+  !rules
+    ? []
+    : [
+        rules.day_care && "Day care, same-day discharge",
+        rules.no_enhancement && "No enhancement",
+        rules.ward_tier && "Priced by ward tier",
+        rules.needs_implant && "Implant needed",
+        rules.standalone && "Booked alone",
+        rules.quantity_allowed && (rules.cyclic ? `Up to ${rules.quantity_allowed} sessions` : `${rules.quantity_allowed} allowed`),
+      ].filter(Boolean);
+
+export const everyLine = (treatment, rule) => {
+  const live = (treatment || []).filter((line) => line.status !== "rejected" && line.kind !== "Implant");
+  return live.length > 0 && live.every((line) => line.rules?.[rule]);
+};
+
 const upper = (item) => String(item?.code ?? "").toUpperCase();
 
 export const rulesOf = (benefit) => ({
   standalone: yes(benefit?.conditions?.Standalone),
+  dayCare: yes(benefit?.conditions?.IsDayCare),
   noEnhancement: benefit?.kind !== "Implant" && /^n$/i.test(String(benefit?.conditions?.EnhancementAllowed ?? "").trim()),
 });
 

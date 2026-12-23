@@ -2,7 +2,7 @@ import { formatDate, formatMoney, humanize } from "../../lib/format.js";
 import Dropdown from "../ui/Dropdown";
 import PackagePicker from "./PackagePicker";
 import PackageLines from "./PackageLines";
-import { mainMissing } from "./packageChoice";
+import { mainMissing, ruleFacts } from "./packageChoice";
 import PackageMoneyLine from "./PackageMoneyLine";
 
 const yes = (v) => /^(y|yes|true|1)$/i.test(String(v ?? "").trim());
@@ -27,7 +27,7 @@ function chosenTotal(chosen) {
 }
 
 export function ChoosePackage({ choice, visit, plan, planCorrelationId, startQuery, searchTerms, money }) {
-  const facts = visit ? VISIT_ROWS.map(([label, read]) => [label, read(visit)]).filter(([, value]) => value) : [];
+  const visitFacts = visit ? VISIT_ROWS.map(([label, read]) => [label, read(visit)]).filter(([, value]) => value) : [];
   return (
     <div className="cv-split">
       <section className="cv-card" aria-label="This visit">
@@ -36,13 +36,13 @@ export function ChoosePackage({ choice, visit, plan, planCorrelationId, startQue
         </div>
         <div className="cv-card-body">
           <div className="cv-sub">From the hospital system</div>
-          {facts.map(([label, value]) => (
+          {visitFacts.map(([label, value]) => (
             <div key={label} className="cv-kv">
               <span>{label}</span>
               <span>{value}</span>
             </div>
           ))}
-          {facts.length === 0 && <div className="cv-card-meta">No diagnosis or procedure recorded yet.</div>}
+          {visitFacts.length === 0 && <div className="cv-card-meta">No diagnosis or procedure recorded yet.</div>}
         </div>
         <div className="cv-card-body cv-split-part">
           <div className="cv-sub">Chosen packages</div>
@@ -50,6 +50,7 @@ export function ChoosePackage({ choice, visit, plan, planCorrelationId, startQue
             const tier = pkg.tiers?.find((t) => t.code === pkg.modifier_code);
             const unit = pkg.typed ? pkg.amount : (tier?.rate ?? pkg.rate);
             const quantity = Number(pkg.quantity) > 0 ? Number(pkg.quantity) : 1;
+            const facts = ruleFacts({ day_care: pkg.dayCare, ward_tier: pkg.tiers?.length > 0, needs_implant: pkg.needsImplant, standalone: pkg.standalone });
             const most = pkg.cycles || pkg.allowed || null;
             const price = unit != null && unit !== "" ? Number(unit) * quantity : null;
             return (
@@ -64,6 +65,9 @@ export function ChoosePackage({ choice, visit, plan, planCorrelationId, startQue
                     Remove
                   </button>
                 </div>
+                {facts.length > 0 && (
+                  <div className="cv-card-meta">{facts.join(" · ")}</div>
+                )}
                 {pkg.unspecified && (
                   <label className="cv-chosen-field">
                     <span className="cv-card-meta">Procedure</span>

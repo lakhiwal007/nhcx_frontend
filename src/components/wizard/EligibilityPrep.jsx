@@ -1,4 +1,4 @@
-import { lateAdmissionNote } from "../registry/registryUtil";
+import { lateAdmissionNote, admissionDeadlineNote } from "../registry/registryUtil";
 import BackButton from "../ui/BackButton";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -155,7 +155,9 @@ export default function EligibilityPrep({ ctx }) {
   const canProceed = nextActionsAllow && !notInForce;
 
   const closed = !!ctx.caseClosed || full?.status === "closed";
-  const lateNote = lateAdmissionNote({ started_at: full?.stay?.admitted_at, visit_type: full?.stay?.visited_at ? "opd" : "ipd" });
+  const admission = { started_at: full?.stay?.admitted_at, visit_type: full?.stay?.visited_at ? "opd" : "ipd" };
+  const lateNote = lateAdmissionNote(admission, full?.admission_days_allowed);
+  const deadlineNote = !["none", undefined, null].includes(full?.legs?.preauth) || movedOn ? null : admissionDeadlineNote(admission, full?.admission_days_allowed);
   const refused = checks ? [["policy", checks.validation], ["benefits", checks.benefits], ["authorisation", checks.auth]].filter(([, check]) => check.state === "error") : [];
   const refusedChecks = refused.map(([name]) => name);
   const refusedReason = refused.flatMap(([, check]) => check.sub?.errors || []).map((err) => err?.message || err?.code).find(Boolean) || null;
@@ -300,6 +302,8 @@ export default function EligibilityPrep({ ctx }) {
     verdict.next && { tone: "info", text: verdict.next },
     movedOn && { tone: "info", text: `Moved on to ${movedOnLabel}. Shown as last checked.` },
     lock.viewOnly && { tone: "info", text: lock.reason },
+    lateNote && !closed && !movedOn && { tone: "warn", text: lateNote },
+    deadlineNote && !closed && { tone: "info", text: deadlineNote },
     e.rerun.error && { tone: "warn", text: e.rerun.error },
     e.sendChecks.error && { tone: "warn", text: e.sendChecks.error },
     e.refresh.error && { tone: "warn", text: e.refresh.error },
@@ -397,11 +401,6 @@ export default function EligibilityPrep({ ctx }) {
           <BiometricCard key={full?.newborn ? "newborn" : "patient"} caseId={caseId} stage="Preauth" readOnly={locked} onCard={setBiometric} onVerified={() => pane.setPicked("verify")} />
         </Pane>
         <Pane id="who">
-          {lateNote && !closed && (
-            <div className="cv-notice is-warn">
-              <div className="cv-notice-body">{lateNote}</div>
-            </div>
-          )}
           {members.length > 0 ? (
             <Members
               members={members}

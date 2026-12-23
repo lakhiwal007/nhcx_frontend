@@ -1,4 +1,5 @@
 import { formatMoney } from "../../lib/format.js";
+import { ruleFacts } from "./packageChoice";
 
 const STATUS = {
   planned: ["To send", "is-todo"],
@@ -38,8 +39,9 @@ export default function PackageLines({ lines = [], onRemove, onAddCycle, busy })
                 <td>
                   <strong>{line.display || line.code}</strong> <span className="cv-mono cv-card-meta">{line.code}</span>
                   <div className="cv-card-meta">{[line.kind === "Implant" && "Implant", line.cyclic && "Cyclic · one scan per cycle", line.cyclic && cycleLabel(line), line.category_display, line.modifier_display || line.modifier_code, line.stage === "enhancement" && "Enhancement"].filter(Boolean).join(" · ")}</div>
+                  {ruleFacts(line.rules).length > 0 && <div className="cv-card-meta">Plan: {ruleFacts(line.rules).join(" · ")}</div>}
                 </td>
-                <td className="is-num">{line.quantity ?? 1}</td>
+                <td className="is-num">{line.quantity ?? 1}{line.cyclic ? ` session${Number(line.quantity ?? 1) === 1 ? "" : "s"}` : ""}</td>
                 <td className="is-num">
                   {line.unit_price != null ? formatMoney(line.unit_price) : line.unspecified ? "No fixed rate" : "—"}
                   {line.repriced_from != null && <div className="cv-card-meta">was {formatMoney(line.repriced_from)}; the plan changed</div>}

@@ -1,3 +1,4 @@
+import { everyLine } from "../eligibility/packageChoice";
 import { useEffect, useState } from "react";
 import { WithHisRecord } from "../eligibility/HisRecord";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -63,10 +64,15 @@ export default function PreauthStatus({ ctx }) {
   const ambiguous = isComplete && !isUnknown && p.ambiguous;
   const purposeCancel = data?.purpose === "cancel";
 
+  const noMore = ctx.caseRecord?.enhancement_blocked || null;
+  const noMoreText = noMore ? `${noMore.codes.join(", ")} allows no enhancement. Claim within the approved amount.` : null;
+  const dayCare = everyLine(ctx.caseRecord?.treatment, "day_care");
+  const cyclic = everyLine(ctx.caseRecord?.treatment, "cyclic");
+  const claimStep = cyclic ? "Scan the patient at every session, then continue to Claim after the last one." : dayCare ? "Day care: continue to Claim after the same-day discharge." : "When the patient is discharged, continue to Claim.";
   const autoAction = location.state?.openAction;
   useEffect(() => {
-    if (autoAction === "resubmit_enhancement" && (isApproved || isPartial)) navigate("../enhancement", { replace: true });
-  }, [autoAction, isApproved, isPartial, navigate]);
+    if (autoAction === "resubmit_enhancement" && !noMore && (isApproved || isPartial)) navigate("../enhancement", { replace: true });
+  }, [autoAction, isApproved, isPartial, noMore, navigate]);
   const autoQuery = !autoActionDismissed && autoAction === "respond_preauth_query" && isQueried && p.canAnswer;
   const autoResubmit = !autoActionDismissed && autoAction === "resubmit_preauth" && (isRejected || isQueried) && p.canAnswer;
 
@@ -114,7 +120,7 @@ export default function PreauthStatus({ ctx }) {
   const showGatewayRecovery = p.waiting && p.elapsedMs > GATEWAY_RECOVERY_MS;
 
   const approvedBefore = (["APPROVED", "PARTIALLY_APPROVED"].includes(String(cashlessCase?.preauth_status || "").toUpperCase()) || ["approved", "partial"].includes(cashlessCase?.legs?.preauth)) && !caseClosed && !p.claimWithPayer;
-  const enhancementLocked = approvedBefore && /PAYR-1245/.test(failureText);
+  const enhancementLocked = approvedBefore && (!!noMore || /PAYR-1245/.test(failureText));
   const guide = isFailed
     ? givenUp
       ? { tone: "bad", title: "This pre-auth was given up", steps: ["The payer never answered it.", "Resend from the pre-auth draft."] }
@@ -128,9 +134,9 @@ export default function PreauthStatus({ ctx }) {
         : isUnknown
           ? { tone: "warn", title: "The payer's answer isn't clear", steps: ["Press Refresh.", "Still unclear? Call the payer."] }
           : isApproved
-            ? { tone: "ok", title: "Approved: go ahead with treatment", steps: ["Treat within the approved amount.", "Costing more? Ask for an enhancement.", "When the patient is discharged, continue to Claim."] }
+            ? { tone: "ok", title: "Approved: go ahead with treatment", steps: ["Treat within the approved amount.", noMoreText || "Costing more? Ask for an enhancement.", claimStep] }
             : isPartial
-              ? { tone: "warn", title: "Approved for less than you asked", steps: ["See Amounts for what the payer cut and why.", "Tell the patient they may have to pay the difference.", "Need more? Ask for an enhancement."] }
+              ? { tone: "warn", title: "Approved for less than you asked", steps: ["See Amounts for what the payer cut and why.", "Tell the patient they may have to pay the difference.", noMoreText || "Need more? Ask for an enhancement."] }
               : isQueried
                 ? { tone: "warn", title: "The payer has a question", steps: ["Read the payer's note to see what it needs.", "Answer the query with what it asks for.", "The decision waits until you answer, so reply quickly."] }
                 : isRejected
@@ -162,7 +168,7 @@ export default function PreauthStatus({ ctx }) {
 
   const secondary = [
     (isNotFound || showGatewayRecovery || isUnknown) && p.canEnquire && !p.enquiryId && { label: p.askGateway.busy ? "Asking…" : "Ask NHCX where it stands", icon: Wifi, busy: p.askGateway.busy, onClick: p.askGateway.run },
-    isComplete && (isApproved || isPartial) && !caseClosed && !p.claimWithPayer && { label: "Ask for more", icon: PlusCircle, write: false, onClick: () => navigate("../enhancement") },
+    isComplete && (isApproved || isPartial) && !caseClosed && !p.claimWithPayer && !noMore && { label: "Ask for more", icon: PlusCircle, write: false, onClick: () => navigate("../enhancement") },
   ];
   const more = [
     isComplete && isQueried && p.canAnswer && { label: "Resubmit the pre-auth", onClick: () => setResubmitOpen(true) },
@@ -176,9 +182,10 @@ export default function PreauthStatus({ ctx }) {
   const notes = [
     billOver && {
       tone: "warn",
-      text: `Bill ${formatMoney(bill.value)} is ${formatMoney(bill.over_approved_by)} over approval. Ask for an enhancement.`,
-      action: lock.viewOnly ? undefined : { label: "Ask for an enhancement", onClick: () => navigate("../enhancement") },
+      text: `Bill ${formatMoney(bill.value)} is ${formatMoney(bill.over_approved_by)} over approval. ${noMoreText || "Ask for an enhancement."}`,
+      action: lock.viewOnly || noMore ? undefined : { label: "Ask for an enhancement", onClick: () => navigate("../enhancement") },
     },
+    noMore && !billOver && (isApproved || isPartial) && !caseClosed && !p.claimWithPayer && { tone: "info", text: noMoreText },
     !billOver && bill?.approved > 0 && (isApproved || isPartial) && { tone: "info", text: `Bill so far ${formatMoney(bill.value)} of ${formatMoney(bill.approved)} approved.` },
     isFailed && { tone: givenUp ? "warn" : "bad", text: givenUp ? "No answer from the payer. Resend when ready." : `${refusedByPayer ? "The payer refused the pre-auth." : "The pre-auth could not be delivered to the payer."} ${view.message || ""}`.trim() },
     (p.cancelRefused || ctx.caseRecord?.cancel_refused) && { tone: "warn", text: "Cancellation refused by the payer. The pre-auth stands." },
@@ -199,8 +206,8 @@ export default function PreauthStatus({ ctx }) {
   const tips = [
     guideTip,
     ...waitingTips,
-    (isApproved || isPartial) && "Need more money later? Send an enhancement.",
-    (isApproved || isPartial) && "At discharge, go to Claim.",
+    (isApproved || isPartial) && !noMore && "Need more money later? Send an enhancement.",
+    (isApproved || isPartial) && (cyclic ? "After the last session, go to Claim." : "At discharge, go to Claim."),
     isQueried && "Answer fast. The payer waits on you.",
     isRejected && "Often an off-plan package or missing document.",
     isFailed && "Refused before review. Read the code, fix, resend.",

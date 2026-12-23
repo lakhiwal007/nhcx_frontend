@@ -128,6 +128,7 @@ export const caseRules = (full) => ({
   release_once: full?.release_once ?? false,
   coverage_eligibility: full?.coverage_eligibility ?? null,
   held_tasks: full?.held_tasks ?? [],
+  enhancement_blocked: full?.enhancement_blocked ?? null,
   next_actions: full?.next_actions ?? [],
   stay: full?.stay ?? null,
   turnaround: full?.turnaround ?? null,
@@ -281,7 +282,7 @@ export function buildStages({ caseState, effectiveCase, preauthRef, preauthDecis
     if (stage.id === "status") {
       const claimLeg = effectiveCase.legs?.claim;
       const claimWithPayer = CLAIM_WITH_PAYER.includes(claimLeg);
-      if ((decision === "APPROVED" || decision === "PARTIALLY_APPROVED") && !paymentDone && !claimWithPayer) {
+      if ((decision === "APPROVED" || decision === "PARTIALLY_APPROVED") && !paymentDone && !claimWithPayer && (!effectiveCase.enhancement_blocked || currentPath === BRANCHES.enhancement.path)) {
         visible.push({ ...BRANCHES.enhancement, branch: true, done: false, note: "Optional", tone: "live" });
       }
       const claimRejected = claimLeg ? claimLeg === "rejected" : /reject|denied/i.test(String(claimDecision || ""));

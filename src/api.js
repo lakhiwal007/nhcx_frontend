@@ -656,7 +656,7 @@ const MOCK_PMJAY_IMPLANTS = [
 ];
 
 const MOCK_TREATMENT = [
-  { line_no: 1, code: "MG011A", display: "Dengue fever", category_code: "MG", category_display: "General Medicine", kind: "Procedure", quantity: 1, unit_price: 12000, amount: 12000, status: "approved", approved_amount: 12000, stage: "preauth" },
+  { line_no: 1, code: "MG011A", display: "Dengue fever", category_code: "MG", category_display: "General Medicine", kind: "Procedure", quantity: 1, unit_price: 12000, amount: 12000, status: "approved", approved_amount: 12000, stage: "preauth", rules: { day_care: true, no_enhancement: true, quantity_allowed: 1 } },
   { line_no: 2, code: "SG045A", display: "Open appendicectomy", category_code: "SG", category_display: "General Surgery", kind: "Procedure", quantity: 1, unit_price: 18500, amount: 18500, status: "planned", stage: "enhancement" },
 ];
 
@@ -977,7 +977,9 @@ const mockClaimStatus = (res) => {
 const mockCeState = (status) => {
   const enKey = mockEnhancementKey();
   const legs = mockApprovalKey() === "read_only" || enKey === "claim_sent" ? { claim: "submitting" } : enKey === "queried" ? { preauth: "queried" } : null;
-  const res = { ...mockPayCase(mockReprocessCase(mockClaimCase(legs ? { ...status, legs: { ...status.legs, ...legs } } : status))), held_tasks: mockHeldTasks() };
+  const treatment = mockTreatment();
+  const planned = treatment ? { treatment, admission_days_allowed: 2, enhancement_blocked: { code: "PAYR-1245", codes: [treatment[0].code], message: `${treatment[0].code} is approved and allows no enhancement.` } } : {};
+  const res = { ...planned, ...mockPayCase(mockReprocessCase(mockClaimCase(legs ? { ...status, legs: { ...status.legs, ...legs } } : status))), held_tasks: mockHeldTasks() };
   const key = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("ce") : null;
   if (!key) return res;
   const open = { ...res, current_step: "insurance_and_eligibility", next_actions: ["refresh", "prepare_preauth"] };

@@ -1,4 +1,4 @@
-import { formatDate, formatMoney, humanize } from "../../lib/format.js";
+import { formatDate, formatDateTime, formatMoney, humanize } from "../../lib/format.js";
 import { isSettled } from "../../domain/caseStatus.js";
 
 const BILLING_STATUS = { 0: "Unpaid", 1: "Paid", 2: "Refunded" };
@@ -76,14 +76,26 @@ export const daysBetween = (from, to) => {
 
 export const LATE_ADMISSION_DAYS = 3;
 
-export const lateAdmissionNote = (v) => {
+const dayCount = (days) => `${days} day${days === 1 ? "" : "s"}`;
+
+export const admissionDeadlineNote = (v, planDays) => {
+  if (!v?.started_at || isOpd(v) || !(planDays > 0)) return null;
+  const last = new Date(v.started_at).getTime() + planDays * 86400000;
+  return last >= Date.now() ? `Send the pre-auth by ${formatDateTime(last)}. The plan allows ${dayCount(planDays)} after admission.` : null;
+};
+
+export const lateAdmissionNote = (v, planDays) => {
   if (!v?.started_at || isOpd(v)) return null;
+  if (planDays > 0) {
+    const admitted = new Date(v.started_at).getTime();
+    const passed = (Date.now() - admitted) / 86400000;
+    if (!(passed > planDays)) return null;
+    return `Admitted ${dayCount(Math.floor(passed))} ago. The plan allows ${dayCount(planDays)} before registration. Send it if the patient is covered.`;
+  }
   const days = daysBetween(v.started_at);
   if (days == null || days <= LATE_ADMISSION_DAYS) return null;
   return `Admitted ${days} days ago. Some payers refuse a late pre-auth. Send it if the patient is covered.`;
 };
-
-const dayCount = (days) => `${days} day${days === 1 ? "" : "s"}`;
 
 export const stayDates = (v) => {
   if (!v?.started_at) return null;

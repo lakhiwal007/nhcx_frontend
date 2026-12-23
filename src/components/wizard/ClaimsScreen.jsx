@@ -134,6 +134,7 @@ export default function ClaimsScreen({ ctx }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { caseState, cashlessCase, communications, moneyLedger } = ctx;
+  const enhancementBlocked = !!ctx.caseRecord?.enhancement_blocked;
   const approvedLines = (ctx.caseRecord?.treatment || [])
     .filter((line) => line.status === "approved")
     .map((line) => ({ _uid: `plan-${line.line_no}`, service_code: line.code, service_name: line.display, quantity: line.quantity ?? 1, unit_price: line.unit_price, net_amount: line.approved_amount ?? line.amount }));
@@ -525,18 +526,20 @@ export default function ClaimsScreen({ ctx }) {
             <div className="cv-notice is-warn cv-pane-note">
               <div className="cv-notice-body">
                 {ctx.caseRecord?.package_money
-                  ? `The payer will not cover the ${formatMoney(c.ceilingExcess)} above the authorised amount. The hospital absorbs it unless part is marked for the patient below, or file an enhancement first.`
-                  : `The payer will not cover the ${formatMoney(c.ceilingExcess)} above the authorised amount. Collect it from the patient, or file an enhancement first.`}
+                  ? `The payer will not cover the ${formatMoney(c.ceilingExcess)} above the authorised amount. The hospital absorbs it unless part is marked for the patient below${enhancementBlocked ? "." : ", or file an enhancement first."}`
+                  : `The payer will not cover the ${formatMoney(c.ceilingExcess)} above the authorised amount. Collect it from the patient${enhancementBlocked ? "." : ", or file an enhancement first."}`}
               </div>
               <label className="cv-ack">
                 <input type="checkbox" checked={c.ackOverCeiling} onChange={(e) => c.setAckOverCeiling(e.target.checked)} />
                 <span>{ctx.caseRecord?.package_money ? `Send without the ${formatMoney(c.ceilingExcess)} above the authorised amount.` : `I will collect the ${formatMoney(c.ceilingExcess)} from the patient.`}</span>
               </label>
-              <div className="cv-notice-actions">
-                <button type="button" className="cv-btn" onClick={() => navigate("../enhancement")}>
-                  File an enhancement
-                </button>
-              </div>
+              {!enhancementBlocked && (
+                <div className="cv-notice-actions">
+                  <button type="button" className="cv-btn" onClick={() => navigate("../enhancement")}>
+                    File an enhancement
+                  </button>
+                </div>
+              )}
             </div>
           )}
           {ctx.caseRecord?.package_money && (
