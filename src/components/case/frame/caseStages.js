@@ -183,7 +183,7 @@ export function buildStages({ caseState, effectiveCase, preauthRef, preauthDecis
   const decision = preauthDecision ? String(preauthDecision).toUpperCase() : null;
   const preauthStarted = !!(caseState.preauthCorrelationId || preauthRef);
   const approvedAmount = fmt(
-    effectiveCase.approved_amount ?? effectiveCase.preauth_approved_amount ?? caseState.approvedAmount,
+    effectiveCase.approved_amount ?? effectiveCase.preauth_approved_amount ?? moneyLedger?.authorized_ceiling?.value ?? caseState.approvedAmount,
   );
   // Only the payer's decision may tone this stage. `claim_status` is the
   // transaction's own workflow status and reads "complete" the moment a

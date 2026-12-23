@@ -20,6 +20,7 @@ import PayrErrorList from "../ui/PayrErrorList";
 import { extractPayrCode } from "../../api/payrErrors";
 import SendMessageDrawer, { OUTBOUND_COMMUNICATIONS_ENABLED } from "../communications/SendMessageDrawer";
 import { questionWhileWaiting } from "../case/step/payerQuestion";
+import { wholeTotals } from "../case/step/verdict";
 import { buildApprovalChecklist, firstApprovalItem } from "../case/preauth/approvalChecklist";
 
 const SOFT_WARNING_MS = 120_000;
@@ -76,7 +77,7 @@ export default function PreauthStatus({ ctx }) {
   const autoQuery = !autoActionDismissed && autoAction === "respond_preauth_query" && isQueried && p.canAnswer;
   const autoResubmit = !autoActionDismissed && autoAction === "resubmit_preauth" && (isRejected || isQueried) && p.canAnswer;
 
-  const totals = data?.totals || {};
+  const totals = wholeTotals(data?.totals, data?.items, ctx.caseRecord?.package_money);
   const approvedValue = totals.benefit?.value ?? totals.eligible?.value ?? null;
   const requestedValue = totals.submitted?.value ?? null;
   const adjItems = data?.items || [];

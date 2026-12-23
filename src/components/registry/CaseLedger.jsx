@@ -6,6 +6,7 @@ import { Drawer } from "../ui/Overlay";
 import ConfirmModal from "../ui/ConfirmModal";
 import PayerName from "../ui/PayerName";
 import TechnicalDetails from "../case/step/TechnicalDetails";
+import { wholeTotals } from "../case/step/verdict";
 import { CaseStatusChip, StageTrack } from "../ui/caseJourney";
 import { formatDate, formatMoney, formatCaseRef, formatRelative, formatSittings, humanize, priorityLabel } from "../../lib/format.js";
 import { taskLabel } from "../../domain/tasks";
@@ -461,6 +462,7 @@ export function CaseDrawer({ summary, tasks = [], onClose, onOpenCase, onOpenTas
   const loading = !!caseId && state.key !== caseId;
   const full = state.key === caseId ? state.full : null;
   const preauth = full?.preauth;
+  const preauthTotals = wholeTotals(preauth?.totals, preauth?.items, full?.package_money);
   const claim = full?.claim;
   const payment = full?.payment;
   const caseTasks = full?.pending_tasks?.length ? full.pending_tasks : tasks;
@@ -519,8 +521,8 @@ export function CaseDrawer({ summary, tasks = [], onClose, onOpenCase, onOpenTas
             <div className="cv-card-body">
               <MoneyRows
                 rows={[
-                  { label: "Billed", value: s.billed_amount ?? preauth?.totals?.submitted?.value ?? null },
-                  preauth && { label: "Pre-auth approved", value: amountOf(preauth.totals) },
+                  { label: "Billed", value: s.billed_amount ?? preauthTotals?.submitted?.value ?? null },
+                  preauth && { label: "Pre-auth approved", value: amountOf(preauthTotals) },
                   claim && { label: "Claim approved", value: amountOf(claim.totals) },
                   { label: "Paid by the payer", value: payment?.net ?? null, total: true },
                 ]}

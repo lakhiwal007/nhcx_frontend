@@ -2,6 +2,17 @@ import { humanize } from "../../../lib/format.js";
 
 export const approvedOf = (adj) => adj?.benefit?.value ?? adj?.eligible?.value ?? null;
 
+export function wholeTotals(totals, items, packageMoney) {
+  const lines = items || [];
+  const sum = (pick) => lines.reduce((acc, line) => acc + (Number(pick(line)) || 0), 0);
+  const asked = sum((l) => l.adjudication?.submitted?.value);
+  const approved = sum((l) => approvedOf(l.adjudication));
+  const packages = packageMoney?.packages?.approved;
+  const answered = totals?.submitted?.value;
+  if (packages == null || answered == null || !(Number(answered) < asked) || Math.abs(approved - packages) >= 0.01) return totals || {};
+  return { ...totals, submitted: { ...totals.submitted, value: asked }, benefit: { ...totals.benefit, value: packages } };
+}
+
 export const cutLines = (items) =>
   (items || []).filter((line) => {
     const adj = line.adjudication || {};
