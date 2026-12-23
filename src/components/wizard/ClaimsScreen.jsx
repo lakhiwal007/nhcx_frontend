@@ -405,7 +405,7 @@ export default function ClaimsScreen({ ctx }) {
         verdict={verdict}
         checklist={c.groups}
         open={open}
-        onOpen={pane.openItem}
+        onOpen={pane.openItem} moves={pane.moves}
         checklistLabel="Claim checklist"
         sendStep
         loading={c.loading && !draft}

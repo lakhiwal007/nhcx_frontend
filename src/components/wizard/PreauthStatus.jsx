@@ -272,7 +272,7 @@ export default function PreauthStatus({ ctx }) {
         }
         checklist={groups}
         open={open}
-        onOpen={pane.openItem}
+        onOpen={pane.openItem} moves={pane.moves}
         checklistLabel="Approval checklist"
         paneRef={pane.paneRef}
       >

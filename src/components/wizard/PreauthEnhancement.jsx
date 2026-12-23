@@ -175,7 +175,7 @@ export default function PreauthEnhancement({ ctx }) {
         verdict={verdict}
         checklist={groups}
         open={open}
-        onOpen={pane.openItem}
+        onOpen={pane.openItem} moves={pane.moves}
         checklistLabel="Enhancement checklist"
         sendStep
         loading={e.loading}

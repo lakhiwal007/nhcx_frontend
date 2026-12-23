@@ -191,7 +191,7 @@ export default function PaymentReconciliation({ ctx }) {
   ].filter(([, value]) => value != null);
 
   return (
-    <CaseStep ctx={ctx} verdict={verdict} checklist={groups} open={open} onOpen={pane.openItem} checklistLabel="Payment checklist" paneRef={pane.paneRef}>
+    <CaseStep ctx={ctx} verdict={verdict} checklist={groups} open={open} onOpen={pane.openItem} moves={pane.moves} checklistLabel="Payment checklist" paneRef={pane.paneRef}>
       <Pane id="amounts">
         <Card title="Amounts" meta="TDS is tax the payer deducts and deposits for the hospital.">
           <div className="cv-card-body">

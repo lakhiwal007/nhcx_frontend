@@ -1,5 +1,4 @@
 import { Children, cloneElement, createContext, isValidElement, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
 import { Check, MoreHorizontal } from "lucide-react";
 import { useReadOnly, READ_ONLY_TITLE } from "../../../lib/readOnly";
 import { LoadingBlock } from "../../ui/Common";
@@ -233,10 +232,12 @@ export default function CaseStep({
   tabs = true,
   sendStep = false,
   extraTodo = [],
+  moves = 0,
   children,
 }) {
-  const [mode, setMode] = useState(null);
-  const fromTask = useLocation().state?.from === "/work-queue";
+  const [picked, setPickedMode] = useState({ mode: null, moves: 0 });
+  const mode = picked.moves === moves ? picked.mode : "group";
+  const setMode = (next, at = moves) => setPickedMode({ mode: next, moves: at });
   const rootRef = useRef(null);
   const showTodo = () => {
     setMode("todo");
@@ -281,8 +282,7 @@ export default function CaseStep({
   const progress = checklistProgress(allRows, todo.length);
   const firstTab = (waiting[0] || allRows.find((r) => paneIds.includes(r.id)))?.tab ?? checklist[0]?.id;
   const openTab = allRows.find((r) => r.id === shown)?.tab ?? firstTab;
-  const payerSpoke = todo.some((r) => r.tone === "refused");
-  const onTodo = hasTodoTab && (mode === "todo" || (mode === null && todo.length > 0 && (payerSpoke || fromTask)));
+  const onTodo = hasTodoTab && (mode === "todo" || (mode === null && todo.length > 0));
   const activeTab = onTodo ? "todo" : mode === null && !paneIds.includes(open) ? firstTab : openTab;
   const tabRows = allRows.filter((r) => r.tab === activeTab);
   const tabShown = activeTab === "todo" ? null : tabRows.some((r) => r.id === shown) ? shown : tabRows.find((r) => paneIds.includes(r.id))?.id ?? null;
@@ -298,6 +298,11 @@ export default function CaseStep({
   const openRow = (id) => {
     setMode("group");
     onOpen(id);
+  };
+  const holdTab = () => {
+    if (mode !== null || onTodo) return;
+    setMode("group");
+    if (tabShown && tabShown !== open) onOpen(tabShown);
   };
   const openGroup = (group) => openRow((group.rows.find((r) => paneIds.includes(r.id)) || group.rows[0]).id);
 
@@ -354,7 +359,7 @@ export default function CaseStep({
               )
             )}
           </div>
-          <div className="cv-work-pane" ref={paneRef}>
+          <div className="cv-work-pane" ref={paneRef} onFocusCapture={holdTab} onPointerDownCapture={holdTab}>
             {Children.map(children, (child) =>
               isValidElement(child) && child.props?.id != null ? cloneElement(child, { hidden: child.props.id !== tabShown }) : child,
             )}

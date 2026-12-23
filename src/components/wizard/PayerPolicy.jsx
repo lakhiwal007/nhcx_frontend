@@ -328,7 +328,7 @@ export default function PayerPolicy({ ctx }) {
 
   return (
     <>
-      <CaseStep ctx={ctx} verdict={verdict} checklist={checklist} open={open} onOpen={pane.openItem} checklistLabel="Policy" paneRef={pane.paneRef}>
+      <CaseStep ctx={ctx} verdict={verdict} checklist={checklist} open={open} onOpen={pane.openItem} moves={pane.moves} checklistLabel="Policy" paneRef={pane.paneRef}>
         <Pane id="find">
           <section className="cv-card">
             <div className="cv-card-head">

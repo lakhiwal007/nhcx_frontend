@@ -193,7 +193,7 @@ export default function PreauthDraft({ ctx }) {
         }
         checklist={groups}
         open={open}
-        onOpen={pane.openItem}
+        onOpen={pane.openItem} moves={pane.moves}
         checklistLabel="Pre-auth checklist"
         loading={d.loading}
         loadingText="Building the pre-auth draft…"

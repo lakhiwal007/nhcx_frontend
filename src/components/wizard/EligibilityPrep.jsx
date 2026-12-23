@@ -391,7 +391,7 @@ export default function EligibilityPrep({ ctx }) {
         }
         checklist={groups}
         open={open}
-        onOpen={pane.openItem}
+        onOpen={pane.openItem} moves={pane.moves}
         checklistLabel="Eligibility checklist"
         loading={e.loading}
         loadingText="Starting the case and asking the payer for its plan…"

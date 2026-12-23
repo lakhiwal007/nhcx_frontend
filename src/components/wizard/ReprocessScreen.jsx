@@ -249,7 +249,7 @@ export default function ReprocessScreen({ ctx }) {
         verdict={verdict}
         checklist={groups}
         open={open}
-        onOpen={pane.openItem}
+        onOpen={pane.openItem} moves={pane.moves}
         checklistLabel="Appeal checklist"
         sendStep
         loading={r.loading}
