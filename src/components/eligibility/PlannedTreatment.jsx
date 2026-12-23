@@ -2,6 +2,7 @@ import { formatDate, formatMoney, humanize } from "../../lib/format.js";
 import Dropdown from "../ui/Dropdown";
 import PackagePicker from "./PackagePicker";
 import PackageLines from "./PackageLines";
+import { mainMissing } from "./packageChoice";
 import PackageMoneyLine from "./PackageMoneyLine";
 
 const yes = (v) => /^(y|yes|true|1)$/i.test(String(v ?? "").trim());
@@ -49,6 +50,7 @@ export function ChoosePackage({ choice, visit, plan, planCorrelationId, startQue
             const tier = pkg.tiers?.find((t) => t.code === pkg.modifier_code);
             const unit = pkg.typed ? pkg.amount : (tier?.rate ?? pkg.rate);
             const quantity = Number(pkg.quantity) > 0 ? Number(pkg.quantity) : 1;
+            const most = pkg.cycles || pkg.allowed || null;
             const price = unit != null && unit !== "" ? Number(unit) * quantity : null;
             return (
               <div key={pkg.code} className="cv-chosen">
@@ -71,8 +73,8 @@ export function ChoosePackage({ choice, visit, plan, planCorrelationId, startQue
                 <label className="cv-chosen-field">
                   <span className="cv-card-meta">{pkg.cycles ? "Sessions" : "Quantity"}</span>
                   <span className="cv-chosen-ctl">
-                    <input className="cv-ctl cv-mono cv-chosen-num" type="number" min="1" max={pkg.cycles || pkg.allowed || undefined} step="1" aria-label={`Quantity for ${pkg.name}`} value={pkg.quantity ?? 1} onChange={(ev) => choice.onEdit(pkg.code, { quantity: ev.target.value })} />
-                    {(pkg.cycles || pkg.allowed) && <span className={`cv-card-meta${!pkg.cycles && Number(pkg.quantity) > pkg.allowed ? " is-bad" : ""}`}>Up to {pkg.cycles || pkg.allowed}</span>}
+                    <input className="cv-ctl cv-mono cv-chosen-num" type="number" min="1" max={most || undefined} step="1" aria-label={`Quantity for ${pkg.name}`} value={pkg.quantity ?? 1} onChange={(ev) => choice.onEdit(pkg.code, { quantity: most && Number(ev.target.value) > most ? most : ev.target.value })} />
+                    {most && <span className={`cv-card-meta${Number(pkg.quantity) > most ? " is-bad" : ""}`}>Up to {most}</span>}
                   </span>
                 </label>
                 {pkg.typed && (
@@ -96,6 +98,12 @@ export function ChoosePackage({ choice, visit, plan, planCorrelationId, startQue
                     </span>
                   </div>
                 )}
+                {mainMissing(pkg, choice.held || choice.chosen) && (
+                  <div className="cv-tier is-need">
+                    <span className="cv-tier-ask">Add-on. Add its main package too: {pkg.parents.slice(0, 3).join(", ")}{pkg.parents.length > 3 ? " or others" : ""}.</span>
+                  </div>
+                )}
+                {pkg.noEnhancement && <div className="cv-card-meta">No enhancement later. Check the ward tier and quantity now.</div>}
                 {choice.implantMissing?.has(String(pkg.code)) && (
                   <div className="cv-tier is-need">
                     <span className="cv-tier-ask">Needs an implant. The payer requires it.</span>

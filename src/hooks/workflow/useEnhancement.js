@@ -4,7 +4,7 @@ import { useSend } from "../util/useSend";
 import { useCaseDocuments } from "../case/useCaseDocuments";
 import { CLAIM_WITH_PAYER } from "../../components/case/frame/caseStages";
 import { usePlannedPackages } from "./useEligibility";
-import { packageChoice, packageRow, parentsOf, implantsOf, implantBarred } from "../../components/eligibility/packageChoice";
+import { packageChoice, packageRow, parentsOf, implantsOf, pickBarred, limitAsk, rulesOf } from "../../components/eligibility/packageChoice";
 
 const HIS_BLOCKERS = new Set(["diagnoses", "items", "preauth_ref"]);
 export const REVISED_ESTIMATE = { category: "revised_estimate", name: "Revised estimate", code: "REVISED_ESTIMATE", optional: true };
@@ -136,26 +136,28 @@ export function useEnhancement(ctx, { onSent } = {}) {
     kind: line.kind,
     needsImplant: false,
     parents: parentsOf(plannedPackages[String(line.code)]),
+    ...rulesOf(plannedPackages[String(line.code)]),
     implantCodes: implantsOf(plannedPackages[String(line.code)]),
   }));
   const everyPackage = [...heldChoices, ...picked];
   const tierMissing = picked.filter((p) => p.tiers?.length > 0 && !p.modifier_code);
-  const overAllowed = picked.filter((p) => p.allowed && Number(p.quantity) > p.allowed);
+  const ruleAsk = limitAsk(picked, everyPackage);
   const implantMissing = picked.filter((p) => p.needsImplant && !everyPackage.some((i) => i.kind === "Implant" && (p.implantCodes?.includes(String(i.code).toUpperCase()) || i.parents?.includes(String(p.code).toUpperCase()))));
   const packageAsk = tierMissing.length
     ? `Choose a ward tier for ${tierMissing.map((p) => p.code).join(", ")}.`
-    : overAllowed.length
-      ? `Change the quantity of ${overAllowed.map((p) => p.code).join(", ")} to ${overAllowed[0].allowed}.`
+    : picked.length && ruleAsk
+      ? ruleAsk
       : implantMissing.length
         ? `Add an implant for ${implantMissing.map((p) => p.code).join(", ")}.`
         : null;
   const choice = {
     active: true,
     chosen: picked,
+    held: everyPackage,
     sending: setPackages.busy,
     onRemove: (code) => setPicked((prev) => prev.filter((p) => String(p.code) !== String(code))),
     onBrowse: () => {},
-    blocked: (benefit) => (String(benefit.conditions?.EnhancementAllowed ?? "").toUpperCase() === "N" ? "The plan does not allow this package on an enhancement." : implantBarred(benefit, everyPackage)),
+    blocked: (benefit) => (String(benefit.conditions?.EnhancementAllowed ?? "").toUpperCase() === "N" ? "The plan does not allow this package on an enhancement." : pickBarred(benefit, everyPackage)),
     implantFor,
     implantMissing: new Set(implantMissing.map((p) => String(p.code))),
     onFindImplant: (code) => setImplantFor(code ? String(code) : ""),

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { api } from "../../api";
 import { useSend } from "../util/useSend";
 import { usePlannedPackages } from "./useEligibility";
-import { packageChoice, packageRow, implantBarred } from "../../components/eligibility/packageChoice";
+import { packageChoice, packageRow, pickBarred, limitAsk } from "../../components/eligibility/packageChoice";
 
 const codeOf = (item) => String(item.code ?? "").toUpperCase();
 
@@ -48,14 +48,14 @@ export function usePackageSwap(ctx, { treatment, reload }) {
 
   const implantMissing = chosen.filter((p) => p.needsImplant && !chosen.some((i) => i.kind === "Implant" && (p.implantCodes?.includes(codeOf(i)) || i.parents?.includes(codeOf(p)))));
   const tierMissing = chosen.filter((p) => p.tiers?.length > 0 && !p.modifier_code);
-  const overAllowed = chosen.filter((p) => p.allowed && Number(p.quantity) > p.allowed);
+  const ruleAsk = limitAsk(chosen);
   const untyped = chosen.filter((p) => p.typed && !(Number(p.amount) > 0));
   const ask = !chosen.length
     ? "Choose at least one package."
     : tierMissing.length
       ? `Choose a ward tier for ${tierMissing.map((p) => p.code).join(", ")}.`
-      : overAllowed.length
-        ? `Change the quantity of ${overAllowed.map((p) => p.code).join(", ")} to ${overAllowed[0].allowed}.`
+      : ruleAsk
+        ? ruleAsk
         : implantMissing.length
           ? `Add an implant for ${implantMissing.map((p) => p.code).join(", ")}.`
           : untyped.length
@@ -78,7 +78,7 @@ export function usePackageSwap(ctx, { treatment, reload }) {
     sending: save.busy,
     onRemove: remove,
     onBrowse: () => {},
-    blocked: (benefit) => implantBarred(benefit, chosen),
+    blocked: (benefit) => pickBarred(benefit, chosen),
     implantFor,
     implantMissing: new Set(implantMissing.map((p) => String(p.code))),
     onFindImplant: (code) => setImplantFor(code ? String(code) : ""),

@@ -17,7 +17,7 @@ import PayerAnswer from "../eligibility/EligibilityResponses";
 import Members from "../eligibility/Members";
 import FormDrawer from "../eligibility/FormDrawer";
 import PlannedTreatment from "../eligibility/PlannedTreatment";
-import { yes, tiersOf, parentsOf, implantsOf, allowedOf, packageChoice, byPackage, packageRow, implantBarred } from "../eligibility/packageChoice";
+import { yes, tiersOf, parentsOf, implantsOf, allowedOf, cyclesOf, packageChoice, byPackage, packageRow, pickBarred, limitAsk, rulesOf } from "../eligibility/packageChoice";
 import { WithHisRecord } from "../eligibility/HisRecord";
 import { deriveChecks } from "../eligibility/checks";
 import { planState } from "../eligibility/planProfile";
@@ -88,6 +88,8 @@ export default function EligibilityPrep({ ctx }) {
     parents: parentsOf(e.plannedPackages[String(line.code)]),
     implantCodes: implantsOf(e.plannedPackages[String(line.code)]),
     allowed: allowedOf(e.plannedPackages[String(line.code)]),
+    cycles: cyclesOf(e.plannedPackages[String(line.code)]),
+    ...rulesOf(e.plannedPackages[String(line.code)]),
     cyclic: !!line.cyclic || yes(e.plannedPackages[String(line.code)]?.conditions?.CyclicProcedure),
     quantity: line.quantity ?? 1,
     typed: !!line.unspecified,
@@ -96,8 +98,7 @@ export default function EligibilityPrep({ ctx }) {
   }));
   const chosen = picked ?? held;
   const tierMissing = chosen.filter((p) => p.tiers?.length > 0 && !p.modifier_code);
-  const overAllowed = chosen.filter((p) => p.allowed && Number(p.quantity) > p.allowed);
-  const quantityAsk = overAllowed.length ? `Change the quantity of ${overAllowed.map((p) => p.code).join(", ")} to ${overAllowed[0].allowed}.` : null;
+  const quantityAsk = limitAsk(chosen);
   const showTier = () => {
     pane.setPicked("treatment");
     setTimeout(() => {
@@ -129,7 +130,7 @@ export default function EligibilityPrep({ ctx }) {
     sending: e.sendChecks.busy,
     onRemove: (code) => setChosen((prev) => prev.filter((p) => String(p.code) !== String(code))),
     onBrowse: () => pane.setPicked("plan"),
-    blocked: (benefit) => implantBarred(benefit, chosen),
+    blocked: (benefit) => pickBarred(benefit, chosen),
     implantFor,
     implantMissing: new Set(implantMissing.map((p) => String(p.code))),
     onFindImplant: findImplant,

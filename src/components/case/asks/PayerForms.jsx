@@ -5,7 +5,7 @@ import { Drawer } from "../../ui/Overlay";
 
 const LEG_LABEL = { preauth: "pre-auth", claim: "claim" };
 const NO_INPUT = ["group", "display"];
-const INJURY_DETAIL = /incident/i;
+const LEGAL_DETAIL = /incident|\bFIR\b/i;
 const MEDICO_LEGAL = /medico\s*-?\s*legal/i;
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 
@@ -141,7 +141,7 @@ export default function FormEditor({ caseId, stage, form, readOnly, lockedBy, on
     try {
       const answers = form.items
         .filter((it) => !NO_INPUT.includes(it.type))
-        .map((it) => (it.type === "attachment" ? { link_id: it.linkId, attachment: files[it.linkId] } : { link_id: it.linkId, answer: values[it.linkId] ?? "" }))
+        .map((it) => (it.type === "attachment" ? { link_id: it.linkId, attachment: files[it.linkId] } : { link_id: it.linkId, answer: shown.includes(it) ? (values[it.linkId] ?? "") : "" }))
         .filter((a) => a.attachment !== undefined || "answer" in a);
       const saved = await api.savePayerForm(caseId, { stage, form_url: form.url, answers });
       onSaved(saved);
@@ -152,12 +152,14 @@ export default function FormEditor({ caseId, stage, form, readOnly, lockedBy, on
     }
   };
 
-  const asked = form.items.filter((it) => !NO_INPUT.includes(it.type));
+  const legal = form.items.find((it) => MEDICO_LEGAL.test(it.text || ""));
+  const legalCase = !legal || String(values[legal.linkId] ?? "").trim().toLowerCase() === "yes";
+  const shown = form.items.filter((it) => legalCase || it === legal || !LEGAL_DETAIL.test(it.text || ""));
+  const asked = shown.filter((it) => !NO_INPUT.includes(it.type));
   const answered = asked.filter((it) => (it.type === "attachment" ? files[it.linkId] || it.file : String(values[it.linkId] ?? "").trim())).length;
   const numbers = Object.fromEntries(asked.map((it, i) => [it.linkId, i + 1]));
   const filled = (it) => (it.type === "attachment" ? !!(files[it.linkId] || it.file) : String(values[it.linkId] ?? "").trim() !== "");
-  const medicoLegal = asked.find((it) => MEDICO_LEGAL.test(it.text || ""));
-  const isRequired = (it) => it.required && (!INJURY_DETAIL.test(it.text || "") || !medicoLegal || String(values[medicoLegal.linkId] ?? "").trim().toLowerCase() === "yes");
+  const isRequired = (it) => it.required;
   const requiredLeft = form.consent ? [] : asked.filter((it) => isRequired(it) && !filled(it));
   const askingRequired = askedRequired && requiredLeft.length > 0;
   const dirty = !readOnly && (Object.keys(files).length > 0 || asked.some((it) => it.type !== "attachment" && String(values[it.linkId] ?? "") !== String(it.answer ?? "")));
@@ -211,7 +213,7 @@ export default function FormEditor({ caseId, stage, form, readOnly, lockedBy, on
         </div>
       )}
       <div className="pf-form">
-      {form.items.map((it) => (
+      {shown.map((it) => (
         <Question
           key={it.linkId}
           item={it}
