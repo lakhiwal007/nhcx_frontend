@@ -7,16 +7,17 @@ const PAGE = 8;
 const yes = (v) => /^(y|yes|true|1)$/i.test(String(v ?? "").trim());
 const count = (n) => (n == null ? "—" : Number(n).toLocaleString("en-IN"));
 
-export default function PackagePicker({ correlationId, plan, startQuery = "", searchTerms = [], chosenCodes, onChoose, onBrowse, implantFor = "", onClearImplant, blocked }) {
+export default function PackagePicker({ correlationId, plan, startQuery = "", searchTerms = [], chosenCodes, onChoose, onBrowse, implantFor = "", onClearImplant, blocked, enhancing = false }) {
   const categories = (plan?.categories || []).filter((c) => c.code);
   const [query, setQuery] = useState(startQuery);
   const [category, setCategory] = useState("");
   const [page, setPage] = useState(0);
   const [kind, setKind] = useState(implantFor ? "Implant" : "Procedure");
+  const [allowedOnly, setAllowedOnly] = useState(enhancing);
   const implants = kind === "Implant";
   const cyclic = kind === "Cyclic";
   const term = query.trim().length >= 2 ? query.trim() : "";
-  const { loading, rows, total, error } = usePlanPackages(correlationId, { category, q: term, kind: cyclic ? "Procedure" : kind, flags: cyclic ? "cyclic" : "", parent: implants ? implantFor : "", limit: PAGE, offset: page * PAGE });
+  const { loading, rows, total, error } = usePlanPackages(correlationId, { category, q: term, kind: cyclic ? "Procedure" : kind, flags: [cyclic && "cyclic", allowedOnly && "enhanceable"].filter(Boolean).join(","), parent: implants ? implantFor : "", limit: PAGE, offset: page * PAGE });
   const pages = Math.max(1, Math.ceil(total / PAGE));
 
   return (
@@ -32,6 +33,11 @@ export default function PackagePicker({ correlationId, plan, startQuery = "", se
               {label}
             </button>
           ))}
+          {enhancing && (
+            <button type="button" className="cv-fchip" style={{ marginLeft: "auto" }} aria-pressed={allowedOnly} title={allowedOnly ? "Click to show every package in the plan" : "Show only what the plan allows on an enhancement"} onClick={() => { setAllowedOnly(!allowedOnly); setPage(0); }}>
+              Allowed on enhancement
+            </button>
+          )}
           {implants && implantFor && (
             <button type="button" className="cv-fchip" aria-pressed="true" onClick={() => { onClearImplant?.(); setPage(0); }}>
               For {implantFor} · Show all
@@ -108,7 +114,7 @@ export default function PackagePicker({ correlationId, plan, startQuery = "", se
               {!loading && !error && rows.length === 0 && (
                 <tr>
                   <td colSpan={5} className="cv-card-meta">
-                    {term ? `No match for "${term}".` : implants ? "The plan lists no implant here." : cyclic ? (category ? "No cyclic package in this speciality." : "This plan has no cyclic packages.") : "No package in this speciality."}
+                    {allowedOnly ? `Nothing allowed on an enhancement${term ? ` matches "${term}"` : " here"}. Turn off the filter to see all.` : term ? `No match for "${term}".` : implants ? "The plan lists no implant here." : cyclic ? (category ? "No cyclic package in this speciality." : "This plan has no cyclic packages.") : "No package in this speciality."}
                   </td>
                 </tr>
               )}

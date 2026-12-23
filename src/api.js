@@ -617,6 +617,7 @@ const mockPayerForm = (caseId, form) => {
 
 const MOCK_YES = (v) => /^(y|yes|true|1)$/i.test(String(v ?? "").trim());
 const MOCK_BENEFIT_FLAGS = {
+  enhanceable: (b) => String(b.conditions?.EnhancementAllowed || "").trim().toUpperCase() !== "N",
   needs_preauth: (b) => !MOCK_YES(b.conditions?.ApprovalNotRequired),
   day_care: (b) => MOCK_YES(b.conditions?.IsDayCare),
   implants: (b) => MOCK_YES(b.conditions?.ImplantApplicable) || (b.extras || []).some((e) => e.type === "Implant"),

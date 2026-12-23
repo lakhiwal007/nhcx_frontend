@@ -154,6 +154,7 @@ export function useEnhancement(ctx, { onSent } = {}) {
     active: true,
     chosen: picked,
     held: everyPackage,
+    enhancing: true,
     sending: setPackages.busy,
     onRemove: (code) => setPicked((prev) => prev.filter((p) => String(p.code) !== String(code))),
     onBrowse: () => {},

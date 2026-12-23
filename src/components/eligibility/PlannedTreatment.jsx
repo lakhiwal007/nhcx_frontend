@@ -137,6 +137,7 @@ export function ChoosePackage({ choice, visit, plan, planCorrelationId, startQue
         onChoose={choice.onChoose}
         onBrowse={choice.onBrowse}
         blocked={choice.blocked}
+        enhancing={!!choice.enhancing}
       />
     </div>
   );
