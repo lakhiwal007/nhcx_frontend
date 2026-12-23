@@ -39,10 +39,11 @@ function sessionState(cycle) {
 
 function cardState(card, pack) {
   if (pack) return sessionState(pack);
+  const form = !card?.cyclic;
   const held = card?.current;
   if (held) return { label: "Verified", tone: "ok", text: `Verified by ${METHOD_WORD[held.auth_method] || "biometrics"} at ${formatDateTime(held.verified_at)}.` };
-  if (card?.latest?.status === "verified") return { label: "Lapsed", tone: "warn", text: "Verification lapsed. Verify again or use the consent form." };
-  return { label: "Not verified", tone: "warn", text: "The consent form counts until verified." };
+  if (card?.latest?.status === "verified") return { label: "Lapsed", tone: "warn", text: form ? "Verification lapsed. Verify again or use the consent form." : "Verification lapsed. A cyclic package needs a new scan." };
+  return { label: "Not verified", tone: "warn", text: form ? "The consent form counts until verified." : "A cyclic package needs a scan." };
 }
 
 function ago(at) {
@@ -55,13 +56,13 @@ function ago(at) {
   return null;
 }
 
-function Verified({ held, readOnly, onAgain }) {
+function Verified({ held, who, readOnly, onAgain }) {
   const when = ago(held.verified_at);
   return (
     <div className="cv-card-body bio-done">
       <CheckCircle2 size={28} className="bio-done-icon" aria-hidden="true" />
       <div className="bio-done-text">
-        <div className="bio-done-title">Patient verified{when ? ` ${when}` : ""}</div>
+        <div className="bio-done-title">{who === "parent" ? "Parent" : "Patient"} verified{when ? ` ${when}` : ""}</div>
         <div className="cv-card-meta">
           By {METHOD_WORD[held.auth_method] || "biometrics"} at {formatDateTime(held.verified_at)}. The payer gets this with the next send.
         </div>
@@ -88,7 +89,7 @@ function Steps({ steps, current }) {
   );
 }
 
-function FacePanel({ ids, qrUrl, captured, aadhaar, mobile, setAadhaar, setMobile }) {
+function FacePanel({ ids, who, qrUrl, captured, aadhaar, mobile, setAadhaar, setMobile }) {
   return (
     <>
       <Steps steps={["Scan the code", "Enter Aadhaar and mobile", "Verify"]} current={captured ? 1 : 0} />
@@ -97,11 +98,11 @@ function FacePanel({ ids, qrUrl, captured, aadhaar, mobile, setAadhaar, setMobil
           <QRCodeSVG value={qrUrl} size={240} level="M" marginSize={4} />
         </div>
         <div className="bio-face-text">
-          <div className="cv-row-title">Ask the patient to scan this with the ABHA app</div>
+          <div className="cv-row-title">Ask the {who} to scan this with the ABHA app</div>
           <div className={`cv-row-sub bio-wait${captured ? " is-done" : ""}`} role="status">
             {captured ? (
               <>
-                <CheckCircle2 size={14} aria-hidden="true" /> Scan finished. Enter the patient's details below.
+                <CheckCircle2 size={14} aria-hidden="true" /> Scan finished. Enter the {who}'s details below.
               </>
             ) : (
               <>
@@ -132,11 +133,11 @@ function FacePanel({ ids, qrUrl, captured, aadhaar, mobile, setAadhaar, setMobil
   );
 }
 
-function DevicePanel({ ids, method, pid, setPid, capturing, captured, onDevice }) {
+function DevicePanel({ ids, who, method, pid, setPid, capturing, captured, onDevice }) {
   return (
     <>
       <Steps steps={["Capture", "Verify"]} current={captured ? 1 : 0} />
-      <div className="cv-row-title">{DEVICE_PROMPT[method]}</div>
+      <div className="cv-row-title">{DEVICE_PROMPT[method].replace("patient", who)}</div>
       <div className="bio-device-row">
         <button type="button" className="cv-btn" disabled={capturing} onClick={onDevice}>
           {capturing ? "Looking for the device…" : captured ? "Capture again" : "Capture from the device"}
@@ -270,7 +271,7 @@ function Card({ caseId, stage, readOnly, onVerified, onCard, reload }) {
       await api.verifyBiometric(caseId, panel.attempt.id, body);
       reset();
       await load();
-      toast.success(card?.sessions ? "Session recorded" : "Patient verified");
+      toast.success(card?.sessions ? "Session recorded" : card?.scan_parent ? "Parent verified" : "Patient verified");
       onVerified?.();
     } catch (err) {
       markHandled(err);
@@ -320,6 +321,8 @@ function Card({ caseId, stage, readOnly, onVerified, onCard, reload }) {
   const picked = METHODS.find((m) => m.value === method) || METHODS[0];
   const ready = panel ? (face ? captured && /^\d{12}$/.test(aadhaar) && /^\d{10}$/.test(mobile) : pid.trim().length > 0) : false;
   const working = !!busy;
+  const parent = card.scan_parent || null;
+  const who = parent ? "parent" : "patient";
   const held = !card.sessions && card.current ? card.current : null;
   const heldAgo = held ? ago(held.verified_at) : null;
 
@@ -347,7 +350,17 @@ function Card({ caseId, stage, readOnly, onVerified, onCard, reload }) {
         </div>
       )}
 
-      {held && !panel && !again && <Verified held={held} readOnly={readOnly} onAgain={() => setAskAgain(true)} />}
+      {parent && (
+        <div className="cv-card-body">
+          <div className="cv-notice is-info">
+            <div className="cv-notice-body">
+              Scan the parent whose card this is{parent.name ? `: ${parent.name}${parent.relation ? ` (${parent.relation})` : ""}` : ""}. A newborn cannot be scanned.
+            </div>
+          </div>
+        </div>
+      )}
+
+      {held && !panel && !again && <Verified held={held} who={who} readOnly={readOnly} onAgain={() => setAskAgain(true)} />}
 
       {!readOnly && !panel && (!state.closed || packs.length > 1) && (!held || again) && (
         <div className="cv-card-body bio-start">
@@ -372,11 +385,11 @@ function Card({ caseId, stage, readOnly, onVerified, onCard, reload }) {
                 </button>
               ))}
             </div>
-            <span className="cv-card-meta">{picked.hint}</span>
+            <span className="cv-card-meta">{picked.hint.replace("patient", who)}</span>
           </div>
           <div className="cv-pane-action">
             <button type="button" className="cv-btn" disabled={working || state.closed} onClick={start}>
-              {busy === "start" ? "Starting…" : card.sessions ? "Start the scan" : held ? "Start the new scan" : "Verify the patient"}
+              {busy === "start" ? "Starting…" : card.sessions ? "Start the scan" : held ? "Start the new scan" : `Verify the ${who}`}
             </button>
           </div>
         </div>
@@ -391,9 +404,9 @@ function Card({ caseId, stage, readOnly, onVerified, onCard, reload }) {
             </span>
           </div>
           {face ? (
-            <FacePanel ids={ids} qrUrl={panel.qr_url} captured={captured} aadhaar={aadhaar} mobile={mobile} setAadhaar={setAadhaar} setMobile={setMobile} />
+            <FacePanel ids={ids} who={who} qrUrl={panel.qr_url} captured={captured} aadhaar={aadhaar} mobile={mobile} setAadhaar={setAadhaar} setMobile={setMobile} />
           ) : (
-            <DevicePanel ids={ids} method={panel.attempt.auth_method} pid={pid} setPid={setPid} capturing={busy === "device"} captured={deviceCaptured} onDevice={device} />
+            <DevicePanel ids={ids} who={who} method={panel.attempt.auth_method} pid={pid} setPid={setPid} capturing={busy === "device"} captured={deviceCaptured} onDevice={device} />
           )}
           <div className="bio-actions">
             <button type="button" className="cv-btn is-primary" disabled={working || !ready} title={ready ? undefined : face ? "Scan, then enter Aadhaar and mobile." : "Capture from the device or paste the PID block first."} onClick={verify}>
@@ -418,7 +431,7 @@ function Card({ caseId, stage, readOnly, onVerified, onCard, reload }) {
       >
         {held && (
           <p className="cv-card-meta">
-            The patient was verified by {METHOD_WORD[held.auth_method] || "biometrics"} {heldAgo || `at ${formatDateTime(held.verified_at)}`}. A new scan replaces it.
+            The {who} was verified by {METHOD_WORD[held.auth_method] || "biometrics"} {heldAgo || `at ${formatDateTime(held.verified_at)}`}. A new scan replaces it.
           </p>
         )}
       </ConfirmModal>

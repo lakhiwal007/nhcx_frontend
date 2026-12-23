@@ -4,7 +4,7 @@ import FormEditor from "./PayerForms";
 
 const isSigned = (form) => form.items.filter((it) => it.type === "attachment" && it.required).every((it) => it.file);
 
-export default function ConsentForm({ caseId, stage, readOnly, onState, reloadKey }) {
+export default function ConsentForm({ caseId, stage, readOnly, onState, reloadKey, cyclic = false }) {
   const [form, setForm] = useState(null);
   const [error, setError] = useState(null);
   const [open, setOpen] = useState(false);
@@ -34,13 +34,13 @@ export default function ConsentForm({ caseId, stage, readOnly, onState, reloadKe
     <section className="cv-card" aria-label={form.title}>
       <div className="cv-card-head">
         <h2 className="cv-card-title">{form.title}</h2>
-        <span className="cv-card-meta">In place of the scan</span>
+        <span className="cv-card-meta">{cyclic ? "Does not replace the scan" : "In place of the scan"}</span>
       </div>
       <div className="cv-row">
-        <span className={`cv-chip cv-row-badge ${signed ? "is-ok" : "is-bad"}`}>{signed ? "Signed" : "Required"}</span>
+        <span className={`cv-chip cv-row-badge ${signed ? "is-ok" : cyclic ? "is-todo" : "is-bad"}`}>{signed ? "Signed" : cyclic ? "If no scan" : "Required"}</span>
         <div className="cv-row-body">
           <div className="cv-row-title">Signed declaration</div>
-          <div className="cv-row-sub">{signed ? "Goes with this request." : "Upload it if the patient cannot be scanned."}</div>
+          <div className="cv-row-sub">{cyclic ? "A cyclic package needs a scan. The payer may refuse this form." : signed ? "Goes with this request." : "Upload it if the patient cannot be scanned."}</div>
         </div>
         <button type="button" className="cv-btn" onClick={() => setOpen(true)}>
           {readOnly ? "View" : signed ? "Edit" : "Fill"}

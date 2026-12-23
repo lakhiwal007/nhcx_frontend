@@ -11,6 +11,7 @@ const countRow = (id, name, kept, total) =>
 const consentRow = (f) => {
   const row = verifyRow(f.biometric);
   if (!row || !f.consent) return row;
+  if (f.biometric?.cyclic) return f.consent === "signed" ? { ...row, tone: "warn", fact: "Signed form only, a scan is needed", act: "Verify", blocks: false } : { ...row, tone: "bad", fact: "A cyclic package needs a scan", act: "Verify", blocks: true };
   return f.consent === "signed" ? { ...row, tone: "ok", fact: "Signed consent form", act: "View", blocks: false } : { ...row, tone: "bad", fact: "Scan or sign the consent form", act: "Verify", blocks: true };
 };
 

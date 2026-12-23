@@ -22,17 +22,17 @@ function badge(row) {
   return row.blocking ? ["Required", "is-bad"] : ["Optional", "is-todo"];
 }
 
-function detail(row) {
+function detail(row, cyclic) {
   const parts = [row.kind === "document" ? "Document" : "Form"];
   if (row.code && row.kind === "document") parts.push([row.category, row.code].filter(Boolean).join(" · "));
-  parts.push(SOURCE[row.source] || row.source);
+  parts.push(cyclic && row.source === "consent" ? "a cyclic package needs a scan, the payer may refuse this form" : SOURCE[row.source] || row.source);
   if (row.for_code) parts.push(`for ${row.for_code}`);
   if (row.kind === "form" && row.required) parts.push(`${row.required} required ${row.required === 1 ? "question" : "questions"}`);
   if (row.file_name) parts.push(row.file_name);
   return parts.join(" · ");
 }
 
-export default function PayerAsks({ caseId, stage, asks, documents, readOnly, onAttach, onFormsChange, reloadKey, title = "What the payer needs" }) {
+export default function PayerAsks({ caseId, stage, asks, documents, readOnly, onAttach, onFormsChange, reloadKey, cyclic = false, title = "What the payer needs" }) {
   const [forms, setForms] = useState({ key: null, rows: [], readOnly: false, error: null });
   const [open, setOpen] = useState(null);
   const [error, setError] = useState(null);
@@ -114,7 +114,7 @@ export default function PayerAsks({ caseId, stage, asks, documents, readOnly, on
             <div className="cv-row-body">
               <div className="cv-row-title">{row.display}</div>
               <div className="cv-row-sub">
-                {detail(row)}
+                {detail(row, cyclic)}
                 {row.blocking && row.reason ? <span className="cv-ask-why"> · {row.reason}</span> : null}
               </div>
             </div>

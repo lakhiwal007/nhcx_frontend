@@ -439,6 +439,7 @@ export default function PreauthDraft({ ctx }) {
             onAttach={d.documents.attachAsk}
             onFormsChange={d.setAskForms}
             reloadKey={d.asksReload}
+            cyclic={!!biometric?.cyclic}
           />
         </Pane>
 

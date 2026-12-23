@@ -195,7 +195,7 @@ export default function PreauthEnhancement({ ctx }) {
               setScans((n) => n + 1);
             }}
           />
-          <ConsentForm caseId={cashless_case_id} stage="preauth" readOnly={locked} onState={setConsent} reloadKey={scans} />
+          <ConsentForm caseId={cashless_case_id} stage="preauth" readOnly={locked} onState={setConsent} reloadKey={scans} cyclic={!!biometric?.cyclic} />
         </Pane>
         {e.patientMissing.length > 0 && (
           <Pane id="details">

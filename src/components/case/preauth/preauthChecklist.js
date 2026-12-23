@@ -7,7 +7,7 @@ const GROUPS = SUBJECTS;
 export function verifyRow(biometric) {
   if (biometric?.waived) return { id: "verify", group: "patient", name: "Verify the patient", tone: "ok", fact: "Not needed for a newborn", act: "View" };
   if (!biometric?.required) return null;
-  const row = { id: "verify", group: "patient", name: "Verify the patient", act: "Verify" };
+  const row = { id: "verify", group: "patient", name: biometric.scan_parent ? "Verify the parent" : "Verify the patient", act: "Verify" };
   if (biometric.current) return { ...row, tone: "ok", fact: "Verified", act: "View" };
   return { ...row, tone: "warn", fact: biometric.latest?.status === "verified" ? "The check has run out" : "Not verified yet" };
 }
