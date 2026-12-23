@@ -661,8 +661,8 @@ const MOCK_TREATMENT = [
 ];
 
 const MOCK_TREATMENT_CYCLIC = [
-  { line_no: 1, code: "MG072C", display: "Acute haemodialysis", category_code: "MG", category_display: "General Medicine", kind: "Procedure", quantity: 3, unit_price: 1500, amount: 4500, status: "approved", approved_amount: 4500, stage: "preauth", cyclic: true, cycle_from: 1, cycle_to: 3 },
-  { line_no: 2, code: "MG072C", display: "Acute haemodialysis", category_code: "MG", category_display: "General Medicine", kind: "Procedure", quantity: 1, unit_price: 1500, amount: 1500, status: "planned", stage: "enhancement", cyclic: true, cycle_from: 4, cycle_to: 4 },
+  { line_no: 1, code: "MG072C", display: "Acute haemodialysis", category_code: "MG", category_display: "General Medicine", kind: "Procedure", quantity: 3, unit_price: 1500, amount: 4500, status: "approved", approved_amount: 4500, stage: "preauth", cyclic: true, rules: { cyclic: true, quantity_allowed: 6 }, cycle_from: 1, cycle_to: 3 },
+  { line_no: 2, code: "MG072C", display: "Acute haemodialysis", category_code: "MG", category_display: "General Medicine", kind: "Procedure", quantity: 1, unit_price: 1500, amount: 1500, status: "planned", stage: "enhancement", cyclic: true, rules: { cyclic: true, quantity_allowed: 6 }, cycle_from: 4, cycle_to: 4 },
 ];
 
 const mockTreatment = () => {

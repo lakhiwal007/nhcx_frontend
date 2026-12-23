@@ -49,7 +49,7 @@ const upper = (item) => String(item?.code ?? "").toUpperCase();
 
 export const rulesOf = (benefit) => ({
   standalone: yes(benefit?.conditions?.Standalone),
-  dayCare: yes(benefit?.conditions?.IsDayCare) && !tiersOf(benefit).length,
+  dayCare: yes(benefit?.conditions?.IsDayCare) && !yes(benefit?.conditions?.CyclicProcedure) && !tiersOf(benefit).length,
   noEnhancement: benefit?.kind !== "Implant" && /^n$/i.test(String(benefit?.conditions?.EnhancementAllowed ?? "").trim()),
 });
 
