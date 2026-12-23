@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Send } from "lucide-react";
 import { DocumentChecklist, NextStep, Tip } from "../ui/Common";
-import { formatDate, formatMoney } from "../../lib/format.js";
+import { formatDate, formatMoney, plainName } from "../../lib/format.js";
 import PatientDetailsForm from "../case/forms/PatientDetailsForm";
 import BiometricCard from "../case/policy/BiometricCard";
 import ConsentForm from "../case/asks/ConsentForm";
@@ -242,7 +242,7 @@ export default function PreauthEnhancement({ ctx }) {
                     <label>
                       <input type="checkbox" checked={e.procedureKept(proc, i)} disabled={locked} onChange={(ev) => e.toggleProcedure(proc, i, ev.target.checked)} />
                       <span>
-                        <span className="cv-strong-block">{proc.name}</span>
+                        <span className="cv-strong-block">{plainName(proc.name)}</span>
                         <span className="cv-card-meta">{[proc.code, proc.date && formatDate(proc.date)].filter(Boolean).join(" · ")}</span>
                       </span>
                     </label>
@@ -305,7 +305,7 @@ export default function PreauthEnhancement({ ctx }) {
                             <input type="checkbox" aria-label={`Include ${item.service_name}`} checked={!e.leftOutLines[key]} disabled={locked || !!e.treatment} onChange={(ev) => e.toggleLine(item, ev.target.checked)} />
                           </td>
                           <td>
-                            <strong>{item.service_name}</strong>
+                            <strong>{plainName(item.service_name)}</strong>
                             <div className="cv-card-meta">{[item.service_code, item.category, excluded && "left out"].filter(Boolean).join(" · ")}</div>
                           </td>
                           <td>
@@ -389,7 +389,7 @@ export default function PreauthEnhancement({ ctx }) {
                   {authorizedItems.map((item) => (
                     <tr key={e.itemKey(item)}>
                       <td>
-                        <strong>{item.service_name}</strong>
+                        <strong>{plainName(item.service_name)}</strong>
                         <div className="cv-card-meta">{item.service_code}</div>
                       </td>
                       <td className="is-num">{item.quantity}</td>

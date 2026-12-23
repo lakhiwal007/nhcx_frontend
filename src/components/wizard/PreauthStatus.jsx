@@ -4,7 +4,7 @@ import { WithHisRecord } from "../eligibility/HisRecord";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ArrowRight, RefreshCw, PlusCircle, X, Wifi, Send, MessageSquare } from "lucide-react";
 import { NextStep, Tip } from "../ui/Common";
-import { formatCaseRef, formatDate, formatDateTime, formatDuration, formatMoney, humanize } from "../../lib/format.js";
+import { formatCaseRef, formatDate, formatDateTime, formatDuration, formatMoney, humanize, plainName } from "../../lib/format.js";
 import { useCaseLock } from "../../hooks/case/useCaseLock";
 import { usePreauthDecision } from "../../hooks/workflow/usePreauthDecision";
 import { useCasePane } from "../case/step/useCasePane";
@@ -169,7 +169,7 @@ export default function PreauthStatus({ ctx }) {
 
   const secondary = [
     (isNotFound || showGatewayRecovery || isUnknown) && p.canEnquire && !p.enquiryId && { label: p.askGateway.busy ? "Asking…" : "Ask NHCX where it stands", icon: Wifi, busy: p.askGateway.busy, onClick: p.askGateway.run },
-    isComplete && (isApproved || isPartial) && !caseClosed && !p.claimWithPayer && !noMore && { label: "Ask for more", icon: PlusCircle, write: false, onClick: () => navigate("../enhancement") },
+    isComplete && (isApproved || isPartial) && !caseClosed && !p.claimWithPayer && !noMore && { label: "Ask for an enhancement", icon: PlusCircle, write: false, onClick: () => navigate("../enhancement") },
   ];
   const more = [
     isComplete && isQueried && p.canAnswer && { label: "Resubmit the pre-auth", onClick: () => setResubmitOpen(true) },
@@ -383,7 +383,7 @@ export default function PreauthStatus({ ctx }) {
                 <div key={`p-${i}`} className="cv-kv">
                   <span>{i === 0 ? "Procedures" : ""}</span>
                   <span>
-                    {pr.name}
+                    {plainName(pr.name)}
                     {pr.date ? ` · ${formatDate(pr.date)}` : ""} <span className="cv-mono cv-card-meta">{pr.code}</span>
                   </span>
                 </div>

@@ -167,6 +167,13 @@ export const taskShort = (type) => entry(type)?.short || (type ? type.replace(/_
 
 export const taskLabel = (type) => entry(type)?.label || taskShort(type);
 
+const ORDER = Object.keys(TASKS);
+
+export const taskOrder = (type) => {
+  const at = ORDER.indexOf(type);
+  return at === -1 ? ORDER.length : at;
+};
+
 export const taskHelp = (type) => entry(type)?.help || null;
 
 export const TASK_HELP = Object.fromEntries(Object.entries(TASKS).map(([type, t]) => [type, t.help]));

@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, RefreshCw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { api, markHandled } from "../../api";
-import { TASK_FILTER_OPTIONS, taskHelp, taskNavState, taskOwnScreen, taskScreen, taskShort } from "../../domain/tasks";
+import { TASK_FILTER_OPTIONS, taskHelp, taskLabel, taskNavState, taskOrder, taskOwnScreen, taskScreen, taskShort } from "../../domain/tasks";
 import { Button, EmptyState, SkeletonTable, TablePagination, InfoTip, Tip } from "../ui/Common";
 import PageActions from "../ui/PageActions";
 import Dropdown from "../ui/Dropdown";
@@ -13,7 +13,7 @@ import { ageLabel, needsOwnAction, payerWaiting, priorityBucket, taskKey, taskRe
 import { usePoll } from "../../hooks/util/usePoll";
 import { usePulse, useOnChange } from "../../lib/pulse";
 import { useSend } from "../../hooks/util/useSend";
-import { formatCaseRef, formatDateTime, formatRelative } from "../../lib/format.js";
+import { formatCaseRef, formatDateTime, formatRelative, plainText } from "../../lib/format.js";
 import { SEARCH_FIELD_OPTIONS, SEARCH_FIELD_PLACEHOLDERS, normalizeMobile } from "../../domain/searchFields";
 
 const IDLE_INTERVAL_MS = 24 * 3_600_000;
@@ -48,8 +48,25 @@ const SORTERS = {
   newest: (a, b) => createdAt(b) - createdAt(a),
 };
 
+const nextFirst = (a, b) =>
+  PRIORITY_RANK[priorityBucket(a)] - PRIORITY_RANK[priorityBucket(b)] || payerWaiting(b) - payerWaiting(a) || taskOrder(a.task_type) - taskOrder(b.task_type) || createdAt(a) - createdAt(b);
+
+function groupByCase(tasks, grouped) {
+  const groups = new Map();
+  tasks.forEach((task) => {
+    const key = grouped && task.cashless_case_id ? `case-${task.cashless_case_id}` : `task-${taskKey(task)}`;
+    if (groups.has(key)) groups.get(key).push(task);
+    else groups.set(key, [task]);
+  });
+  return [...groups].map(([key, members]) => {
+    const [lead, ...rest] = members.length > 1 ? [...members].sort(nextFirst) : members;
+    return { key, lead, rest };
+  });
+}
+
 function searchHaystack(task) {
   return [
+    taskLabel(task.task_type),
     task.title,
     task.description,
     taskKey(task),
@@ -81,6 +98,7 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState({});
   const [selectedTask, setSelectedTask] = useState(null);
+  const [expanded, setExpanded] = useState({});
   const [pageError, setPageError] = useState(null);
 
   const fetchTasks = useCallback(
@@ -202,9 +220,11 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
 
   const visible = searched.filter((t) => priorityFilter === "all" || priorityBucket(t) === priorityFilter).sort(SORTERS[sortBy]);
 
-  const maxPage = Math.max(0, Math.ceil(visible.length / PAGE_SIZE) - 1);
+  const groups = groupByCase(visible, statusFilter === "pending");
+  const maxPage = Math.max(0, Math.ceil(groups.length / PAGE_SIZE) - 1);
   const currentPage = Math.min(page, maxPage);
-  const pageRows = visible.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
+  const pageGroups = groups.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
+  const pageRows = pageGroups.flatMap((g) => (expanded[g.key] ? [g.lead, ...g.rest] : [g.lead]));
   const seen = useRef({ key: null, ids: new Set() });
   const [fresh, setFresh] = useState(() => new Set());
   useEffect(() => {
@@ -339,7 +359,7 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
           <input
             className="input-modern wq-search"
             aria-label="Search tasks"
-            placeholder={SEARCH_FIELD_PLACEHOLDERS[searchField] || "Search task, case, claim, patient, payer…"}
+            placeholder={SEARCH_FIELD_PLACEHOLDERS[searchField] || "Patient, case, payer or task"}
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
@@ -464,22 +484,30 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {pageRows.map((task) => (
-                    <TaskTableRow
-                      key={taskKey(task)}
-                      task={task}
-                      selectable={selectable}
-                      checked={!!selected[taskKey(task)]}
-                      fresh={fresh.has(taskKey(task))}
-                      onToggle={() => toggleOne(task)}
-                      onOpen={() => setSelectedTask(task)}
-                    />
+                  {pageGroups.map((group) => (
+                    <Fragment key={group.key}>
+                      {[group.lead, ...(expanded[group.key] ? group.rest : [])].map((task) => (
+                        <TaskTableRow
+                          key={taskKey(task)}
+                          task={task}
+                          under={task !== group.lead}
+                          rest={task === group.lead ? group.rest : []}
+                          expanded={!!expanded[group.key]}
+                          onExpand={() => setExpanded((prev) => ({ ...prev, [group.key]: !prev[group.key] }))}
+                          selectable={selectable}
+                          checked={!!selected[taskKey(task)]}
+                          fresh={fresh.has(taskKey(task)) || (task === group.lead && group.rest.some((t) => fresh.has(taskKey(t))))}
+                          onToggle={() => toggleOne(task)}
+                          onOpen={() => setSelectedTask(task)}
+                        />
+                      ))}
+                    </Fragment>
                   ))}
                 </tbody>
               </table>
             </div>
             <div className="wq-pagination">
-              <TablePagination page={currentPage} pageSize={PAGE_SIZE} total={visible.length} onPageChange={setPage} label="tasks" />
+              <TablePagination page={currentPage} pageSize={PAGE_SIZE} total={groups.length} onPageChange={setPage} label={statusFilter === "pending" ? "cases" : "tasks"} />
             </div>
           </>
         )}
@@ -511,11 +539,11 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
   );
 }
 
-function TaskTableRow({ task, selectable, checked, fresh, onToggle, onOpen }) {
+function TaskTableRow({ task, under = false, rest = [], expanded = false, onExpand, selectable, checked, fresh, onToggle, onOpen }) {
   const bucket = priorityBucket(task);
   const age = task.status === "completed" ? null : ageLabel(task.created_at);
-  const title = task.title || task.description;
-  const detail = task.title && task.description ? task.description : null;
+  const title = taskHelp(task.task_type) ? taskLabel(task.task_type) : task.title || taskLabel(task.task_type);
+  const detail = plainText(task.description || task.title);
   const canBulk = selectable && !needsOwnAction(task);
   const ref = taskRef(task) || "—";
   const short = taskShort(task.task_type);
@@ -528,7 +556,7 @@ function TaskTableRow({ task, selectable, checked, fresh, onToggle, onOpen }) {
 
   return (
     <tr
-      className={[checked && "is-selected", fresh && "is-fresh"].filter(Boolean).join(" ") || undefined}
+      className={[under && "wq-row-under", checked && "is-selected", fresh && "is-fresh"].filter(Boolean).join(" ") || undefined}
       tabIndex={0}
       onClick={onOpen}
       onKeyDown={(e) => {
@@ -574,6 +602,19 @@ function TaskTableRow({ task, selectable, checked, fresh, onToggle, onOpen }) {
               <span className="wq-task-detail" title={detail}>
                 {detail}
               </span>
+            )}
+            {rest.length > 0 && (
+              <button
+                type="button"
+                className="cv-link wq-more"
+                aria-expanded={expanded}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onExpand();
+                }}
+              >
+                {expanded ? "Show less" : `+${rest.length} more: ${rest.map((t) => taskLabel(t.task_type)).join(", ")}`}
+              </button>
             )}
           </span>
         </div>

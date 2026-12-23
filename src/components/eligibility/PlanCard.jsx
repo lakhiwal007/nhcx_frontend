@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { formatDateTime, formatMoney } from "../../lib/format.js";
+import { formatDateTime, formatMoney, plainName } from "../../lib/format.js";
 import { useCoverBenefits } from "../../hooks/workflow/usePlanForms";
 import { planFieldGroups, missingRequired, profileRows, PROFILE_URL } from "./planProfile";
 import PlanState from "./PlanState";
@@ -142,7 +142,7 @@ function Cover({ rows }) {
         <tbody>
           {rows.map((b) => (
             <tr key={b.id}>
-              <td className="cv-strong">{b.display || b.code}</td>
+              <td className="cv-strong">{plainName(b.display) || b.code}</td>
               <td className="cv-mono">{b.code}</td>
               <td>{b.category_display || b.category_code || "—"}</td>
               <td className="is-num">{b.rate != null ? formatMoney(b.rate) : "—"}</td>

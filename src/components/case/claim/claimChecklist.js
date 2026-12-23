@@ -1,5 +1,5 @@
-import { formatMoney, humanize } from "../../../lib/format.js";
-import { shortPacks } from "./courseState";
+import { formatDateTime, formatMoney, formatTime, humanize } from "../../../lib/format.js";
+import { nextSession, sessionTally, shortPacks } from "./courseState";
 import { asRecord } from "../step/useCasePane";
 import { SUBJECTS } from "../step/checklistShared";
 import { asPayer } from "../step/progress";
@@ -15,7 +15,11 @@ function afterDischarge(cycle, dischargedAt) {
   return (cycle.packages || [cycle]).flatMap((p) => p.sessions).find((s) => s.ended_at && new Date(s.ended_at).getTime() > left) || null;
 }
 
-function sessionsRow(cycle, dischargedAt) {
+function opensAt(next) {
+  return next.toDateString() === new Date().toDateString() ? `today ${formatTime(next)}` : formatDateTime(next);
+}
+
+function sessionsRow(cycle, dischargedAt, locked) {
   const count = cycle.sessions.length;
   const row = { id: "sessions", group: "patient", name: "Sessions" };
   if (!count) return { ...row, tone: "bad", blocks: true, fact: "0 recorded" };
@@ -23,8 +27,9 @@ function sessionsRow(cycle, dischargedAt) {
   if (late) return { ...row, tone: "bad", blocks: true, fact: `Session ${late.number} is after the discharge time`, act: "Fix", open: "left" };
   const short = shortPacks(cycle);
   if (short.length) {
-    const done = short.reduce((n, p) => n + p.sessions.length, 0);
-    const approved = short.reduce((n, p) => n + p.approved_sessions, 0);
+    const { done, approved } = sessionTally(short);
+    const next = locked ? null : nextSession(cycle);
+    if (next) return { ...row, tone: "wait", blocks: true, fact: `${done} of ${approved} done, next one opens ${opensAt(next)}` };
     return { ...row, tone: "warn", blocks: true, fact: `${done} of ${approved} done` };
   }
   if (cycle.ended) return { ...row, tone: "ok", fact: `${count} recorded, ended early` };
@@ -32,9 +37,9 @@ function sessionsRow(cycle, dischargedAt) {
   return { ...row, tone: "ok", fact };
 }
 
-function verifyRow(biometric, dischargedAt) {
+function verifyRow(biometric, dischargedAt, locked) {
   if (biometric?.waived) return { id: "verify", group: "patient", name: "Verify the patient", tone: "ok", fact: "Not needed for a newborn", act: "View" };
-  if (biometric?.sessions) return sessionsRow(biometric.sessions, dischargedAt);
+  if (biometric?.sessions) return sessionsRow(biometric.sessions, dischargedAt, locked);
   if (!biometric?.required) return null;
   const row = { id: "verify", group: "patient", name: "Verify the patient" };
   if (biometric.current) return { ...row, tone: "ok", fact: "Verified" };
@@ -50,13 +55,13 @@ function patientRows(f) {
     name: "How they left",
     ...(f.dischargeMissing ? { tone: "bad", fact: `${f.dischargeMissing} missing`, blocks: true } : { tone: "ok", fact: LEFT_LABELS[f.dischargeType] || "Recorded" }),
   };
-  return [verifyRow(f.biometric, f.dischargedAt), details, newborn, left];
+  return [verifyRow(f.biometric, f.dischargedAt, f.locked), details, newborn, left];
 }
 
 function stayRow(f) {
   const row = { id: "stay", group: "treatment", name: "Stay & pre-auth" };
   if (!f.hasPreauthRef) return { ...row, tone: "bad", fact: "No pre-auth", blocks: true, his: true };
-  if (!f.dischargeDate) return { ...row, tone: "warn", fact: "Not discharged", ...(f.dischargeRequired ? { act: "Add discharge", open: "left" } : { his: true }) };
+  if (!f.dischargeDate && !f.dischargeRequired) return { ...row, tone: "warn", fact: "Not discharged", his: true };
   return { ...row, tone: "ok", fact: f.preauthRef };
 }
 
@@ -126,7 +131,7 @@ export function buildClaimChecklist(f) {
 export function firstClaimItem(groups, { finalSent, locked, blockers }) {
   const rows = groups.flatMap((g) => g.rows);
   if (finalSent) return "decision";
-  const blocker = !locked && (blockers ? blockers[0] : rows.find((r) => r.blocks));
+  const blocker = !locked && (blockers ? blockers.find((r) => r.tone !== "wait") || blockers[0] : rows.find((r) => r.blocks));
   const attention = rows.find((r) => SEND_ROWS.includes(r.id) && ["bad", "refused", "warn"].includes(r.tone));
   const look = rows.find((r) => r.group === "patient" && r.tone === "warn");
   return (blocker || attention || look || { id: "bill" }).id;

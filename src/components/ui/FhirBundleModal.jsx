@@ -6,10 +6,10 @@ import { Button, LoadingBlock } from "./Common";
 import { formatDateTime } from "../../lib/format.js";
 
 const TRANSACTION_LABELS = {
-  preauth: "Preauth",
-  preauth_cancellation: "Preauth cancellation",
-  preauth_release: "Preauth release",
-  preauth_nullification: "Preauth nullification",
+  preauth: "Pre-auth",
+  preauth_cancellation: "Pre-auth cancellation",
+  preauth_release: "Pre-auth release",
+  preauth_nullification: "Pre-auth nullification",
   coverage_eligibility: "Coverage eligibility",
   insurance_plan: "Insurance plan",
   claim: "Claim",

@@ -1,4 +1,4 @@
-import { formatDate, formatMoney, humanize } from "../../lib/format.js";
+import { formatDate, formatMoney, humanize, plainName } from "../../lib/format.js";
 import Dropdown from "../ui/Dropdown";
 import PackagePicker from "./PackagePicker";
 import PackageLines from "./PackageLines";
@@ -57,7 +57,7 @@ export function ChoosePackage({ choice, visit, plan, planCorrelationId, startQue
               <div key={pkg.code} className="cv-chosen">
                 <div className="cv-chosen-head">
                   <span className="cv-chosen-name">
-                    <strong>{pkg.name}</strong> <span className="cv-mono cv-card-meta">{pkg.code}</span>
+                    <strong>{plainName(pkg.name)}</strong> <span className="cv-mono cv-card-meta">{pkg.code}</span>
                     {pkg.kind === "Implant" && <span className="cv-chip is-info cv-chip-after">Implant</span>}
                     {pkg.cyclic && <span className="cv-chip is-info cv-chip-after">Cyclic · one scan per cycle</span>}
                   </span>
@@ -194,7 +194,7 @@ export default function PlannedTreatment({ procedures, packages, checks, source,
                 return (
                   <tr key={i}>
                     <td>
-                      <strong>{proc.name}</strong> <span className="cv-mono cv-card-meta">{proc.code}</span>
+                      <strong>{plainName(proc.name)}</strong> <span className="cv-mono cv-card-meta">{proc.code}</span>
                     </td>
                     <td>{!planReady ? "—" : pkg ? <span className="cv-chip is-todo">Yes</span> : String(proc.code) in packages ? <span className="cv-chip is-warn">Not in plan</span> : "…"}</td>
                     <td className="is-num">{pkg?.rate != null ? formatMoney(pkg.rate) : "—"}</td>

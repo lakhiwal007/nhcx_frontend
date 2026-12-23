@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { formatMoney } from "../../lib/format.js";
+import { formatMoney, plainName } from "../../lib/format.js";
 import { usePlanPackages } from "../../hooks/workflow/usePlanPackages";
 import Dropdown from "../ui/Dropdown";
 
@@ -90,7 +90,7 @@ export default function PackagePicker({ correlationId, plan, startQuery = "", se
                   <tr key={b.id ?? `${b.category_code}:${b.code}`} className={chosen ? "is-selected" : undefined}>
                     <td className="cv-mono">{b.code}</td>
                     <td>
-                      {b.display || b.code}
+                      {plainName(b.display) || b.code}
                       {!cyclic && yes(b.conditions?.CyclicProcedure) && <span className="cv-chip is-info cv-chip-after">Cyclic</span>}
                       {!category && b.category_display && <div className="cv-card-meta">{b.category_display}</div>}
                     </td>

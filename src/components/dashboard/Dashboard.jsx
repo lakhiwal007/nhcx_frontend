@@ -17,7 +17,7 @@ import { CaseStatusChip, StageTrack } from "../ui/caseJourney";
 const PAGE_SIZE = 20;
 
 const STAGE_TABS = [
-  { key: "all", label: "All cases", match: () => true, dot: "var(--text-muted)" },
+  { key: "all", label: "Open cases", match: (c) => !isClosedCase(c) && !isSettled(c), dot: "var(--text-muted)" },
   { key: "eligibility", label: "Eligibility", match: (c) => !isClosedCase(c) && stageIndex(c) === 0, dot: "var(--info)" },
   { key: "preauth", label: "Pre-auth", match: (c) => !isClosedCase(c) && stageIndex(c) === 1, dot: "var(--info)" },
   { key: "claim", label: "Claim", match: (c) => !isClosedCase(c) && stageIndex(c) === 2, dot: "var(--accent)" },
@@ -235,10 +235,12 @@ export default function Dashboard({ allFacilitiesMode = false }) {
     if (!q) return true;
     return c.patient_name?.toLowerCase().includes(q) || c.child_name?.toLowerCase().includes(q) || formatCaseRef(c.id).toLowerCase().includes(q) || String(c.id).includes(q) || String(c.child_id ?? "").includes(q) || payerLabel(c.payer_id, c.payer_name).toLowerCase().includes(q) || c.payer_id?.toString().toLowerCase().includes(q) || c.policy_number?.toLowerCase().includes(q);
   });
+  const searching = !!q || !!caseFilter;
+  const stageTabs = searching ? STAGE_TABS.map((t) => (t.key === "all" ? { ...t, label: "All matches", match: () => true } : t)) : STAGE_TABS;
   const attentionScoped = attentionOnly ? searched.filter(needsAttention) : searched;
-  const tabCounts = Object.fromEntries(STAGE_TABS.map((t) => [t.key, attentionScoped.filter(t.match).length]));
+  const tabCounts = Object.fromEntries(stageTabs.map((t) => [t.key, attentionScoped.filter(t.match).length]));
   const attentionCount = searched.filter(needsAttention).length;
-  const activeTab = STAGE_TABS.find((t) => t.key === stage) || STAGE_TABS[0];
+  const activeTab = stageTabs.find((t) => t.key === stage) || stageTabs[0];
   const filtered = attentionScoped.filter(activeTab.match).sort((a, b) => {
     if (sortBy === "oldest") return Date.parse(a.created_at) - Date.parse(b.created_at);
     if (sortBy === "amount") return (b.approved_amount || 0) - (a.approved_amount || 0);
@@ -306,7 +308,7 @@ export default function Dashboard({ allFacilitiesMode = false }) {
       )}
 
       <div className="cc-kpis" role="group" aria-label="Case stage">
-        {STAGE_TABS.map((t) => (
+        {stageTabs.map((t) => (
           <button key={t.key} type="button" aria-pressed={stage === t.key} className={`cc-kpi cc-kpi-btn${stage === t.key ? " is-on" : ""}`} onClick={() => pickStage(t.key)}>
             <span className="cc-kpi-label">
               <span className="cc-kpi-dot" style={{ background: t.dot }} />
@@ -317,7 +319,6 @@ export default function Dashboard({ allFacilitiesMode = false }) {
             ) : (
               <span className="cc-kpi-value">
                 {tabCounts[t.key]}
-                {t.key === "all" && !q && !caseFilter && !attentionOnly && totalCount > list.length && <span className="cc-kpi-of"> of {totalCount}</span>}
               </span>
             )}
           </button>
@@ -352,7 +353,12 @@ export default function Dashboard({ allFacilitiesMode = false }) {
         </div>
       )}
 
-      <Tip className="wq-page-tip">Every case and where it stands.</Tip>
+      {totalCount > list.length && list.length > 0 && (
+        <Tip className="wq-page-tip">
+          Showing the newest {list.length} of {totalCount} cases.
+        </Tip>
+      )}
+      <Tip className="wq-page-tip">Open cases and where they stand. Settled and closed cases have their own tabs.</Tip>
       <Tip className="wq-page-tip">Stuck case? Open it to see what's next.</Tip>
 
       <div className="wq-panel">

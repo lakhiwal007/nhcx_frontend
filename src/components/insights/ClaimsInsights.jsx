@@ -17,7 +17,7 @@ const PERIODS = [
   { value: "365", label: "Last 12 months" },
 ];
 
-const WORKFLOW_LABELS = { preauth: "Pre-authorisation", claim: "Final claim", reprocess: "Reprocess" };
+const WORKFLOW_LABELS = { preauth: "Pre-auth", claim: "Final claim", reprocess: "Reprocess" };
 const SLA_NOTE = { preauth: "IRDAI: 1 hour", claim: "IRDAI: 3 hours" };
 const TIPS = {
   outstanding: "Approved, not yet paid.",

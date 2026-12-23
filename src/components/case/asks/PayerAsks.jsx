@@ -6,7 +6,7 @@ import { liveAsks } from "./askStatus";
 import { readFileAsAttachment } from "../../../lib/files";
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
-const SOURCE = { ruling: "payer's rule", plan: "plan, every case", package: "plan, for the package", consent: "PMJAY, in place of biometrics" };
+const SOURCE = { hospital: "the hospital's own list", ruling: "payer's rule", plan: "from the plan", package: "from the plan", consent: "PMJAY, in place of biometrics" };
 
 const isDone = (row) => row.status === "attached" || row.status === "answered";
 const rank = (row) => (isDone(row) ? 2 : row.blocking ? 0 : 1);
@@ -22,12 +22,16 @@ function badge(row) {
   return row.blocking ? ["Required", "is-bad"] : ["Optional", "is-todo"];
 }
 
+function questions(row) {
+  const word = row.required === 1 ? "question" : "questions";
+  return isDone(row) || row.blocking || row.status === "partial" ? `${row.required} required ${word}` : `${row.required} ${word} if you fill it`;
+}
+
 function detail(row, cyclic) {
   const parts = [row.kind === "document" ? "Document" : "Form"];
-  if (row.code && row.kind === "document") parts.push([row.category, row.code].filter(Boolean).join(" · "));
   parts.push(cyclic && row.source === "consent" ? "a cyclic package needs a scan, the payer may refuse this form" : SOURCE[row.source] || row.source);
   if (row.for_code) parts.push(`for ${row.for_code}`);
-  if (row.kind === "form" && row.required) parts.push(`${row.required} required ${row.required === 1 ? "question" : "questions"}`);
+  if (row.kind === "form" && row.required) parts.push(questions(row));
   if (row.file_name) parts.push(row.file_name);
   return parts.join(" · ");
 }
@@ -59,6 +63,7 @@ export default function PayerAsks({ caseId, stage, asks, documents, readOnly, on
 
   const locked = readOnly || forms.readOnly;
   const openForm = forms.rows.find((f) => f.url === open) || null;
+  const coded = rows.filter((r) => r.kind === "document" && r.code);
   const blocking = rows.filter((r) => r.blocking).length;
   const open_ = rows.filter((r) => r.status !== "attached" && r.status !== "answered").length;
 
@@ -136,6 +141,18 @@ export default function PayerAsks({ caseId, stage, asks, documents, readOnly, on
           </div>
         );
       })}
+      {coded.length > 0 && (
+        <details className="cv-howto">
+          <summary>Payer codes for the IT team</summary>
+          <div className="cv-card-intro">
+            {coded.map((row) => (
+              <div key={row.code}>
+                {row.display}: <span className="cv-mono">{[row.category, row.code].filter(Boolean).join(" · ")}</span>
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
       {openForm && (
         <FormEditor
           key={openForm.url}

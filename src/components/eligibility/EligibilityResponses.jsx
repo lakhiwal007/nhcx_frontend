@@ -1,4 +1,4 @@
-import { formatDate, formatMoney, humanize } from "../../lib/format.js";
+import { formatDate, formatMoney, humanize, plainName } from "../../lib/format.js";
 import PayrErrorList from "../ui/PayrErrorList";
 import TechnicalDetails from "../case/step/TechnicalDetails";
 import { period } from "./checks";
@@ -81,7 +81,7 @@ function BenefitsPanel({ check, authItems = [] }) {
             return (
               <tr key={i}>
                 <td>
-                  <strong>{it.product_or_service?.display || it.product_or_service?.code || "—"}</strong> <span className="cv-mono cv-card-meta">{it.product_or_service?.code}</span>
+                  <strong>{plainName(it.product_or_service?.display) || it.product_or_service?.code || "—"}</strong> <span className="cv-mono cv-card-meta">{it.product_or_service?.code}</span>
                   {it.excluded && <span className="cv-chip is-bad cv-chip-after">Excluded</span>}
                   {(it.benefit || []).slice(1).map((x, j) => (
                     <div key={j} className="cv-card-meta">

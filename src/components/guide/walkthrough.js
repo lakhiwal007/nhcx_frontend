@@ -1,4 +1,4 @@
-export const CASE_STEPS = ["Policy", "Eligibility", "Preauth", "Approval", "Claim", "Payment"];
+export const CASE_STEPS = ["Policy", "Eligibility", "Pre-auth", "Approval", "Claim", "Payment"];
 
 export const APP_STEPS = [
   {

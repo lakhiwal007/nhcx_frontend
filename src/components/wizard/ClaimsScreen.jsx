@@ -3,7 +3,7 @@ import { WithHisRecord } from "../eligibility/HisRecord";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ArrowRight, Send, Wifi, MessageSquare, Wallet } from "lucide-react";
 import { DocumentChecklist, NextStep, Tip } from "../ui/Common";
-import { formatCaseRef, formatDate, formatDateTime, formatDuration, formatMoney, humanize } from "../../lib/format.js";
+import { formatCaseRef, formatDate, formatDateTime, formatDuration, formatMoney, humanize, plainName } from "../../lib/format.js";
 import { useCaseLock } from "../../hooks/case/useCaseLock";
 import { useClaimWorkflow } from "../../hooks/workflow/useClaimWorkflow";
 import { useSendGate } from "../../hooks/util/useSendGate";
@@ -20,6 +20,7 @@ import PatientShare from "../case/claim/PatientShare";
 import PatientDetailsForm from "../case/forms/PatientDetailsForm";
 import DischargeDetailsPane from "../case/claim/DischargeDetailsPane";
 import SessionsPane from "../case/claim/SessionsPane";
+import { sessionTally, shortPacks } from "../case/claim/courseState";
 import DischargeResubmitDrawer from "../case/claim/DischargeResubmitDrawer";
 import ReleaseDrawer from "../case/claim/ReleaseDrawer";
 import SendGateModal from "../case/step/SendGateModal";
@@ -95,7 +96,7 @@ function BillTable({ items, total, authorised, cumulative, excess }) {
           {(items || []).map((item, i) => (
             <tr key={`${item.service_code || item.service_name || "line"}-${i}`}>
               <td>
-                <strong>{item.service_name}</strong>
+                <strong>{plainName(item.service_name)}</strong>
                 <div className="cv-card-meta">{[item.service_code, item.category].filter(Boolean).join(" · ")}</div>
               </td>
               <td className="is-num">{item.quantity}</td>
@@ -177,6 +178,9 @@ export default function ClaimsScreen({ ctx }) {
   const dismissAuto = () => setAutoDismissed(true);
 
   const activeBlockers = c.dischargeNext ? c.dischargeBlockers : c.blockers;
+  const fixable = activeBlockers.filter((r) => r.tone !== "wait");
+  const shortCourse = shortPacks(cycle);
+  const courseTally = shortCourse.length > 0 ? sessionTally(shortCourse) : null;
   const sending = c.sendDischarge.busy || c.sendFinal.busy;
   const canEnquire = !!c.finalId && cashlessCase?.answers_status_enquiry !== false;
   const open = pane.picked && c.groups.some((g) => g.rows.some((r) => r.id === pane.picked)) ? pane.picked : firstClaimItem(c.groups, { finalSent: c.finalSent, locked, blockers: activeBlockers });
@@ -213,7 +217,9 @@ export default function ClaimsScreen({ ctx }) {
                       : locked
                         ? ["Not sent", "todo"]
                         : activeBlockers.length > 0
-                          ? [`${activeBlockers.length} needed before you can send`, "warn"]
+                          ? fixable.length > 0
+                            ? [`${fixable.length} needed before you can send`, "warn"]
+                            : ["Waiting for the next session", "info"]
                           : sending
                             ? ["Sending", "info"]
                             : ["Ready to send", "ok"];
@@ -245,6 +251,7 @@ export default function ClaimsScreen({ ctx }) {
       busy: c.sendDischarge.busy,
       busyLabel: "Sending…",
       disabled: c.dischargeBlockers.length > 0 || !c.canSend,
+      toTodo: c.dischargeBlockers.length > 0,
       reason: blockReason(c.dischargeBlockers),
       onClick: () => setConfirm("discharge"),
     };
@@ -255,6 +262,7 @@ export default function ClaimsScreen({ ctx }) {
       busy: c.sendFinal.busy,
       busyLabel: "Sending…",
       disabled: c.blockers.length > 0 || !c.canSend || !c.finalAllowed,
+      toTodo: c.finalAllowed && c.blockers.length > 0,
       reason: !c.finalAllowed ? "Wait for the payer's answer on the discharge claim." : blockReason(c.blockers),
       onClick: () => setConfirm("final"),
     };
@@ -339,6 +347,7 @@ export default function ClaimsScreen({ ctx }) {
     <>
       <strong>{money(draft.total_amount)}</strong> final bill
       {c.authorizedCeiling != null ? ` · ${formatMoney(c.authorizedCeiling)} authorised` : ""}
+      {courseTally ? ` · ${courseTally.done} of ${courseTally.approved} sessions done` : ""}
     </>
   ) : null;
 

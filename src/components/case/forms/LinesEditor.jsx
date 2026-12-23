@@ -1,6 +1,6 @@
 import { Fragment, useState } from "react";
 import { Search } from "lucide-react";
-import { formatDate, formatMoney } from "../../../lib/format.js";
+import { formatDate, formatMoney, plainName } from "../../../lib/format.js";
 import DiagnosisCodeFinder from "./DiagnosisCodeFinder";
 import { SNOMED_CT } from "./diagnosisCodes";
 
@@ -36,7 +36,7 @@ export default function LinesEditor({ items, total, unspecifiedCodes, locked, on
                     onChange={(e) => onChange(i, "service_name", e.target.value)}
                   />
                 ) : (
-                  <strong>{item.service_name}</strong>
+                  <strong>{plainName(item.service_name)}</strong>
                 )}
                 <div className="cv-card-meta">
                   {[item.service_code, unspecified(item) && "unspecified package: the name and amount go as typed", item.category, item.service_start_date && formatDate(item.service_start_date)]

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Send, FileJson, ArrowRight } from "lucide-react";
 import { DocumentChecklist } from "../ui/Common";
-import { formatDate, formatMoney } from "../../lib/format.js";
+import { formatDate, formatMoney, plainText } from "../../lib/format.js";
 import PatientDetailsForm from "../case/forms/PatientDetailsForm";
 import PayerAsks from "../case/asks/PayerAsks";
 import SentFiles from "../case/asks/SentFiles";
@@ -39,7 +39,7 @@ function CheckNotes({ checks }) {
   if (!checks?.length) return null;
   return checks.map((c, i) => (
     <div key={`${c.kind}-${i}`} className={`cv-notice ${c.level === "block" ? "is-bad" : "is-warn"} cv-check-note`} role="status">
-      <div className="cv-notice-body">{c.message}</div>
+      <div className="cv-notice-body">{plainText(c.message)}</div>
     </div>
   ));
 }
@@ -418,7 +418,7 @@ export default function PreauthDraft({ ctx }) {
                     <div className="cv-plan-group-title">{title}</div>
                     {items.map((c, i) => (
                       <div key={`${c.kind}-${i}`} className={`cv-plan-check is-${c.level}`}>
-                        {c.message}
+                        {plainText(c.message)}
                       </div>
                     ))}
                   </div>

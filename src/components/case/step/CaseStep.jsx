@@ -23,7 +23,7 @@ function ActionButton({ action, primary = false }) {
   const off = routed ? false : disabled || blocked;
   const onClick = busy ? undefined : routed ? showTodo : action.onClick;
   const title = blocked ? READ_ONLY_TITLE : (off || routed) && reason ? reason : undefined;
-  const cls = ["cv-btn", primary && "is-primary", danger && "is-danger", busy && "is-sending"].filter(Boolean).join(" ");
+  const cls = ["cv-btn", primary && "is-primary", routed && "is-held", danger && "is-danger", busy && "is-sending"].filter(Boolean).join(" ");
   return (
     <button type="button" className={cls} onClick={onClick} disabled={off && !busy} title={title} aria-disabled={off || busy || undefined}>
       {Icon && <Icon size={14} aria-hidden="true" />}
@@ -165,10 +165,9 @@ function ItemList({ rows, current = null, onOpen }) {
 }
 
 function CompactTodo({ asks, need, good, waiting, done, label, onOpen }) {
-  const check = [...waiting, ...good];
   return (
     <div className="cv-bbody">
-      {asks.length + need.length + check.length > 0 ? (
+      {asks.length + need.length + waiting.length + good.length > 0 ? (
         <>
           {asks.length > 0 && (
             <>
@@ -186,12 +185,20 @@ function CompactTodo({ asks, need, good, waiting, done, label, onOpen }) {
               <OpenLines rows={need} onOpen={onOpen} />
             </>
           )}
-          {check.length > 0 && (
+          {waiting.length > 0 && (
             <>
               <div className="cv-bgrp">
-                Good to check <span className="cv-bcount">{check.length}</span>
+                Waiting <span className="cv-bcount">{waiting.length}</span>
               </div>
-              <OpenLines rows={check} onOpen={onOpen} />
+              <OpenLines rows={waiting} onOpen={onOpen} />
+            </>
+          )}
+          {good.length > 0 && (
+            <>
+              <div className="cv-bgrp">
+                Good to check <span className="cv-bcount">{good.length}</span>
+              </div>
+              <OpenLines rows={good} onOpen={onOpen} />
             </>
           )}
         </>

@@ -8,7 +8,7 @@ import ConfirmModal from "../ui/ConfirmModal";
 import PayerName from "../ui/PayerName";
 import TechnicalDetails from "../case/step/TechnicalDetails";
 import { useSend } from "../../hooks/util/useSend";
-import { formatCaseRef, formatDateTime, humanize, priorityLabel } from "../../lib/format.js";
+import { formatCaseRef, formatDateTime, humanize, priorityLabel, plainText } from "../../lib/format.js";
 import { describeDocRequirement, needsOwnAction, taskSubject } from "./taskUtil";
 
 const PRIORITY_OPTIONS = [
@@ -161,8 +161,7 @@ export default function TaskDrawer({ task, open, onClose, onDone, allFacilitiesM
                 {help}
               </NextStep>
             )}
-            {task.title && task.title !== label && <p className="wq-drawer-title">{task.title}</p>}
-            {task.description && <p className="wq-drawer-text">{task.description}</p>}
+            {task.description && <p className="wq-drawer-text">{plainText(task.description)}</p>}
 
             {isOpen && (
               <div className="wq-detail">

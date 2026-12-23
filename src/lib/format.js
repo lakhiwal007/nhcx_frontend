@@ -106,6 +106,13 @@ export const humanize = (v, dash = DASH) => {
 
 // Payer (FHIR) priority codes, labelled the same way everywhere.
 const PRIORITY_LABELS = { urgent: "Urgent", asap: "ASAP", stat: "Stat", routine: "Routine" };
+const REPEATED_NAME = /(?<![\p{L}\p{N}])(\S.{3,}?) \(\1\)/giu;
+
+export const plainName = (v) => (typeof v === "string" ? v.replace(REPEATED_NAME, "$1") : v);
+
+export const plainText = (v) =>
+  typeof v === "string" ? plainName(v).replace(/\bpre-?authori[sz]ation\b/gi, (word) => (word[0] === "P" ? "Pre-auth" : "pre-auth")) : v;
+
 export const priorityLabel = (v) => (v ? PRIORITY_LABELS[String(v).toLowerCase()] || humanize(v) : "");
 
 const SAFE_LINK_SCHEMES = ["http:", "https:", "blob:"];

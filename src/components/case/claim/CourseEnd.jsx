@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { api } from "../../../api";
 import { useSend } from "../../../hooks/util/useSend";
-import { formatDateTime } from "../../../lib/format.js";
+import { formatDateTime, plainName } from "../../../lib/format.js";
 import Dropdown from "../../ui/Dropdown";
 import { shortPacks } from "./courseState";
 
@@ -65,7 +65,7 @@ export default function CourseEnd({ caseId, cycle, readOnly, onSaved }) {
     <div className="cv-sub-note-top">
       <div className="cv-notice is-warn">
         <div className="cv-notice-body">
-          {short.map((p) => `${p.sessions.length} of ${p.approved_sessions} approved sessions done${short.length > 1 ? ` for ${p.name}` : ""}`).join(". ")}. Send the claim after the last session
+          {short.map((p) => `${p.sessions.length} of ${p.approved_sessions} approved sessions done${short.length > 1 ? ` for ${plainName(p.name)}` : ""}`).join(". ")}. Send the claim after the last session
           {next ? `. Next session from ${formatDateTime(next)}` : ""}.
         </div>
         {!readOnly && !open && (

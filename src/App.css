@@ -3820,7 +3820,7 @@ tr.en-excluded td {
 }
 
 .wq-search {
-    flex: 1 1 220px;
+    flex: 1 1 200px;
     width: auto;
     min-width: 180px;
     max-width: 320px;
@@ -5368,7 +5368,12 @@ tr.en-excluded td {
 .wq-chip-dot.is-high { background: var(--warning); }
 .wq-chip-dot.is-normal { background: var(--border-hover); }
 .wq-filter { width: 170px; }
-.wq-filter-type { width: 220px; }
+.wq-filter-field { width: 126px; }
+.wq-filter-type { width: 160px; }
+.wq-filter-sort { width: 164px; }
+.wq-more { align-self: flex-start; max-width: 100%; margin-top: 2px; overflow: hidden; font-size: 12px; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.wq-table tr.wq-row-under td { background: var(--neutral-soft); }
+.wq-table tr.wq-row-under .wq-task { padding-left: 16px; }
 .wq-nowrap { white-space: nowrap; }
 .wq-age-word { font-weight: var(--fw-semibold); }
 .wq-age-word.is-overdue { color: var(--error); }

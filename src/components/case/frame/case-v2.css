@@ -192,6 +192,7 @@
 .cv-btn:hover:not(:disabled) { background: var(--neutral-soft); }
 .cv-btn:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
 .cv-btn.is-primary { background: var(--primary-fill); border-color: var(--primary-fill); color: var(--on-fill); }
+.cv-btn.is-held { opacity: 0.55; box-shadow: none; }
 .cv-btn.is-primary:hover:not(:disabled) { background: var(--primary-fill-hover); border-color: var(--primary-fill-hover); color: var(--on-fill); }
 .cv-btn.is-picked { background: var(--primary-light); border-color: var(--primary); color: var(--primary); }
 .cv-btn.is-wide { width: 100%; height: 44px; }

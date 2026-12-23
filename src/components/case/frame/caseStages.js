@@ -6,8 +6,8 @@ import { isDischargeDecision } from "../../../domain/caseStatus.js";
 const CORE = [
   { id: "payer", label: "Policy", path: "payer", hint: "Pick the active policy." },
   { id: "prep", label: "Eligibility", path: "prep", hint: "Check cover and patient details." },
-  { id: "review", label: "Preauth", path: "review", hint: "Review the drafted preauth and submit it to the payer." },
-  { id: "status", label: "Approval", path: "status", hint: "Track the payer's preauth decision and respond to any query." },
+  { id: "review", label: "Pre-auth", path: "review", hint: "Review the drafted pre-auth and submit it to the payer." },
+  { id: "status", label: "Approval", path: "status", hint: "Track the payer's pre-auth decision and respond to any query." },
   { id: "claim", label: "Claim", path: "claim", hint: "Submit the discharge and final claim for the approved care." },
   { id: "payment", label: "Payment", path: "payment", hint: "Reconcile the payment received and close the case." },
 ];
@@ -227,7 +227,7 @@ export function buildStages({ caseState, effectiveCase, preauthRef, preauthDecis
     },
     review: {
       done: preauthStarted,
-      note: preauthStarted ? "Preauth submitted" : "",
+      note: preauthStarted ? "Pre-auth sent" : "",
     },
     status: (() => {
       if (decision === "QUERIED") return { done: false, note: "Query - answer needed", tone: "wait", live: true };

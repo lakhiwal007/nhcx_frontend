@@ -1,6 +1,6 @@
 import { DocumentChecklist } from "../../ui/Common";
 import Dropdown from "../../ui/Dropdown";
-import { formatDate, formatTime } from "../../../lib/format";
+import { formatDate, formatTime, plainName } from "../../../lib/format";
 import CourseEnd from "./CourseEnd";
 
 const METHOD_WORD = { FACE_AUTH: "face", FINGERPRINT: "fingerprint", IRIS: "iris" };
@@ -42,7 +42,7 @@ export default function SessionsPane({ caseId, cycle, hisSittings, docs, documen
     const tied = docs.filter((d) => d.session === session.number);
     const report = tied.find((d) => d.url);
     const label = `Session ${session.cycle || session.number}`;
-    const slot = { code: `SESSION-${session.number}`, name: `${many ? `${session.name} ` : ""}${label} report`, optional: !reportsRequired, custom: true };
+    const slot = { code: `SESSION-${session.number}`, name: `${many ? `${plainName(session.name)} ` : ""}${label} report`, optional: !reportsRequired, custom: true };
     const rows = report ? [report] : [...tied, slot];
     return (
       <div key={session.number} className="cyc-session">
@@ -77,7 +77,7 @@ export default function SessionsPane({ caseId, cycle, hisSittings, docs, documen
         <span className="cv-card-meta">
           {many ? "" : (
             <>
-              {cycle.name} <span className="cv-mono">{cycle.code}</span>. {limitText(cycle)}
+              {plainName(cycle.name)} <span className="cv-mono">{cycle.code}</span>. {limitText(cycle)}
             </>
           )}
           The payer pays only the sessions recorded here.
@@ -88,7 +88,7 @@ export default function SessionsPane({ caseId, cycle, hisSittings, docs, documen
           <div key={pack.code}>
             {many && (
               <div className="cv-row-title">
-                {pack.name} <span className="cv-mono">{pack.code}</span>
+                {plainName(pack.name)} <span className="cv-mono">{pack.code}</span>
                 {limitText(pack) ? <span className="cv-card-meta"> {limitText(pack)}</span> : null}
               </div>
             )}

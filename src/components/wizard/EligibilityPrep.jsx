@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { NextStep, Tip } from "../ui/Common";
-import { formatDate, formatMoney } from "../../lib/format.js";
+import { formatDate, formatMoney, plainName } from "../../lib/format.js";
 import { STEP_FORWARD_LABEL } from "../case/frame/caseStages";
 import { eligibilityBeneficiaries, eligibilityRequirements } from "../../domain/caseStatus";
 import { useCaseLock } from "../../hooks/case/useCaseLock";
@@ -248,7 +248,7 @@ export default function EligibilityPrep({ ctx }) {
       return {
         id: `pkg-${p.code}`,
         tone: "ok",
-        name: p.name && p.name !== p.code ? `${p.code} · ${p.name}` : p.code,
+        name: p.name && p.name !== p.code ? `${p.code} · ${plainName(p.name)}` : p.code,
         fact: [tier?.label, Number(p.quantity) > 1 && `× ${p.quantity}`, price != null && formatMoney(price)].filter(Boolean).join(" · "),
       };
     }),

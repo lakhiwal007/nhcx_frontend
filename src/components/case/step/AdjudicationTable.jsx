@@ -1,4 +1,4 @@
-import { formatMoney } from "../../../lib/format.js";
+import { formatMoney, plainName } from "../../../lib/format.js";
 import { approvedOf } from "./verdict";
 
 const reasonOf = (line) => {
@@ -43,7 +43,7 @@ export default function AdjudicationTable({ items = [], totals, names = {}, requ
             return (
               <tr key={line.sequence ?? code ?? i} className={cut ? "is-cut" : undefined}>
                 <td>
-                  <div>{name}</div>
+                  <div>{plainName(name)}</div>
                   {code && <div className="cv-mono cv-card-meta">{code}</div>}
                 </td>
                 <td className="is-num">{formatMoney(requested)}</td>

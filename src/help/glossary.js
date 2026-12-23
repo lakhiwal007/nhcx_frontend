@@ -2,7 +2,7 @@ export const GLOSSARY = {
   cashless: {
     term: "Cashless case",
     short: "The payer pays the hospital directly, so the patient doesn't pay the covered amount at discharge.",
-    more: "Each admission paid by insurance is one cashless case. It moves through policy, eligibility, preauth, approval, claim and payment.",
+    more: "Each admission paid by insurance is one cashless case. It moves through policy, eligibility, pre-auth, approval, claim and payment.",
   },
   policy: {
     term: "Policy",
@@ -54,7 +54,7 @@ export const GLOSSARY = {
   },
   insurance_plan: {
     term: "Insurance plan (package list)",
-    short: "The payer's list of packages, rates and forms for this policy. Preauth lines are priced from it.",
+    short: "The payer's list of packages, rates and forms for this policy. Pre-auth lines are priced from it.",
   },
   eligibility: {
     term: "Eligibility check",
@@ -66,7 +66,7 @@ export const GLOSSARY = {
     short: "One policy that covers several people. Pick the person who is actually admitted, or the bill goes to the wrong member.",
   },
   preauth: {
-    term: "Preauth (pre-authorisation)",
+    term: "Pre-auth (pre-authorisation)",
     short: "Asking the payer to approve the treatment and amount before or soon after admission.",
     more: "The approved amount is what the payer agrees to pay. Treat within it, or ask for more with an enhancement.",
   },
@@ -79,7 +79,7 @@ export const GLOSSARY = {
     short: "Asking the payer to raise the approved amount when treatment costs more than first approved.",
   },
   cancel_preauth: {
-    term: "Cancel preauth",
+    term: "Cancel pre-auth",
     short: "Withdraws the request, for example if the patient was not admitted or moved to cash.",
   },
   discharge: {

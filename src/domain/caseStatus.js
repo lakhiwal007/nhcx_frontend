@@ -1,8 +1,8 @@
 export const STEP_LABELS = {
   insurance_and_eligibility: "Eligibility Check",
-  preauth_ready: "Ready for Preauth",
-  preauth_submitted: "Preauth Submitted",
-  preauth_decided: "Preauth Decided",
+  preauth_ready: "Ready for Pre-auth",
+  preauth_submitted: "Pre-auth Submitted",
+  preauth_decided: "Pre-auth Decided",
   claim_submitted: "Claim Submitted",
   claim_decided: "Claim Decided",
   payment_pending: "Payment Pending",
@@ -43,11 +43,11 @@ export const isDischargeDecision = (c) => {
 };
 
 const DECISION_CONFIG = {
-  APPROVED: { label: "Preauth Approved", badgeClass: "badge-success" },
+  APPROVED: { label: "Pre-auth Approved", badgeClass: "badge-success" },
   PARTIALLY_APPROVED: { label: "Partially Approved", badgeClass: "badge-warning" },
   QUERIED: { label: "Payer Query", badgeClass: "badge-error" },
-  REJECTED: { label: "Preauth Rejected", badgeClass: "badge-error" },
-  CANCELLED: { label: "Preauth Cancelled", badgeClass: "badge-info" },
+  REJECTED: { label: "Pre-auth Rejected", badgeClass: "badge-error" },
+  CANCELLED: { label: "Pre-auth Cancelled", badgeClass: "badge-info" },
 };
 
 const CASHLESS_STATUS_CONFIG = {
