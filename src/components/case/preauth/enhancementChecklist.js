@@ -1,14 +1,22 @@
 import { formatMoney } from "../../../lib/format.js";
 import { asRecord } from "../step/useCasePane";
 import { SUBJECTS } from "../step/checklistShared";
+import { verifyRow } from "./preauthChecklist";
 
 const GROUPS = SUBJECTS;
 
 const countRow = (id, name, kept, total) =>
   total > 0 && { id, group: "treatment", name, tone: kept === total ? "ok" : "idle", fact: kept === total ? `${total} kept` : `${kept} of ${total} kept` };
 
+const consentRow = (f) => {
+  const row = verifyRow(f.biometric);
+  if (!row || !f.consent) return row;
+  return f.consent === "signed" ? { ...row, tone: "ok", fact: "Signed consent form", act: "View", blocks: false } : { ...row, tone: "bad", fact: "Scan or sign the consent form", act: "Verify", blocks: true };
+};
+
 export function buildEnhancementChecklist(f) {
   const rows = [
+    consentRow(f),
     f.patientMissing > 0 && { id: "details", group: "patient", name: "Patient details", tone: "bad", fact: `${f.patientMissing} missing`, blocks: true },
     f.hisMissing > 0 && { id: "lines", group: "treatment", name: "Hospital records", tone: "bad", fact: `${f.hisMissing} missing`, blocks: true, his: true },
     !f.packages && countRow("procedures", "New procedures", f.proceduresKept, f.procedures),

@@ -5,6 +5,8 @@ import { ArrowLeft, Send } from "lucide-react";
 import { DocumentChecklist, NextStep, Tip } from "../ui/Common";
 import { formatDate, formatMoney } from "../../lib/format.js";
 import PatientDetailsForm from "../case/forms/PatientDetailsForm";
+import BiometricCard from "../case/policy/BiometricCard";
+import ConsentForm from "../case/asks/ConsentForm";
 import SendGateModal from "../case/step/SendGateModal";
 import ReviewSendModal from "../case/step/ReviewSendModal";
 import DropToAttach from "../case/step/DropToAttach";
@@ -37,6 +39,9 @@ export default function PreauthEnhancement({ ctx }) {
   const gate = useSendGate({ caseId: cashless_case_id, waived: e.waivedDocs, label: "Enhancement", onSend: e.send.run });
   const pane = useCasePane();
   const [review, setReview] = useState(false);
+  const [biometric, setBiometric] = useState(null);
+  const [consent, setConsent] = useState(null);
+  const [scans, setScans] = useState(0);
 
   const preview = e.preview;
   const notEnhanceable = preview && (preview.status === "not_found" || !preview.enhanceable);
@@ -48,6 +53,8 @@ export default function PreauthEnhancement({ ctx }) {
   const approvedSoFar = preview?.authorized?.approved_amount;
 
   const groups = buildEnhancementChecklist({
+    biometric,
+    consent,
     patientMissing: e.patientMissing.length,
     hisMissing: e.hisBlockers.length,
     packages: !!e.treatment,
@@ -73,7 +80,7 @@ export default function PreauthEnhancement({ ctx }) {
     .slice(0, 8);
   const choice = { ...e.choice, onBrowse: () => navigate("../prep") };
   const blockers = groups.flatMap((g) => g.rows).filter((r) => r.blocks);
-  const canSubmit = !locked && !blockedReason && !e.send.busy && e.missingFields.length === 0 && e.missingDocs.length === 0 && !e.missingReason && !preview?.blocked && (e.revisedDelta ?? 0) > 0;
+  const canSubmit = !locked && !blockedReason && !e.send.busy && e.missingFields.length === 0 && e.missingDocs.length === 0 && !e.missingReason && consent !== "missing" && !preview?.blocked && (e.revisedDelta ?? 0) > 0;
   const open = pane.picked || firstEnhancementItem(groups);
 
   const chip = e.error
@@ -177,6 +184,19 @@ export default function PreauthEnhancement({ ctx }) {
         onRetry={e.reload}
         paneRef={pane.paneRef}
       >
+        <Pane id="verify">
+          <BiometricCard
+            caseId={cashless_case_id}
+            stage="Preauth"
+            readOnly={locked}
+            onCard={setBiometric}
+            onVerified={() => {
+              pane.setPicked("verify");
+              setScans((n) => n + 1);
+            }}
+          />
+          <ConsentForm caseId={cashless_case_id} stage="preauth" readOnly={locked} onState={setConsent} reloadKey={scans} />
+        </Pane>
         {e.patientMissing.length > 0 && (
           <Pane id="details">
             <PatientDetailsForm
