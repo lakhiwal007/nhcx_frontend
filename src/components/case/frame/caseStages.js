@@ -179,7 +179,7 @@ export function stageAmounts({ moneyLedger, effectiveCase }) {
 }
 
 // Derive the ordered list of visible stages with live status for each.
-export function buildStages({ caseState, effectiveCase, preauthRef, preauthDecision, currentPath, moneyLedger, paymentSummary }) {
+export function buildStages({ caseState, effectiveCase, preauthRef, preauthDecision, currentPath, reachedPath = null, moneyLedger, paymentSummary }) {
   const decision = preauthDecision ? String(preauthDecision).toUpperCase() : null;
   const preauthStarted = !!(caseState.preauthCorrelationId || preauthRef);
   const approvedAmount = fmt(
@@ -297,13 +297,12 @@ export function buildStages({ caseState, effectiveCase, preauthRef, preauthDecis
 
   const activeIndex = visible.findIndex((s) => s.path === currentPath);
 
-  // The spine records progress; it doesn't drive the workflow forward. Only
-  // completed stages, the current stage, and branch action nodes are clickable
-  // — the next not-yet-done step stays locked so clicking can't skip ahead.
+  const reachedIndex = visible.findIndex((s) => s.path === reachedPath);
+
   return visible.map((s, i) => {
     const isActive = i === activeIndex;
     const isPassed = activeIndex !== -1 && i < activeIndex;
-    const clickable = s.branch || s.done || s.inProgress || isActive || isPassed;
+    const clickable = s.branch || s.done || s.inProgress || isActive || isPassed || i <= reachedIndex;
 
     // Branch nodes (Enhancement/Reprocess) have no "the user actually acted on
     // this" signal wired up yet - their own `done` is always false. Falling

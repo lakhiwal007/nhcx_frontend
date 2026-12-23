@@ -380,6 +380,7 @@ function CaseWorkspace({ reportCase }) {
     preauthRef,
     preauthDecision,
     currentPath: currentStepPath,
+    reachedPath: cashlessCase ? landingStage(effectiveCase, { full: caseRecord.full, tasks: [] }) : null,
     moneyLedger: timeline?.money_ledger || null,
     paymentSummary: effectiveCase.payment || null,
   });
