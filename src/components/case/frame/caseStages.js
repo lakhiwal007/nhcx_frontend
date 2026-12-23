@@ -126,6 +126,7 @@ export const caseRules = (full) => ({
   discharge_intimation: full?.discharge_intimation,
   answers_status_enquiry: full?.answers_status_enquiry,
   release_once: full?.release_once ?? false,
+  release_cap: full?.release_cap ?? null,
   coverage_eligibility: full?.coverage_eligibility ?? null,
   held_tasks: full?.held_tasks ?? [],
   enhancement_blocked: full?.enhancement_blocked ?? null,

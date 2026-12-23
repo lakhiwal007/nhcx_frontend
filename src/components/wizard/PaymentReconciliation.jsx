@@ -37,6 +37,7 @@ export default function PaymentReconciliation({ ctx }) {
 
   const canRetry = (pay) => !lock.viewOnly && !!(pay.payment_reference || pay.notice_identifier);
   const failed = p.failedPayments;
+  const balanceAsk = p.shortBy ? (ctx.cashlessCase?.release_once ? ctx.cashlessCase.release_cap ?? p.shortBy : p.shortBy) : 0;
   const onlyFailed = failed.length === 1 ? failed[0] : null;
   const latestStage = p.data?.latest_stage;
   const waiting = !p.error && (p.isNotFound || !p.allSettled);
@@ -78,8 +79,8 @@ export default function PaymentReconciliation({ ctx }) {
     ? { label: "Open confirmations", onClick: () => pane.openItem("acks") }
     : onlyFailed && canRetry(onlyFailed)
       ? { label: "Confirm the payment again", busy: !!p.acking[onlyFailed.group_key], busyLabel: "Confirming…", onClick: () => p.acknowledge(onlyFailed) }
-      : p.shortBy && !lock.viewOnly
-        ? { label: "Ask for the balance", icon: Wallet, write: false, onClick: () => navigate("../claim", { state: { openAction: "request_claim_release", releaseAmount: p.shortBy, claim_id: p.claimId, cashless_case_id: p.caseId } }) }
+      : balanceAsk > 0 && !lock.viewOnly
+        ? { label: "Ask for the balance", icon: Wallet, write: false, onClick: () => navigate("../claim", { state: { openAction: "request_claim_release", releaseAmount: balanceAsk, claim_id: p.claimId, cashless_case_id: p.caseId } }) }
         : p.noPayment
           ? { label: p.noPayment.label, icon: ArrowRight, write: false, onClick: () => navigate(p.noPayment.to) }
           : null;
@@ -91,7 +92,7 @@ export default function PaymentReconciliation({ ctx }) {
     p.error && { tone: "warn", text: `Check failed, retrying: ${p.error}` },
     lock.viewOnly && { tone: "info", text: lock.reason },
     failed.length > 0 && { tone: "bad", text: "Payer not told yet. Confirm the payment again." },
-    p.shortBy && { tone: "warn", text: `Paid ${formatMoney(p.shortBy)} short. Not TDS? Ask for the balance.` },
+    p.shortBy && { tone: "warn", text: `Paid ${formatMoney(p.shortBy)} short. Not TDS? ${balanceAsk > 0 ? "Ask for the balance." : "Ask the payer why."}` },
     p.missingUtr && !failed.length && { tone: "warn", text: "No UTR yet. Can't match to the bank." },
     p.adjustments.length > 0 && { tone: "warn", text: p.onlyAdjusted ? "The payer sent an adjustment, not a payment. Ask the payer if this claim will be paid." : "The payer also sent an adjustment. It is not counted as paid. Ask the payer what changed." },
     p.isNotFound && !p.noPayment && { tone: "info", text: "Unlinked payments wait on the Payments list.", action: { label: "See unlinked payments", onClick: () => navigate("/payments?view=unlinked") } },

@@ -186,7 +186,7 @@ export function useClaimWorkflow(ctx, { navState = {}, biometric = null, locked 
   const settledGross = moneyLedger?.settlement?.gross;
   const releaseAnswer = release.data?.answer || caseRecord?.release?.answer || null;
   const releaseCanRepeat = !releaseId || release.data?.status === "failed" || caseRecord?.release?.status === "failed" || (releaseAnswer === "refused" && !cashlessCase?.release_once);
-  const releaseOwed = settledGross != null && claimRequested != null ? Math.max(0, claimRequested - settledGross) : 0;
+  const releaseOwed = cashlessCase?.release_cap ?? (settledGross != null && claimRequested != null ? Math.max(0, claimRequested - settledGross) : 0);
 
   const justification = [
     ["Chief complaints", draft?.chief_complaints],

@@ -823,6 +823,7 @@ export default function ClaimsScreen({ ctx }) {
             dismissAuto();
           }}
           owed={c.releaseOwed}
+          againstApproved={!!cashlessCase?.release_once}
           initialAmount={location.state?.releaseAmount}
           release={c.requestRelease}
           onSent={() => pane.setPicked("decision")}

@@ -6,11 +6,12 @@ import { useCaseDocuments } from "../../../hooks/case/useCaseDocuments";
 
 const PROOF = [{ category: "attachment", name: "Proof the balance is owed", code: "ATTACHMENT" }];
 
-export default function ReleaseDrawer({ open, onClose, owed, initialAmount, release, onSent }) {
+export default function ReleaseDrawer({ open, onClose, owed, againstApproved, initialAmount, release, onSent }) {
   const [amount, setAmount] = useState(() => String(initialAmount || (owed > 0 ? owed : "") || ""));
   const [note, setNote] = useState("");
   const documents = useCaseDocuments(null, { seed: PROOF });
-  const valid = Number(amount) > 0;
+  const overLimit = owed > 0 && Number(amount) > owed;
+  const valid = Number(amount) > 0 && !overLimit;
   const close = () => {
     release.reset();
     onClose();
@@ -46,10 +47,11 @@ export default function ReleaseDrawer({ open, onClose, owed, initialAmount, rele
         </>
       }
     >
-      {owed > 0 && <p className="cv-drawer-intro">The payer paid {formatMoney(owed)} less than was claimed.</p>}
+      {owed > 0 && <p className="cv-drawer-intro">The payer {againstApproved ? "approved" : "paid"} {formatMoney(owed)} less than was claimed. You can ask for up to that much.</p>}
       <label className="cv-field-stack">
         <span className="cv-field-key">Amount still owed (INR)</span>
-        <input className="cv-ctl" type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <input className="cv-ctl" type="number" min="0" step="0.01" max={owed > 0 ? owed : undefined} aria-invalid={overLimit || undefined} value={amount} onChange={(e) => setAmount(e.target.value)} />
+        {overLimit && <span className="cv-field-key" role="alert">Ask for {formatMoney(owed)} or less.</span>}
       </label>
       <label className="cv-field-stack cv-sub-note-top">
         <span className="cv-field-key">Note to the payer (optional)</span>
