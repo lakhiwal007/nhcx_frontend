@@ -463,7 +463,7 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
         ) : (
           <>
             <div className="wq-table-scroll">
-              <table className="wq-table">
+              <table className="wq-table wq-queue">
                 <thead>
                   <tr>
                     <th className="wq-check">
@@ -620,7 +620,7 @@ function TaskTableRow({ task, under = false, rest = [], expanded = false, onExpa
         </div>
       </td>
       <td className="wq-mono wq-ref">{ref}</td>
-      <td className="wq-nowrap">
+      <td className="wq-nowrap wq-who">
         <div>{task.patient_name || (task.child_id ? `#${task.child_id}` : "—")}</div>
         {payerLine && <div className="wq-sub">{payerLine}</div>}
       </td>
