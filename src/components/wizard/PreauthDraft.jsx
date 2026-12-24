@@ -25,6 +25,8 @@ import { usePreauthDraft } from "../../hooks/workflow/usePreauthDraft";
 import { useSendGate } from "../../hooks/util/useSendGate";
 import { fieldList, NEWBORN_MISSING } from "../case/forms/fieldLabels";
 import { firstPreauthItem } from "../case/preauth/preauthChecklist";
+import CheckNotes from "../case/step/CheckNotes";
+import { blockingChecks, checkRows, isPackageCheck, splitChecks } from "../case/step/planChecks";
 import ClinicalNotes from "../case/step/ClinicalNotes";
 import PackageMoneyLine from "../eligibility/PackageMoneyLine";
 
@@ -34,15 +36,6 @@ const PLAN_GROUPS = [
   ["info", "Good to know"],
   ["ok", "Fine"],
 ];
-
-function CheckNotes({ checks }) {
-  if (!checks?.length) return null;
-  return checks.map((c, i) => (
-    <div key={`${c.kind}-${i}`} className={`cv-notice ${c.level === "block" ? "is-bad" : "is-warn"} cv-check-note`} role="status">
-      <div className="cv-notice-body">{plainText(c.message)}</div>
-    </div>
-  ));
-}
 
 function newbornAction(d, navigate) {
   if (d.newbornMissing.every((f) => f === "newborn.proof_of_birth")) return { act: "Attach", open: "files" };
@@ -83,10 +76,23 @@ export default function PreauthDraft({ ctx }) {
   const groups = d.groups;
   const rows = groups.flatMap((g) => g.rows);
   const blockers = rows.filter((r) => r.blocks);
-  const toLookAt = rows.filter((r) => r.tone === "warn" && !r.his).length;
-  const canSubmit = d.missingFields.length === 0 && !d.notInForce && blockers.length === 0 && !d.send.busy;
+  const toLookAt = rows.filter((r) => r.tone === "warn" && !r.his).length + d.planToFix.filter((c) => c.level === "warn").length;
+  const ruleBlocks = blockingChecks(d.planToFix);
+  const canSubmit = d.missingFields.length === 0 && !d.notInForce && blockers.length === 0 && ruleBlocks.length === 0 && !d.send.busy;
   const open = pane.picked || firstPreauthItem(groups);
   const live = !preauthAlreadyLive;
+  const openOtherCase = (c) => {
+    if (String(c.child_id) === String(ctx.patient?.child_id)) navigate(`/registry?child_id=${c.child_id}`);
+    else navigate(`/case/${c.child_id}/?case=${c.case_id}`, { state: { cashless_case_id: c.case_id, claim_id: null } });
+  };
+  const ruleFix = (c) => {
+    if (c.kind === "policy_expiry") return { act: "Go to Policy", onClick: () => navigate("../payer") };
+    if (c.kind === "open_preauth_elsewhere" && c.case_id && c.child_id) return { act: `Find CASE-${c.case_id}`, onClick: () => openOtherCase(c) };
+    if (c.kind === "abha_missing" && rows.some((r) => r.id === "verify")) return { act: "View", open: "verify" };
+    if (c.kind === "unspecified_needs_auth_requirements") return { act: "Open Eligibility", onClick: () => navigate("../prep") };
+    if (isPackageCheck(c)) return d.draft?.treatment?.length > 0 ? { act: "Change packages", onClick: () => navigate("../prep", { state: { changePackages: true } }) } : { act: "Open", open: "lines" };
+    return { act: "See the rules", open: "plan" };
+  };
   const fixes = [
     d.notInForce && live && { id: "fix-policy", tone: "bad", blocks: true, name: "Policy not active", fact: "Pick another, or treat as cash", act: "Go to Policy", onClick: () => navigate("../payer") },
     d.hisBlockers.length > 0 && { id: "fix-his", tone: "warn", blocks: true, name: "Missing in hospital records", fact: fieldList(d.hisBlockers), act: "Reload", onClick: d.reload },
@@ -94,6 +100,7 @@ export default function PreauthDraft({ ctx }) {
     d.memberUnchosen && live && { id: "fix-member", tone: "warn", name: `${d.cardMembers.length} people on this policy`, fact: "Pick who is admitted", act: "Choose the patient", onClick: () => navigate("../prep") },
     d.asksError && { id: "fix-asks", tone: "warn", name: "Payer's asks", fact: "Could not reload", act: "Try again", onClick: d.refreshAsks },
     d.eligibility && d.eligibility.status !== "complete" && live && { id: "fix-elig", tone: "wait", name: "Eligibility", fact: "Not finished yet", act: "Open", onClick: () => navigate("../prep") },
+    ...checkRows(d.planToFix, ruleFix),
   ].filter(Boolean);
   const mustDo = blockers.length + fixes.filter((f) => f.blocks).length;
 
@@ -119,14 +126,16 @@ export default function PreauthDraft({ ctx }) {
           busy: d.send.busy,
           busyLabel: "Sending…",
           disabled: !canSubmit,
-          toTodo: !d.notInForce && blockers.length > 0,
+          toTodo: !d.notInForce && blockers.length + ruleBlocks.length > 0,
           reason: d.notInForce
             ? "The payer says this policy is not active."
             : blockers.length
               ? `First: ${blockers.map((r) => r.name.toLowerCase()).join(", ")}.`
               : d.hisBlockers.length
                 ? `Missing in hospital records: ${fieldList(d.hisBlockers)}.`
-                : "Finish the marked items first.",
+                : ruleBlocks.length
+                  ? plainText(ruleBlocks[0].message)
+                  : "Finish the marked items first.",
           onClick: () => setReview(true),
         };
 
@@ -214,6 +223,7 @@ export default function PreauthDraft({ ctx }) {
         extraTodo={fixes}
       >
         <Pane id="verify">
+          <CheckNotes checks={d.planToFix.filter((c) => c.kind === "abha_missing")} />
           <BiometricCard
             caseId={d.caseId}
             stage="Preauth"
@@ -370,6 +380,7 @@ export default function PreauthDraft({ ctx }) {
 
         <Pane id="lines">
           <CheckNotes checks={d.routedChecks.lines} />
+          {!(draft?.treatment?.length > 0) && <CheckNotes checks={splitChecks(d.planToFix, []).shared} />}
           <WithHisRecord visit={ctx.caseRecord?.visit}>
           <section className="cv-card" aria-label="Treatment and cost">
             <div className="cv-card-head">
@@ -399,7 +410,7 @@ export default function PreauthDraft({ ctx }) {
                     The payer's plan no longer lists {draft.treatment_missing.join(", ")}. Choose the package again on the Eligibility step before sending.
                   </div>
                 )}
-                <PackageLines lines={draft.treatment} />
+                <PackageLines lines={draft.treatment} checks={live && !locked ? d.planRuleChecks : []} />
                 {ctx.caseRecord?.package_money && (
                   <div className="cv-card-body">
                     <PackageMoneyLine money={ctx.caseRecord.package_money} note />

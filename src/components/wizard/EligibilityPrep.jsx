@@ -17,6 +17,7 @@ import PayerAnswer from "../eligibility/EligibilityResponses";
 import Members from "../eligibility/Members";
 import FormDrawer from "../eligibility/FormDrawer";
 import PlannedTreatment from "../eligibility/PlannedTreatment";
+import { checkRows, packageFlag } from "../case/step/planChecks";
 import { yes, tiersOf, implantNeeded, parentsOf, implantsOf, allowedOf, cyclesOf, packageChoice, byPackage, packageRow, pickBarred, limitAsk, rulesOf, tierAsk } from "../eligibility/packageChoice";
 import { WithHisRecord } from "../eligibility/HisRecord";
 import { deriveChecks } from "../eligibility/checks";
@@ -32,6 +33,8 @@ const ELIGIBILITY_TIPS = {
   "Check refused": ["Often a wrong member ID or missing package."],
   "Checks complete": ["Ask the payer to confirm, or treat as cash."],
 };
+
+const CARD_ASKS = new Set(["tier_missing", "implant_missing", "parent_package_missing"]);
 
 export default function EligibilityPrep({ ctx }) {
   const navigate = useNavigate();
@@ -125,8 +128,14 @@ export default function EligibilityPrep({ ctx }) {
     setChosen((prev) => (prev.some((p) => String(p.code) === String(benefit.code)) ? prev : [...prev, packageChoice(benefit)]));
     pane.setPicked("treatment");
   };
+  const ruleChecks = locked || picked !== null ? [] : (full?.plan_checks || []).filter((c) => !choosing || !CARD_ASKS.has(c.kind));
+  const openPackages = () => {
+    if (canChange) setEditing(true);
+    pane.setPicked("treatment");
+  };
   const choice = {
     active: choosing,
+    checks: ruleChecks,
     chosen,
     sending: e.sendChecks.busy,
     onRemove: (code) => setChosen((prev) => prev.filter((p) => String(p.code) !== String(code))),
@@ -232,6 +241,7 @@ export default function EligibilityPrep({ ctx }) {
     state,
     locked,
     choice,
+    packageFlag: packageFlag(ruleChecks),
   });
   const blockers = groups.flatMap((g) => g.rows).filter((r) => r.blocks);
 
@@ -397,6 +407,7 @@ export default function EligibilityPrep({ ctx }) {
         loading={e.loading}
         loadingText="Starting the case and asking the payer for its plan…"
         paneRef={pane.paneRef}
+        extraTodo={checkRows(ruleChecks, () => ({ act: canChange && !editing ? "Change packages" : "Open", onClick: openPackages }), { blocks: false })}
       >
         <Pane id="verify">
           <BiometricCard key={full?.newborn ? "newborn" : "patient"} caseId={caseId} stage="Preauth" readOnly={locked} onCard={setBiometric} onVerified={() => pane.setPicked("verify")} />
@@ -441,6 +452,7 @@ export default function EligibilityPrep({ ctx }) {
             planReady={state.key === "ready"}
             choice={choice}
             treatment={full?.treatment}
+            ruleChecks={ruleChecks}
             money={full?.package_money}
             onChange={canChange && !editing ? () => setEditing(true) : undefined}
             visit={visit}

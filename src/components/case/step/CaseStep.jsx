@@ -133,7 +133,7 @@ function OpenLines({ rows, current = null, onOpen }) {
         const act = chipAct(row) || (row.tone === "wait" ? null : row.act);
         const go = () => (row.onClick ? row.onClick() : onOpen(row.open || row.id));
         return (
-          <li key={row.id} className={`cv-bline is-${row.tone}`} aria-current={current === row.id ? "true" : undefined}>
+          <li key={row.id} className={`cv-bline is-${row.flag || row.tone}`} aria-current={current === row.id ? "true" : undefined}>
             <span className="cv-bdot" aria-hidden="true" />
             <button type="button" className="cv-btext" onClick={go}>
               {row.name}
@@ -151,7 +151,7 @@ function OpenLines({ rows, current = null, onOpen }) {
   );
 }
 
-const isDone = (row) => row.tone === "ok" || row.tone === "idle";
+const isDone = (row) => !row.flag && (row.tone === "ok" || row.tone === "idle");
 
 function ItemList({ rows, current = null, onOpen }) {
   const open = rows.filter((r) => !isDone(r));
@@ -283,7 +283,7 @@ export default function CaseStep({
   const asks = todo.filter((r) => r.ask);
   const need = todo.filter((r) => !r.ask && (r.blocks || r.tone === "refused"));
   const good = todo.filter((r) => !r.ask && !r.blocks && r.tone !== "refused");
-  const done = allRows.filter((r) => r.tone === "ok");
+  const done = allRows.filter((r) => r.tone === "ok" && !r.flag);
   const single = checklist.length === 1 && extras.length === 0;
   const hasTodoTab = !single && todo.length + waiting.length + done.length > 0;
   const progress = checklistProgress(allRows, todo.length);
@@ -311,7 +311,7 @@ export default function CaseStep({
     setMode("group");
     if (tabShown && tabShown !== open) onOpen(tabShown);
   };
-  const openGroup = (group) => openRow((group.rows.find((r) => paneIds.includes(r.id)) || group.rows[0]).id);
+  const openGroup = (group) => openRow((group.rows.find((r) => r.flag && paneIds.includes(r.id)) || group.rows.find((r) => paneIds.includes(r.id)) || group.rows[0]).id);
 
   return (
     <ShowTodo.Provider value={hasTodoTab ? showTodo : null}>
@@ -344,7 +344,7 @@ export default function CaseStep({
               {checklist.map((g) => (
                 <button key={g.id} type="button" role="tab" className="cv-tab" aria-selected={activeTab === g.id} onClick={() => openGroup(g)}>
                   {g.title}
-                  {g.rows.some((r) => r.tone === "bad" || r.tone === "warn" || r.tone === "refused") && <span className="cv-tab-dot" aria-label="has open items" />}
+                  {g.rows.some((r) => r.flag || r.tone === "bad" || r.tone === "warn" || r.tone === "refused") && <span className="cv-tab-dot" aria-label="has open items" />}
                 </button>
               ))}
               <span className="cv-tab-slider" aria-hidden="true" />

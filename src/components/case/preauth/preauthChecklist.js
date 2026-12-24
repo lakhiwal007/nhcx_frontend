@@ -41,24 +41,8 @@ function linesRow(f) {
   if (!f.lines || f.total <= 0 || f.linesBlocked) return { ...row, tone: "bad", fact: f.lines ? "No amount yet" : "No treatments yet", blocks: true };
   if (f.unnamedLines) return { ...row, tone: "bad", fact: "Name the procedure", blocks: true };
   if (f.unbilled) return { ...row, tone: "warn", fact: `${f.unbilled} not billed yet` };
-  return { ...row, tone: "ok", fact: formatMoney(f.total) };
+  return { ...row, tone: "ok", fact: formatMoney(f.total), ...(f.packageFlag ? { flag: f.packageFlag } : {}) };
 }
-
-const RULE_FACTS = {
-  package_not_in_plan: (c) => `${c.code || "A package"} not in the plan`,
-  package_excluded: (c) => `${c.code || "A package"} excluded`,
-  package_amount: (c) => `${c.code || "A package"} over the plan rate`,
-  package_public_only: (c) => `${c.code || "A package"} public hospitals only`,
-  policy_expiry: () => "Policy ended",
-  implant_missing: () => "Implant missing",
-  package_claim_only: (c) => `${c.code || "A package"} is for the claim only`,
-  tier_missing: (c) => `${c.code || "A package"} needs an option`,
-  tiers_over_allowed: (c) => `${c.code || "A package"} takes one option`,
-  implants_over_allowed: (c) => `Too many implants for ${c.code || "a package"}`,
-  implant_not_applicable: (c) => `${c.code || "A package"} takes no implant`,
-  medical_packages_multiple: () => "Too many medical packages",
-  unspecified_over_balance: () => "Over the balance",
-};
 
 const ROUTED_FACTS = {
   admission_back_dated: "Admitted a while ago",
@@ -72,14 +56,10 @@ const ROUTED_ACTS = { admission: "Check", justification: "Add reason" };
 
 function planRow(f) {
   const row = { id: "plan", group: "payer", name: "Plan rules", act: "See the rules" };
-  const rules = f.planRuleChecks || [];
-  const blockers = rules.filter((c) => c.level === "block");
-  if (blockers.length) {
-    const first = RULE_FACTS[blockers[0].kind];
-    return { ...row, tone: "bad", fact: blockers.length === 1 && first ? first(blockers[0]) : `${blockers.length} rules not met`, blocks: true };
-  }
+  if (f.planToFix) return { ...row, tone: "idle", ref: true, fact: `${f.planToFix} to fix` };
+  if (f.planNoted) return { ...row, tone: "idle", ref: true, fact: `${f.planNoted} noted` };
   if (!f.planChecked) return { ...row, tone: "warn", fact: "Not checked yet", his: true };
-  return f.planNotes ? { ...row, tone: "warn", fact: `${f.planNotes} to check` } : { ...row, tone: "ok", fact: "No issues" };
+  return { ...row, tone: "ok", fact: "No issues" };
 }
 
 function withRouted(row, checks) {

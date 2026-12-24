@@ -525,6 +525,10 @@
 .cv-plan-group-title { font-size: 12px; font-weight: 600; color: var(--cv-soft); padding-bottom: 2px; }
 .cv-plan-group-title + .cv-plan-check { border-top: 0; }
 .cv-check-note { margin-bottom: 10px; }
+.cv-in-table-notes { padding: 12px 20px 2px; }
+.cv-line-note { margin-top: 4px; font-size: 13px; font-weight: 600; white-space: normal; }
+.cv-line-note.is-block { color: var(--error, #b42318); }
+.cv-line-note.is-warn { color: var(--cv-warn); }
 .cv-plan-check.is-block { color: var(--cv-warn); }
 .cv-plan-check.is-warn { color: var(--cv-warn); }
 .cv-plan-check.is-ok,

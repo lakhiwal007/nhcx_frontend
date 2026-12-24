@@ -92,8 +92,8 @@ function planRow(plan, state) {
   }
 }
 
-export function buildChecklist({ biometric, members, chosenId, newborn, procedures, packages, checks, requirements, plan, state, locked, choice }) {
-  const yours = [verifyRow(biometric), whoRow(members, chosenId, newborn), treatmentRow(procedures, checks, packages, state.key === "ready", choice)];
+export function buildChecklist({ biometric, members, chosenId, newborn, procedures, packages, checks, requirements, plan, state, locked, choice, packageFlag }) {
+  const yours = [verifyRow(biometric), whoRow(members, chosenId, newborn), { ...treatmentRow(procedures, checks, packages, state.key === "ready", choice), ...(packageFlag ? { flag: packageFlag } : {}) }];
   const planFirst = { ...planRow(plan, state), unsettled: state.key !== "ready" };
   const rows = [...(locked ? yours.map((r) => r && { ...asRecord(r), blocks: false }) : yours), planFirst, validationRow(checks), benefitsRow(checks), authRow(checks, requirements)].filter(Boolean);
   return GROUPS.map(([id, title]) => ({ id, title, rows: rows.filter((r) => r.group === id) })).filter((g) => g.rows.length > 0);

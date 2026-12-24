@@ -685,10 +685,22 @@ const mockPackageMoney = () => {
   return { ...money, patient_share: share, hospital_absorbs: Math.max(money.not_covered - share.amount, 0) };
 };
 
+const mockRules = (stage) => {
+  const key = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("rules") : null;
+  if (key !== "1") return undefined;
+  const packages = [
+    { level: "block", kind: "quantity_over_allowed", code: "SG045A", message: "Open appendicectomy (SG045A): 2 asked, the plan allows 1. Change the quantity to 1." },
+    stage === "enhancement"
+      ? { level: "warn", kind: "ward_days_over", codes: ["MG011A"], message: "This asks for 3 ward days. The plan allows 2 in one enhancement. Send the rest in the next one." }
+      : { level: "warn", kind: "medical_with_surgical", codes: ["MG011A", "SG045A"], message: "No medical package with a surgical one. Remove Dengue fever (MG011A)." },
+  ];
+  return stage === "preauth" ? [...packages, { level: "warn", kind: "abha_missing", message: "No ABHA number. PMJAY may refuse the case." }, { level: "ok", kind: "package_in_plan", code: "MG011A", message: "MG011A is in the plan." }] : packages;
+};
+
 const mockEnhancementPreview = (preview) => {
   const key = mockEnhancementKey();
   const treatment = mockTreatment();
-  if (treatment && !key) return { ...preview, treatment, plan_correlation_id: "plan-corr-101" };
+  if (treatment && !key) return { ...preview, treatment, plan_correlation_id: "plan-corr-101", plan_checks: mockRules("enhancement") };
   if (key === "load_error") throw new Error("The hospital records could not be read.");
   if (key === "not_found") return { status: "not_found", enhanceable: false, reason: "No pre-auth found for this case." };
   if (key === "none") return { ...preview, enhanceable: false, reason: "No new procedures or billing found since the last preauthorization.", new_items: [], new_procedures: [] };
@@ -980,7 +992,7 @@ const mockCeState = (status) => {
   const legs = mockApprovalKey() === "read_only" || enKey === "claim_sent" ? { claim: "submitting" } : enKey === "queried" ? { preauth: "queried" } : null;
   const treatment = mockTreatment();
   const planned = treatment ? { treatment, admission_days_allowed: 2, enhancement_blocked: { code: "PAYR-1245", codes: [treatment[0].code], message: `${treatment[0].code} is approved and allows no enhancement.` } } : {};
-  const res = { ...planned, ...mockPayCase(mockReprocessCase(mockClaimCase(legs ? { ...status, legs: { ...status.legs, ...legs } } : status))), held_tasks: mockHeldTasks() };
+  const res = { ...planned, plan_checks: mockRules("eligibility"), ...mockPayCase(mockReprocessCase(mockClaimCase(legs ? { ...status, legs: { ...status.legs, ...legs } } : status))), held_tasks: mockHeldTasks() };
   const key = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("ce") : null;
   if (!key) return res;
   const open = { ...res, current_step: "insurance_and_eligibility", next_actions: ["refresh", "prepare_preauth"] };
@@ -1065,7 +1077,8 @@ const mockHealthRecord = async (recordId) => {
 const mockPreauthState = (draft) => {
   const key = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("pa") : null;
   const treatment = mockTreatment();
-  if (treatment && !key) return { ...draft, treatment: treatment.map((line) => ({ ...line, status: "planned", approved_amount: undefined, stage: "preauth" })), hospital_bill_amount: draft.total_amount };
+  const rules = mockRules("preauth");
+  if (treatment && !key) return { ...draft, ...(rules ? { admissibility: { ...draft.admissibility, checks: rules } } : {}), treatment: treatment.map((line) => ({ ...line, status: "planned", approved_amount: undefined, stage: "preauth" })), hospital_bill_amount: draft.total_amount };
   if (key === "load_error") throw new Error("The hospital records could not be read.");
   if (key === "not_in_force") return { ...draft, eligibility: { ...draft.eligibility, inforce: false } };
   if (key === "missing") return { ...draft, missing_fields: ["patient.dob", "patient.member_id"] };

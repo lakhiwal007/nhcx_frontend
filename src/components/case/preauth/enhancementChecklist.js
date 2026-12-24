@@ -32,6 +32,7 @@ export function buildEnhancementChecklist(f) {
           : f.delta > 0
             ? { tone: "ok", fact: "Added" }
             : { tone: "bad", fact: "None added yet", blocks: true }),
+      ...(f.packageFlag ? { flag: f.packageFlag } : {}),
     },
     !f.hisMissing && countRow("lines", "New lines", f.linesKept, f.lines),
     {

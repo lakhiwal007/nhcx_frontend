@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Send } from "lucide-react";
 import { DocumentChecklist, NextStep, Tip } from "../ui/Common";
-import { formatDate, formatMoney, plainName } from "../../lib/format.js";
+import { formatDate, formatMoney, plainName, plainText } from "../../lib/format.js";
 import PatientDetailsForm from "../case/forms/PatientDetailsForm";
 import BiometricCard from "../case/policy/BiometricCard";
 import ConsentForm from "../case/asks/ConsentForm";
@@ -21,6 +21,7 @@ import PlannedTreatment from "../eligibility/PlannedTreatment";
 import { useSendGate } from "../../hooks/util/useSendGate";
 import { fieldList } from "../case/forms/fieldLabels";
 import { buildEnhancementChecklist, firstEnhancementItem } from "../case/preauth/enhancementChecklist";
+import { blockingChecks, checkRows, packageFlag } from "../case/step/planChecks";
 import PackageMoneyLine from "../eligibility/PackageMoneyLine";
 
 export default function PreauthEnhancement({ ctx }) {
@@ -48,6 +49,8 @@ export default function PreauthEnhancement({ ctx }) {
   const canAddPackage = !!e.treatment && preview?.status !== "not_found";
   const blockedReason = e.unavailable || (notEnhanceable && !canAddPackage ? preview.reason || "Nothing new to ask for" : null);
 
+  const ruleChecks = locked ? [] : preview?.plan_checks || [];
+  const ruleBlocks = blockingChecks(ruleChecks);
   const authorizedItems = preview?.authorized?.items || [];
   const authorizedTotal = preview?.authorized?.total_amount;
   const approvedSoFar = preview?.authorized?.approved_amount;
@@ -72,6 +75,7 @@ export default function PreauthEnhancement({ ctx }) {
     reasonRequired: e.reasonRequired,
     reasonGiven: !e.missingReason,
     locked,
+    packageFlag: packageFlag(ruleChecks),
   });
   const visit = ctx.caseRecord?.visit || null;
   const searchTerms = [...(visit?.procedures || []), ...(visit?.diagnoses || []), visit?.diagnosis]
@@ -89,8 +93,8 @@ export default function PreauthEnhancement({ ctx }) {
       ? ["Not available", "todo"]
       : locked
         ? ["Not sent", "todo"]
-        : blockers.length > 0
-          ? [`${blockers.length} needed before you can send`, "warn"]
+        : blockers.length + ruleBlocks.length > 0
+          ? [`${blockers.length + ruleBlocks.length} needed before you can send`, "warn"]
           : ["Ready to send", "ok"];
 
   const primary = blockedReason || e.error
@@ -101,8 +105,8 @@ export default function PreauthEnhancement({ ctx }) {
         busy: e.send.busy,
         busyLabel: "Sending…",
         disabled: !canSubmit,
-        toTodo: !lock.reason && blockers.length > 0,
-        reason: blockers.length ? `First: ${blockers.map((r) => r.name.toLowerCase()).join(", ")}.` : lock.reason || "Nothing new to send.",
+        toTodo: !lock.reason && blockers.length + ruleBlocks.length > 0,
+        reason: blockers.length ? `First: ${blockers.map((r) => r.name.toLowerCase()).join(", ")}.` : ruleBlocks.length ? plainText(ruleBlocks[0].message) : lock.reason || "Nothing new to send.",
         onClick: () => setReview(true),
       };
   const secondary = [{ label: "Back to approval", icon: ArrowLeft, write: false, onClick: back }];
@@ -113,8 +117,8 @@ export default function PreauthEnhancement({ ctx }) {
     lock.viewOnly && { tone: "info", text: lock.reason },
     e.hisBlockers.length > 0 && { tone: "warn", text: `Missing in hospital records: ${fieldList(e.hisBlockers)}. Add it, then reopen.` },
     e.scopeChanged && !locked && { tone: "info", text: "The amount is recomputed from what is kept.", action: { label: "Reset to the hospital record", onClick: e.resetScope } },
-    ...(preview?.blocked && preview.blocked.code !== "PAYR-1245" ? [{ tone: "bad", text: preview.blocked.message }] : []),
-    ...(preview?.warnings || []).map((text) => ({ tone: "warn", text })),
+    ...(!preview?.plan_checks && preview?.blocked && preview.blocked.code !== "PAYR-1245" ? [{ tone: "bad", text: preview.blocked.message }] : []),
+    ...((!preview?.plan_checks && preview?.warnings) || []).map((text) => ({ tone: "warn", text })),
   ];
 
   const summary =
@@ -178,6 +182,7 @@ export default function PreauthEnhancement({ ctx }) {
         onOpen={pane.openItem} moves={pane.moves}
         checklistLabel="Enhancement checklist"
         sendStep
+        extraTodo={checkRows(ruleChecks, () => ({ act: "Open", open: "procedures" }))}
         loading={e.loading}
         loadingText="Working out what is new since the pre-auth…"
         error={e.error}
@@ -226,7 +231,7 @@ export default function PreauthEnhancement({ ctx }) {
                   Pick the extra package from the plan, with its ward tier, quantity or implant, then save.
                   {e.setPackages.error && ` ${e.setPackages.error}`}
                 </div>
-                <PackageLines lines={e.treatment} onRemove={locked ? undefined : e.removePackage} onAddCycle={locked ? undefined : e.addCycle} busy={e.setPackages.busy} />
+                <PackageLines lines={e.treatment} checks={ruleChecks} onRemove={locked ? undefined : e.removePackage} onAddCycle={locked ? undefined : e.addCycle} busy={e.setPackages.busy} />
                 {ctx.caseRecord?.package_money && (
                   <div className="cv-card-body">
                     <PackageMoneyLine money={ctx.caseRecord.package_money} note hint={locked ? null : "If a procedure was done that no package covers, add its package below."} />

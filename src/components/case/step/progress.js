@@ -1,7 +1,7 @@
 export const asPayer = (row) => row && { ...row, payer: true };
 
 export function checklistProgress(rows, toFix) {
-  const own = rows.filter((r) => !r.ref && !r.payer);
+  const own = rows.filter((r) => !r.ref && !r.payer && !r.flag);
   if (own.length === 0) return null;
   const done = own.filter((r) => r.record || r.tone === "ok").length;
   const waiting = own.filter((r) => !r.record && r.tone === "wait").length;

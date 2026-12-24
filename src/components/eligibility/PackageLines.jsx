@@ -1,5 +1,7 @@
 import { formatMoney, plainName } from "../../lib/format.js";
 import { ruleFacts } from "./packageChoice";
+import CheckNotes, { LineNotes } from "../case/step/CheckNotes";
+import { splitChecks } from "../case/step/planChecks";
 
 const STATUS = {
   planned: ["To send", "is-todo"],
@@ -10,13 +12,22 @@ const STATUS = {
 
 const cycleLabel = (line) => (line.cycle_from == null ? null : line.cycle_to > line.cycle_from ? `Cycles ${line.cycle_from}–${line.cycle_to}` : `Cycle ${line.cycle_from}`);
 
-export default function PackageLines({ lines = [], onRemove, onAddCycle, busy }) {
+export default function PackageLines({ lines = [], checks = [], onRemove, onAddCycle, busy }) {
   const live = lines.filter((l) => l.status !== "rejected");
   const lastCycle = new Map(live.filter((l) => l.cyclic).map((l) => [l.code, l.line_no]));
+  const { of, shared } = splitChecks(checks, live.map((l) => l.code));
+  const noted = new Map();
+  for (const l of live) if (!noted.has(l.code) || (l.status === "planned" && noted.get(l.code).status !== "planned")) noted.set(l.code, l);
   const actions = !!(onRemove || onAddCycle);
   const total = live.reduce((sum, l) => sum + (Number(l.amount) || 0), 0);
   const unpriced = live.some((l) => l.amount == null);
   return (
+    <>
+    {shared.length > 0 && (
+      <div className="cv-in-table-notes">
+        <CheckNotes checks={shared} />
+      </div>
+    )}
     <div className="cv-tw cv-in-card">
       <table>
         <thead>
@@ -40,6 +51,7 @@ export default function PackageLines({ lines = [], onRemove, onAddCycle, busy })
                   <strong>{plainName(line.display) || line.code}</strong> <span className="cv-mono cv-card-meta">{line.code}</span>
                   <div className="cv-card-meta">{[line.kind === "Implant" && "Implant", line.cyclic && "Cyclic · one scan per cycle", line.cyclic && cycleLabel(line), line.category_display, line.modifier_display || line.modifier_code, line.stage === "enhancement" && "Enhancement"].filter(Boolean).join(" · ")}</div>
                   {ruleFacts(line.rules).length > 0 && <div className="cv-card-meta">Plan: {ruleFacts(line.rules).join(" · ")}</div>}
+                  {noted.get(line.code) === line && <LineNotes checks={of(line.code)} />}
                 </td>
                 <td className="is-num">{line.quantity ?? 1}{line.cyclic ? ` session${Number(line.quantity ?? 1) === 1 ? "" : "s"}` : ""}</td>
                 <td className="is-num">
@@ -76,5 +88,6 @@ export default function PackageLines({ lines = [], onRemove, onAddCycle, busy })
         </tbody>
       </table>
     </div>
+    </>
   );
 }

@@ -2,6 +2,8 @@ import { formatDate, formatMoney, humanize, plainName } from "../../lib/format.j
 import Dropdown from "../ui/Dropdown";
 import PackagePicker from "./PackagePicker";
 import PackageLines from "./PackageLines";
+import CheckNotes, { LineNotes } from "../case/step/CheckNotes";
+import { splitChecks } from "../case/step/planChecks";
 import { mainMissing, ruleFacts, tierWord } from "./packageChoice";
 import PackageMoneyLine from "./PackageMoneyLine";
 
@@ -28,6 +30,7 @@ function chosenTotal(chosen) {
 
 export function ChoosePackage({ choice, visit, plan, planCorrelationId, startQuery, searchTerms, money }) {
   const visitFacts = visit ? VISIT_ROWS.map(([label, read]) => [label, read(visit)]).filter(([, value]) => value) : [];
+  const { of, shared } = splitChecks(choice.checks, choice.chosen.map((p) => p.code));
   return (
     <div className="cv-split">
       <section className="cv-card" aria-label="This visit">
@@ -46,6 +49,7 @@ export function ChoosePackage({ choice, visit, plan, planCorrelationId, startQue
         </div>
         <div className="cv-card-body cv-split-part">
           <div className="cv-sub">Chosen packages</div>
+          <CheckNotes checks={shared} />
           {choice.chosen.map((pkg) => {
             const tier = pkg.tiers?.find((t) => t.code === pkg.modifier_code);
             const unit = pkg.typed ? pkg.amount : (tier?.rate ?? pkg.rate);
@@ -102,6 +106,7 @@ export function ChoosePackage({ choice, visit, plan, planCorrelationId, startQue
                     </span>
                   </div>
                 )}
+                <LineNotes checks={of(pkg.code)} />
                 {mainMissing(pkg, choice.held || choice.chosen) && (
                   <div className="cv-tier is-need">
                     <span className="cv-tier-ask">Add-on. Add its main package too: {pkg.parents.slice(0, 3).join(", ")}{pkg.parents.length > 3 ? " or others" : ""}.</span>
@@ -143,7 +148,7 @@ export function ChoosePackage({ choice, visit, plan, planCorrelationId, startQue
   );
 }
 
-export default function PlannedTreatment({ procedures, packages, checks, source, planReady, choice, visit, plan, planCorrelationId, startQuery, searchTerms, treatment, onChange, money }) {
+export default function PlannedTreatment({ procedures, packages, checks, source, planReady, choice, visit, plan, planCorrelationId, startQuery, searchTerms, treatment, ruleChecks, onChange, money }) {
   if (choice?.active) return <ChoosePackage choice={choice} visit={visit} plan={plan} planCorrelationId={planCorrelationId} startQuery={startQuery} searchTerms={searchTerms} money={money} />;
 
   return (
@@ -158,7 +163,7 @@ export default function PlannedTreatment({ procedures, packages, checks, source,
         {procedures.length > 0 ? <span className="cv-chip is-todo">{procedures.length} planned</span> : <span className="cv-chip is-warn">None recorded</span>}
         {source && <span className="cv-card-meta">{source === "override" ? "Chosen at the desk" : `From the ${humanize(source).toLowerCase()}`}</span>}
       </div>
-      {treatment?.length > 0 && <PackageLines lines={treatment} />}
+      {treatment?.length > 0 && <PackageLines lines={treatment} checks={ruleChecks} />}
       {money && (
         <div className="cv-card-body">
           <PackageMoneyLine money={money} />

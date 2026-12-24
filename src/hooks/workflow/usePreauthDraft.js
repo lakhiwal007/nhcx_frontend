@@ -5,6 +5,7 @@ import { useCaseDocuments } from "../case/useCaseDocuments";
 import { liveAsks, needsReason } from "../../components/case/asks/askStatus";
 import { effectiveSystem } from "../../components/case/forms/diagnosisCodes";
 import { buildPreauthChecklist } from "../../components/case/preauth/preauthChecklist";
+import { checksToFix, packageFlag } from "../../components/case/step/planChecks";
 import { eligibilityBeneficiaries } from "../../domain/caseStatus";
 import { deriveChecks } from "../../components/eligibility/checks";
 
@@ -187,14 +188,13 @@ export function usePreauthDraft(ctx, { submit, locked = false, biometric = null,
   const hasMissingDocs = otherDocs.some((d) => !d.optional && !d.url && !d.attachment);
   const admissibility = draft?.admissibility || null;
   const checks = planChecks(admissibility, docs).filter((c) => !c.kind.startsWith("document") && c.kind !== "diagnosis_uncoded");
-  const planBlocked = checks.some((c) => c.level === "block");
   const routedChecks = {};
   for (const c of checks) {
     const rowId = CHECK_ROW[c.kind];
     if (rowId) routedChecks[rowId] = [...(routedChecks[rowId] || []), c];
   }
   const planRuleChecks = checks.filter((c) => !CHECK_ROW[c.kind]);
-  const planNotes = planRuleChecks.filter((c) => c.level === "warn" || c.level === "block");
+  const planToFix = locked ? [] : checksToFix(planRuleChecks);
   const unspecifiedCodes = new Set(checks.filter((c) => c.kind === "unspecified_package").map((c) => String(c.code || "").toUpperCase()));
   const blockingAsks = asks.filter((a) => a.blocking);
   const warnAsks = asks.filter(needsReason);
@@ -272,10 +272,10 @@ export function usePreauthDraft(ctx, { submit, locked = false, biometric = null,
     linesBlocked: hisBlockers.some((f) => /items/i.test(f)),
     unnamedLines: displayItems.some((item) => unspecifiedCodes.has(String(item.service_code || "").toUpperCase()) && !String(item.service_name || "").trim()),
     planChecked: admissibility?.status === "checked",
-    planBlocked: planRuleChecks.some((c) => c.level === "block"),
-    planRuleChecks,
     routedChecks,
-    planNotes: planNotes.length,
+    planToFix: planToFix.length,
+    planNoted: locked ? checksToFix(planRuleChecks).length : 0,
+    packageFlag: packageFlag(planToFix),
     asks,
     blockingAsks: blockingAsks.length,
     hasMissingDocs,
@@ -307,8 +307,7 @@ export function usePreauthDraft(ctx, { submit, locked = false, biometric = null,
     checks,
     planRuleChecks,
     routedChecks,
-    planBlocked,
-    planNotes,
+    planToFix,
     unspecifiedCodes,
     admissibility,
     cardMembers,
