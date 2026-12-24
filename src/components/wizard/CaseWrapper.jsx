@@ -16,7 +16,7 @@ import TechnicalDetails from "../case/step/TechnicalDetails";
 import { useCaseNotes } from "../../hooks/case/useCaseNotes";
 import CommunicationDetailDrawer from "../communications/CommunicationDetail";
 import { awaitsAnswer } from "../../domain/communications";
-import { buildStages, landingStage, stageAmounts, stageInfo } from "../case/frame/caseStages";
+import { buildStages, landingStage, stageAmounts, stageInfo, standingPreauthRef } from "../case/frame/caseStages";
 import { History } from "lucide-react";
 import { useCaseRecord } from "../../hooks/case/useCaseRecord";
 import { usePoll } from "../../hooks/util/usePoll";
@@ -371,7 +371,7 @@ function CaseWorkspace({ reportCase }) {
     hisBill: caseRecord.full?.package_money?.bill ?? null,
     notCovered: caseRecord.full?.package_money?.not_covered ?? null,
   };
-  const preauthRef = caseState.preauthRef || effectiveCase.preauth_ref;
+  const preauthRef = caseState.preauthRef || effectiveCase.preauth_ref || standingPreauthRef(timeline?.events);
   const preauthDecision = caseState.preauthDecision || effectiveCase.preauth_status;
 
   const stages = buildStages({

@@ -484,7 +484,7 @@ export default function PreauthStatus({ ctx }) {
         onSent={(res) => p.restart(res.correlation_id)}
       />
 
-      <CancelPreauthModal open={cancelOpen} onClose={() => setCancelOpen(false)} preauthRef={data?.preauth_ref} approvedAmount={approvedValue} cancel={p.cancel} />
+      <CancelPreauthModal open={cancelOpen} onClose={() => setCancelOpen(false)} preauthRef={p.knownRef} approvedAmount={approvedValue ?? (ctx.caseRecord?.package_money?.packages?.approved || null)} cancel={p.cancel} />
 
       <SendMessageDrawer open={messageOpen} onClose={() => setMessageOpen(false)} defaultPayerId={caseState.payer?.code || cashlessCase?.payer_id || ""} defaultClaimReference={data?.preauth_ref || ""} references={[data?.preauth_ref && { value: data.preauth_ref, label: "Pre-auth" }, cashless_case_id && { value: formatCaseRef(cashless_case_id), label: "Case" }].filter(Boolean)} claimId={claim_id} cashlessCaseId={cashless_case_id} />
     </>

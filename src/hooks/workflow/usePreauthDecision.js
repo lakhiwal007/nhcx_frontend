@@ -3,7 +3,7 @@ import { api } from "../../api";
 import { useSend } from "../util/useSend";
 import { useWorkflowStatus } from "../case/useWorkflowStatus";
 import { useStageRefresh } from "../case/useStageRefresh";
-import { CLAIM_WITH_PAYER } from "../../components/case/frame/caseStages";
+import { CLAIM_WITH_PAYER, standingPreauthRef } from "../../components/case/frame/caseStages";
 import { verdictFor } from "../../components/case/step/verdict";
 
 const POLL_INTERVAL_MS = 7000;
@@ -127,7 +127,7 @@ export function usePreauthDecision(ctx) {
   const claimWithPayer = CLAIM_WITH_PAYER.includes(legs?.claim);
   const canAnswer = !claimWithPayer && !caseClosed;
   const canEnquire = cashlessCase?.answers_status_enquiry !== false;
-  const knownRef = cashlessCase?.preauth_ref || data?.preauth_ref || caseState.preauthRef;
+  const knownRef = cashlessCase?.preauth_ref || data?.preauth_ref || standingPreauthRef(timelineEvents) || caseState.preauthRef;
   const canCancel = legs
     ? CANCELLABLE_PREAUTH.includes(legs.preauth) && (legs.preauth !== "submitting" || !!knownRef) && !CLAIM_DECIDED.includes(legs.claim) && !caseClosed
     : view.phase === "decided" && (view.decision === "APPROVED" || view.decision === "PARTIALLY_APPROVED") && !caseClosed;
@@ -159,6 +159,7 @@ export function usePreauthDecision(ctx) {
     canAnswer,
     canEnquire,
     canCancel,
+    knownRef,
     claimWithPayer,
   };
 }

@@ -180,6 +180,15 @@ export function stageAmounts({ moneyLedger, effectiveCase }) {
 }
 
 // Derive the ordered list of visible stages with live status for each.
+export function standingPreauthRef(events) {
+  for (const e of [...(events || [])].reverse()) {
+    const decision = e.workflow === "preauth" ? e.decision?.derived_decision : null;
+    if (decision === "CANCELLED") return null;
+    if (["APPROVED", "PARTIALLY_APPROVED", "QUERIED"].includes(decision) && e.refs?.preauth_ref) return e.refs.preauth_ref;
+  }
+  return null;
+}
+
 export function buildStages({ caseState, effectiveCase, preauthRef, preauthDecision, currentPath, reachedPath = null, moneyLedger, paymentSummary }) {
   const decision = preauthDecision ? String(preauthDecision).toUpperCase() : null;
   const preauthStarted = !!(caseState.preauthCorrelationId || preauthRef);
