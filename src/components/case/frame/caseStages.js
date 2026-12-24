@@ -183,6 +183,7 @@ export function stageAmounts({ moneyLedger, effectiveCase }) {
 export function buildStages({ caseState, effectiveCase, preauthRef, preauthDecision, currentPath, reachedPath = null, moneyLedger, paymentSummary }) {
   const decision = preauthDecision ? String(preauthDecision).toUpperCase() : null;
   const preauthStarted = !!(caseState.preauthCorrelationId || preauthRef);
+  const checksFailed = !preauthStarted && effectiveCase.coverage_eligibility?.status === "failed";
   const approvedAmount = fmt(
     effectiveCase.approved_amount ?? effectiveCase.preauth_approved_amount ?? moneyLedger?.authorized_ceiling?.value ?? caseState.approvedAmount,
   );
@@ -222,7 +223,7 @@ export function buildStages({ caseState, effectiveCase, preauthRef, preauthDecis
       done: !!(caseState.payer || caseState.policy || effectiveCase.payer_id),
       note: policyNumber ? `Policy ${policyNumber}` : payerLabel(effectiveCase.payer_id || caseState.payer?.code, caseState.payer?.name),
     },
-    prep: {
+    prep: checksFailed ? { done: false, failed: true, inProgress: true, note: "Check failed", tone: "urgent", live: true } : {
       done: !!caseState.eligibility_correlation_id || preauthStarted,
       note: !!caseState.eligibility_correlation_id || preauthStarted ? "Eligibility checked" : "",
     },
@@ -312,7 +313,7 @@ export function buildStages({ caseState, effectiveCase, preauthRef, preauthDecis
     let state = "upcoming";
     if (isActive) state = "active";
     else if (s.branch) state = s.done ? "done" : "available";
-    else if (s.done || isPassed) state = "done";
+    else if (s.done || (isPassed && !s.failed)) state = "done";
     else if (s.inProgress) state = "progress";
 
     return { ...s, state, clickable };

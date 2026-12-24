@@ -121,6 +121,8 @@ export default function EligibilityPrep({ ctx }) {
     pane.setPicked("treatment");
   };
   const choosing = packagesOpen && (!!full?.next_actions?.includes("choose_package") || (canChange && (editing || picked !== null || tierMissing.length > 0)));
+  const packageAsk = tierMissing.length ? tierAsk(tierMissing) : quantityAsk ? quantityAsk : implantMissing.length ? `Add an implant for ${implantMissing.map((p) => p.code).join(", ")}.` : null;
+  const failedReady = needsRetry && (!choosing || (chosen.length > 0 && !packageAsk));
   const setChosen = (change) => setPicked((prev) => change(prev ?? held));
   const canSendNow = !!full?.next_actions?.includes("send_eligibility") && !locked;
   const chosenCodes = new Set(chosen.map((p) => String(p.code)));
@@ -174,10 +176,10 @@ export default function EligibilityPrep({ ctx }) {
   const coverText = inforce ? "Policy in force." : checks?.validation.state === "pending" && checks.validation.sub && checks.validation.sub.status !== "not_found" ? "Cover check with the payer." : checks?.validation.sub?.status === "not_found" ? "Policy not checked yet." : "Plan loaded.";
   const verdict = closed
     ? { tone: "todo", label: "Closed", text: "Case closed. Reopen to continue." }
-    : needsRetry && !choosing
+    : failedReady
     ? { tone: "bad", label: "Check failed", text: full?.prepare_error?.message || "Couldn't send the request.", next: "Send again. Still failing? Check the policy." }
     : choosing && !notInForce
-      ? { tone: "todo", label: "Choose the package", text: `${needsRetry ? "The first check did not reach the payer. " : ""}${coverText} ${tierMissing.length ? tierAsk(tierMissing) : quantityAsk ? quantityAsk : implantMissing.length ? `Add an implant for ${implantMissing.map((p) => p.code).join(", ")}.` : chosen.length ? "Send the checks." : "Pick a package on Treatment."}` }
+      ? { tone: "todo", label: "Choose the package", text: `${needsRetry ? "The last check failed. " : ""}${coverText} ${packageAsk || (chosen.length ? "Send the checks." : "Pick a package on Treatment.")}` }
       : waitingOn === "plan" && isStalePending
         ? {
             tone: "warn",
@@ -278,7 +280,7 @@ export default function EligibilityPrep({ ctx }) {
     : choosing && !notInForce
       ? chosen.length === 0
         ? { label: "Choose the package", icon: ArrowRight, write: false, onClick: () => pane.setPicked("treatment") }
-        : { label: e.sendChecks.busy ? "Sending…" : "Send the checks", icon: ArrowRight, disabled: e.sendChecks.busy, reason: tierMissing.length ? tierAsk(tierMissing) : quantityAsk ? quantityAsk : implantMissing.length ? `Add an implant for ${implantMissing.map((p) => p.code).join(", ")}.` : undefined, onClick: tierMissing.length ? showTier : quantityAsk ? () => pane.setPicked("treatment") : implantMissing.length ? () => findImplant(implantMissing[0].code) : () => askToSend(choice.onSend) }
+        : { label: e.sendChecks.busy ? "Sending…" : failedReady ? "Send the checks again" : "Send the checks", icon: ArrowRight, disabled: e.sendChecks.busy, reason: packageAsk || undefined, onClick: tierMissing.length ? showTier : quantityAsk ? () => pane.setPicked("treatment") : implantMissing.length ? () => findImplant(implantMissing[0].code) : () => askToSend(choice.onSend) }
       : {
         label: "Continue to pre-auth",
         icon: ArrowRight,

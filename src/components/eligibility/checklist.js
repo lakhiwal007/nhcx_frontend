@@ -40,7 +40,7 @@ function treatmentRow(procedures, checks, packages, planReady, choice) {
 function checkStateRow(check, row, waitingOn) {
   if (waitingOn && (!check || check.state === "pending")) return { ...row, tone: "idle", fact: "Not sent yet" };
   if (!check || check.state === "pending") return { ...row, tone: "wait", fact: "Waiting" };
-  if (check.state === "error") return { ...row, tone: "bad", fact: "Failed" };
+  if (check.state === "error") return { ...row, tone: "bad", fact: "Failed", failed: true };
   if (check.state === "unavailable") return { ...row, tone: "warn", fact: "No answer" };
   return null;
 }

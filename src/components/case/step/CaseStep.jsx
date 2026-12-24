@@ -281,8 +281,8 @@ export default function CaseStep({
   const waiting = [...extras, ...allRows].filter((r) => r.tone === "wait");
   const todo = [...extras, ...allRows].filter((r) => r.tone === "bad" || r.tone === "warn" || r.tone === "refused");
   const asks = todo.filter((r) => r.ask);
-  const need = todo.filter((r) => !r.ask && (r.blocks || r.tone === "refused"));
-  const good = todo.filter((r) => !r.ask && !r.blocks && r.tone !== "refused");
+  const need = todo.filter((r) => !r.ask && (r.blocks || r.failed || r.tone === "refused"));
+  const good = todo.filter((r) => !r.ask && !r.blocks && !r.failed && r.tone !== "refused");
   const done = allRows.filter((r) => r.tone === "ok" && !r.flag);
   const single = checklist.length === 1 && extras.length === 0;
   const hasTodoTab = !single && todo.length + waiting.length + done.length > 0;

@@ -83,6 +83,7 @@ export const resolveCaseStatus = (claim) => {
 
   if (STEP_LABELS[claim.current_step]) {
     const cashlessStatus = claim.cashless_status ?? claim.status;
+    if (cashlessStatus === "failed" && claim.current_step === "insurance_and_eligibility") return { label: "Eligibility Failed", badgeClass: "badge-error" };
     const tone = CASHLESS_STATUS_CONFIG[cashlessStatus] ?? CASHLESS_STATUS_CONFIG.pending;
     return { label: STEP_LABELS[claim.current_step], badgeClass: tone.badgeClass };
   }
