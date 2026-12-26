@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Routes, Route, useNavigate, useParams, useLocation, Navigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import { api, markHandled } from "../../api";
 import { useReadOnly } from "../../lib/readOnly";
 import { Button, EmptyState, LoadingBlock } from "../ui/Common";
@@ -21,8 +21,6 @@ import { History } from "lucide-react";
 import { useCaseRecord } from "../../hooks/case/useCaseRecord";
 import { usePoll } from "../../hooks/util/usePoll";
 import { useCasePulse, useOnChange } from "../../lib/pulse";
-import "../case/frame/case-v2.css";
-import "../case/frame/case-record.css";
 
 import PayerPolicy from "./PayerPolicy";
 import EligibilityPrep from "./EligibilityPrep";
@@ -584,7 +582,7 @@ function CaseWorkspace({ reportCase }) {
         <div className="cv-desk">
         <div className="cv-stage-body">
           <AnimatePresence mode="wait">
-            <motion.div key={location.pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.18 }}>
+            <m.div key={location.pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.18 }}>
               <ErrorBoundary key={currentStepPath}>
                 <Routes location={location}>
                   <Route path="/" element={caseRecord.loading ? <LoadingBlock compact text="Opening the case…" /> : <Navigate to={landingStage(effectiveCase, { full: caseRecord.full })} replace state={location.state} />} />
@@ -600,7 +598,7 @@ function CaseWorkspace({ reportCase }) {
                   <Route path="timeline" element={<CaseTimeline ctx={contextValue} />} />
                 </Routes>
               </ErrorBoundary>
-            </motion.div>
+            </m.div>
           </AnimatePresence>
         </div>
         </div>

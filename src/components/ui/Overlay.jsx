@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 
 // Shared overlay shells: a right-hand Drawer and a centred Modal. Both close
@@ -52,14 +52,14 @@ export function Drawer({ open, onClose, title, subtitle, titleExtra, footer, wid
     <AnimatePresence>
       {open && (
         <>
-          <motion.div
+          <m.div
             className="glass-overlay ov-backdrop"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
           />
-          <motion.div
+          <m.div
             className="glass-panel ov-drawer"
             style={{ width: `min(${width}px, 95vw)` }}
             role="dialog"
@@ -73,7 +73,7 @@ export function Drawer({ open, onClose, title, subtitle, titleExtra, footer, wid
             <Header title={title} subtitle={subtitle} extra={titleExtra} onClose={onClose} />
             <div className={`ov-body${stack ? " ov-body-stack" : ""}`}>{children}</div>
             {footer && <div className="ov-footer">{footer}</div>}
-          </motion.div>
+          </m.div>
         </>
       )}
     </AnimatePresence>,
@@ -87,14 +87,14 @@ export function Modal({ open, onClose, title, subtitle, width = 520, children })
     <AnimatePresence>
       {open && (
         <div className="ov-modal-wrap">
-          <motion.div
+          <m.div
             className="glass-overlay ov-backdrop-abs"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
           />
-          <motion.div
+          <m.div
             className="glass-panel ov-modal"
             style={{ maxWidth: `${width}px` }}
             role="dialog"
@@ -106,7 +106,7 @@ export function Modal({ open, onClose, title, subtitle, width = 520, children })
           >
             <Header title={title} subtitle={subtitle} onClose={onClose} />
             <div className="ov-modal-body">{children}</div>
-          </motion.div>
+          </m.div>
         </div>
       )}
     </AnimatePresence>,

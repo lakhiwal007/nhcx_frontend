@@ -3,7 +3,6 @@ import { createPortal } from "react-dom";
 import { Calendar, ChevronLeft, ChevronRight } from "lucide-react";
 import { formatDateTime, formatTime } from "../../lib/format.js";
 import { addDays, addMonths, dayIn, daysIn, dateOf, minuteOf, monthOf, quickRanges, showDay, showRange, today } from "../../lib/days.js";
-import "../../styles/date-picker.css";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const WEEK = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];

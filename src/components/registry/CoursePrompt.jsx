@@ -1,6 +1,5 @@
 import ConfirmModal from "../ui/ConfirmModal";
 import { formatCaseRef, formatDate } from "../../lib/format.js";
-import "../case/frame/case-v2.css";
 
 export default function CoursePrompt({ course }) {
   const { prompt, busy, error, close, confirm, startNew } = course;

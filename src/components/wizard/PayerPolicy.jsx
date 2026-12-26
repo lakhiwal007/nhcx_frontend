@@ -13,7 +13,6 @@ import DiscoverCoverDrawer from "../case/policy/DiscoverCoverDrawer";
 import ChangePolicyModal from "./ChangePolicyModal";
 import { POLICY_CHANGE_RESET } from "../case/frame/caseStages";
 import { formatCaseRef, formatDate, formatDateTime, formatMoney, humanize } from "../../lib/format.js";
-import "../case/policy/policy.css";
 
 const IDENTIFIER_TYPE_LABELS = {
   AbhaNumber: "ABHA number",

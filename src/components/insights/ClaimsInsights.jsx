@@ -10,7 +10,6 @@ import { lastDays, lastYear } from "../../lib/days.js";
 import PayerName from "../ui/PayerName";
 import { payerOption, usePayerNames } from "../../lib/payerNames";
 import { formatMoney, formatPercent, formatDuration, formatDate, humanize } from "../../lib/format.js";
-import "./insights.css";
 
 const WORKFLOW_LABELS = { preauth: "Pre-auth", claim: "Final claim", reprocess: "Reprocess" };
 const SLA_NOTE = { preauth: "IRDAI: 1 hour", claim: "IRDAI: 3 hours" };

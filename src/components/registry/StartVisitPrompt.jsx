@@ -4,7 +4,6 @@ import ConfirmModal from "../ui/ConfirmModal";
 import VisitKindToggle from "../ui/VisitKindToggle";
 import { formatDate } from "../../lib/format.js";
 import { STANDING_LABELS, admissionsOf, currentAdmission, latestOpdVisit, opdVisitsOf, patientCases, sortedVisits, visitDiagnoses, visitKey, visitStanding } from "./registryUtil";
-import "../case/frame/case-v2.css";
 
 const openingKind = (visits) => {
   const stay = currentAdmission(visits);

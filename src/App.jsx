@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from "react";
+import { lazy, Suspense, useState, useEffect, useRef } from "react";
 import { Routes, Route, Outlet, useLocation, Navigate } from "react-router-dom";
-import { useReducedMotion } from "framer-motion";
+import { domAnimation, LazyMotion, useReducedMotion } from "framer-motion";
 import { AlertCircle } from "lucide-react";
 import "./App.css";
 import { api, LAYOUT_DIRECTION_KEY, THEME_KEY, SIDEBAR_COLLAPSED_KEY, clearSessionToken, setReadOnlySession } from "./api";
@@ -11,15 +11,6 @@ import { PulseContext } from "./lib/pulse";
 import { usePulsePoll } from "./hooks/util/usePulsePoll";
 import { navItemsFor, crumbsFor, pageTitleFor, badgeText } from "./shell/shellNav";
 
-import WorkQueue from "./components/workqueue/WorkQueue";
-import Dashboard from "./components/dashboard/Dashboard";
-import PatientProfile from "./components/registry/PatientProfile";
-import Communications from "./components/communications/Communications";
-import Payments from "./components/payments/Payments";
-import Analytics from "./components/insights/ClaimsInsights";
-import HowItWorks from "./components/guide/HowItWorks";
-import SettingsPage from "./components/settings/Settings";
-import CaseWrapper from "./components/wizard/CaseWrapper";
 import { ALL_FACILITIES_MODE_KEY, FACILITY_NAME_KEY, PROVIDER_ID_KEY, readFacility, writeFacility } from "./lib/facilityStore";
 import Sidebar from "./components/shell/Sidebar";
 import TopBar from "./components/shell/TopBar";
@@ -30,9 +21,38 @@ import Toasts from "./components/ui/Toasts";
 import { useMediaQuery } from "./hooks/util/useMediaQuery";
 import { TipsProvider } from "./help/TipsContext.jsx";
 import { loadPayerGuide } from "./api/payrErrors.js";
+import "./styles/date-picker.css";
+import "./components/case/frame/case-v2.css";
+import "./components/insights/insights.css";
+import "./components/guide/how-it-works.css";
+import "./components/case/frame/case-record.css";
+import "./components/case/policy/policy.css";
 import "./styles/emerald.css";
 import "./styles/motion.css";
 import "./styles/tables.css";
+
+const SCREENS = {
+  WorkQueue: () => import("./components/workqueue/WorkQueue"),
+  Dashboard: () => import("./components/dashboard/Dashboard"),
+  PatientProfile: () => import("./components/registry/PatientProfile"),
+  Communications: () => import("./components/communications/Communications"),
+  Payments: () => import("./components/payments/Payments"),
+  Analytics: () => import("./components/insights/ClaimsInsights"),
+  HowItWorks: () => import("./components/guide/HowItWorks"),
+  SettingsPage: () => import("./components/settings/Settings"),
+  CaseWrapper: () => import("./components/wizard/CaseWrapper"),
+};
+const WorkQueue = lazy(SCREENS.WorkQueue);
+const Dashboard = lazy(SCREENS.Dashboard);
+const PatientProfile = lazy(SCREENS.PatientProfile);
+const Communications = lazy(SCREENS.Communications);
+const Payments = lazy(SCREENS.Payments);
+const Analytics = lazy(SCREENS.Analytics);
+const HowItWorks = lazy(SCREENS.HowItWorks);
+const SettingsPage = lazy(SCREENS.SettingsPage);
+const CaseWrapper = lazy(SCREENS.CaseWrapper);
+
+const loadOtherScreens = () => Object.values(SCREENS).forEach((load) => load().catch(() => {}));
 
 function LegacyBasePath() {
   const location = useLocation();
@@ -133,7 +153,10 @@ export default function App() {
   const refreshSession = () => api.getSession().then(applySessionResult);
 
   useEffect(() => {
-    const timer = setTimeout(loadPayerGuide, 1500);
+    const timer = setTimeout(() => {
+      loadPayerGuide();
+      loadOtherScreens();
+    }, 1500);
     return () => clearTimeout(timer);
   }, []);
 
@@ -245,6 +268,7 @@ export default function App() {
   }
 
   return (
+    <LazyMotion features={domAnimation} strict>
     <TipsProvider>
       <div className={`app-container${sidebarCollapsed ? " sidebar-collapsed" : ""}${mobileMenuOpen ? " mobile-menu-open" : ""} dir-${layoutDirection.toLowerCase()}`} onClick={reopenScreen}>
         {mobileMenuOpen && <div className="mobile-overlay" onClick={() => setMobileMenuOpen(false)} />}
@@ -261,6 +285,7 @@ export default function App() {
               <ReadOnlyContext.Provider value={session.readOnly}>
                 <PageActionsSlot.Provider value={pageActionsEl}>
                  <PulseContext.Provider value={counts}>
+                  <Suspense fallback={<LoadingBlock />}>
                   <ErrorBoundary key={location.pathname.split("/").slice(0, inCase ? 3 : 2).join("/") + visit}>
                     <Routes>
                       <Route path="/" element={<Navigate to="/work-queue" replace />} />
@@ -298,6 +323,7 @@ export default function App() {
                       <Route path="*" element={<Navigate to="/work-queue" replace />} />
                     </Routes>
                   </ErrorBoundary>
+                  </Suspense>
                  </PulseContext.Provider>
                 </PageActionsSlot.Provider>
               </ReadOnlyContext.Provider>
@@ -308,5 +334,6 @@ export default function App() {
         <Toasts />
       </div>
     </TipsProvider>
+    </LazyMotion>
   );
 }

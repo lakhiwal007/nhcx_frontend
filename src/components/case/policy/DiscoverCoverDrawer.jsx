@@ -9,7 +9,6 @@ import { useSend } from "../../../hooks/util/useSend";
 import { useWorkflowStatus } from "../../../hooks/case/useWorkflowStatus";
 import { POLICY_CHANGE_RESET } from "../frame/caseStages";
 import { formatDate, formatDateTime, formatMoney, humanize, photoSrc } from "../../../lib/format.js";
-import "./policy.css";
 
 const POLL_MS = 4000;
 

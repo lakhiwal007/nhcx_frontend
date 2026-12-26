@@ -6,7 +6,6 @@ import { Envelope, ExchangeArt, HospitalArt, PayerArt } from "./JourneyArt";
 import GuideTour from "./GuideTour";
 import PmjayCases from "./PmjayCases";
 import AppWalkthrough from "./AppWalkthrough";
-import "./how-it-works.css";
 
 const TECH_KEY = "nhcx_hw_tech";
 const TOUR_KEY = "nhcx_hw_tour_seen";
