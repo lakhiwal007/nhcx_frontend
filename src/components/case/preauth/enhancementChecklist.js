@@ -52,7 +52,7 @@ export function buildEnhancementChecklist(f) {
       id: "documents",
       group: "documents",
       name: "Documents",
-      ...(f.missingDocs ? { tone: "bad", fact: `${f.missingDocs} missing`, act: "Attach", blocks: true } : f.waivedDocs ? { tone: "warn", fact: "Estimate not attached", act: "Attach" } : { tone: "ok", fact: `${f.attachedDocs} attached` }),
+      ...(f.missingDocs ? { tone: "bad", fact: `${f.missingDocs} missing`, act: "Attach", blocks: true } : f.waivedDocs ? { tone: "warn", fact: "Estimate not attached", act: "Attach" } : { tone: "ok", fact: `${f.attachedDocs} attached`, none: !f.attachedDocs }),
     },
   ].filter(Boolean);
   const shown = f.locked ? rows.map((r) => ({ ...asRecord(r), blocks: false })) : rows;

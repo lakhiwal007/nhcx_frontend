@@ -6,9 +6,12 @@ import RefreshButton from "../../ui/RefreshButton";
 import CaseChecklist from "./CaseChecklist";
 import StageBar from "./StageBar";
 import { checklistProgress } from "./progress";
+import FhirBundleModal from "../../ui/FhirBundleModal";
+import { useFhirFields } from "./useFhirFields";
 import { commPreview } from "../../../domain/communications";
 
 const ShowTodo = createContext(null);
+const FhirLines = createContext(null);
 
 const chipAct = (row) => {
   if (row.note) return row.act || null;
@@ -136,7 +139,23 @@ export function Pane({ id, hidden = false, children }) {
 }
 
 
+function FhirLine({ line }) {
+  if (!line) return null;
+  const body = (
+    <>
+      {line.text} {line.path && <span className="cv-mono">{line.path}</span>}
+    </>
+  );
+  if (!line.onOpen) return <span className="cv-bfhir">{body}</span>;
+  return (
+    <button type="button" className="cv-bfhir" title="Show this part of the bundle" onClick={line.onOpen}>
+      {body}
+    </button>
+  );
+}
+
 function OpenLines({ rows, current = null, onOpen }) {
+  const fhirFor = useContext(FhirLines);
   return (
     <ul className="cv-blist">
       {rows.map((row) => {
@@ -163,6 +182,7 @@ function OpenLines({ rows, current = null, onOpen }) {
                 {act}
               </button>
             )}
+            {fhirFor && <FhirLine line={fhirFor(row)} />}
           </li>
         );
       })}
@@ -259,6 +279,7 @@ export default function CaseStep({
   sendStep = false,
   extraTodo = [],
   moves = 0,
+  fhir = null,
   children,
 }) {
   const [picked, setPickedMode] = useState({ mode: null, moves: 0 });
@@ -272,6 +293,7 @@ export default function CaseStep({
     rootRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
   };
   const barRef = useRef(null);
+  const fields = useFhirFields(fhir);
 
   useEffect(() => {
     const bar = barRef.current;
@@ -294,7 +316,7 @@ export default function CaseStep({
   const noteRows = verdictNotes
     .filter((n) => n.tone === "warn")
     .map((n, i) => ({ id: `note-${i}`, note: true, tone: "warn", name: n.text, act: n.action?.label, onClick: n.action?.onClick }));
-  const shownVerdict = withTabs && isValidElement(verdict) ? cloneElement(verdict, { notes: verdictNotes.filter((n) => n.tone !== "warn"), children: null }) : verdict;
+  const shownVerdict = withTabs && isValidElement(verdict) ? cloneElement(verdict, { notes: verdictNotes.filter((n) => n.tone !== "warn"), children: null, ...(fhir && { more: [...(verdict.props.more || []), { label: fields.on ? "Hide FHIR fields" : "Show FHIR fields", write: false, onClick: fields.toggle }] }) }) : verdict;
   const questionRows = withTabs
     ? (ctx?.openQuestions || []).map((m) => ({ id: `ask-${m.correlation_id}`, tone: "refused", name: "Payer asks", fact: commPreview(m) || "Open the message", act: "Answer", ask: true, onClick: () => ctx.openMessage?.(m.correlation_id) }))
     : [];
@@ -343,6 +365,7 @@ export default function CaseStep({
 
   return (
     <ShowTodo.Provider value={hasTodoTab ? showTodo : null}>
+    <FhirLines.Provider value={ctx?.caseLoading && !ctx?.caseRecord ? null : fields.lineFor}>
     <div className="cv-elig" ref={rootRef}>
       <div className="cv-notice cv-verdict" ref={barRef}>
         {shownVerdict || <Verdict ctx={ctx} />}
@@ -412,6 +435,8 @@ export default function CaseStep({
         </div>
       )}
     </div>
+    </FhirLines.Provider>
+    {fhir && <FhirBundleModal open={!!fields.opened} onClose={fields.close} transactionType={fhir.type} loaded={fields.opened} />}
     </ShowTodo.Provider>
   );
 }

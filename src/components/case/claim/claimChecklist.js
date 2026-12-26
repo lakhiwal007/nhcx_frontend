@@ -38,7 +38,7 @@ function sessionsRow(cycle, dischargedAt, locked) {
 }
 
 function verifyRow(biometric, dischargedAt, locked) {
-  if (biometric?.waived) return { id: "verify", group: "patient", name: "Verify the patient", tone: "ok", fact: "Not needed for a newborn", act: "View" };
+  if (biometric?.waived) return { id: "verify", group: "patient", name: "Verify the patient", tone: "ok", fact: "Not needed for a newborn", act: "View", none: true };
   if (biometric?.sessions) return sessionsRow(biometric.sessions, dischargedAt, locked);
   if (!biometric?.required) return null;
   const row = { id: "verify", group: "patient", name: "Verify the patient", act: "Verify" };
@@ -76,7 +76,7 @@ function billRow(f) {
 function filesRow(f) {
   const row = { id: "files", group: "documents", name: "Other files", act: "Attach" };
   if (f.hasMissingDocs) return { ...row, tone: "bad", fact: "A file is missing", blocks: true };
-  return { ...row, tone: "ok", fact: `${f.attachedFiles} attached` };
+  return { ...row, tone: "ok", fact: `${f.attachedFiles} attached`, none: !f.attachedFiles };
 }
 
 function dischargeRow(f) {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Copy, Check, RefreshCw } from "lucide-react";
 import { Modal } from "./Overlay";
 import { api } from "../../api";
@@ -37,7 +37,33 @@ function CopyButton({ value }) {
   );
 }
 
-function BundleSide({ label, emptyText, side }) {
+const LONG_TEXT = 600;
+
+function splitAtParts(bundle, parts) {
+  const shorten = (value) => (typeof value === "string" && value.length > LONG_TEXT ? `${value.slice(0, 40)}… (${Math.round(value.length / 1024)} KB, use Copy for all of it)` : value);
+  const text = JSON.stringify(bundle, (key, value) => (parts.includes(value) ? `@part-${parts.indexOf(value)}@` : shorten(value)), 2);
+  return text.split(/"@part-(\d+)@"/).map((piece, i, all) => {
+    if (i % 2 === 0) return { text: piece };
+    const indent = all[i - 1].split("\n").pop().match(/^ */)[0];
+    return { mark: true, text: JSON.stringify(parts[Number(piece)], (key, value) => shorten(value), 2).replace(/\n/g, `\n${indent}`) };
+  });
+}
+
+function MarkedJson({ bundle, parts }) {
+  const first = useRef(null);
+  const pieces = useMemo(() => splitAtParts(bundle, parts), [bundle, parts]);
+  const firstMark = pieces.findIndex((p) => p.mark);
+  useEffect(() => {
+    first.current?.scrollIntoView({ block: "start" });
+  }, [pieces]);
+  return (
+    <pre className="fb-json">
+      {pieces.map((p, i) => (p.mark ? <mark key={i} className="fb-mark" ref={i === firstMark ? first : undefined}>{p.text}</mark> : p.text))}
+    </pre>
+  );
+}
+
+function BundleSide({ label, emptyText, side, parts }) {
   return (
     <section className="fb-side">
       <header className="fb-head">
@@ -47,7 +73,7 @@ function BundleSide({ label, emptyText, side }) {
           <CopyButton value={side?.bundle} />
         </span>
       </header>
-      {side?.bundle ? <pre className="fb-json">{JSON.stringify(side.bundle, null, 2)}</pre> : <p className="ds-empty fb-empty">{emptyText}</p>}
+      {side?.bundle && parts ? <MarkedJson bundle={side.bundle} parts={parts} /> : side?.bundle ? <pre className="fb-json">{JSON.stringify(side.bundle, null, 2)}</pre> : <p className="ds-empty fb-empty">{emptyText}</p>}
     </section>
   );
 }
@@ -55,9 +81,11 @@ function BundleSide({ label, emptyText, side }) {
 // Shows exactly what was sent to and received from the payer for one
 // transaction — the real bundle captured at dispatch time (outbound) and the
 // decrypted callback payload (inbound), not a reconstruction.
-export default function FhirBundleModal({ open, onClose, cashlessCaseId, transactionType, correlationId }) {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+export default function FhirBundleModal({ open, onClose, cashlessCaseId, transactionType, correlationId, loaded = null }) {
+  const [fetched, setData] = useState(null);
+  const [fetching, setLoading] = useState(true);
+  const data = loaded ? loaded.data : fetched;
+  const loading = !loaded && fetching;
   const [error, setError] = useState(null);
 
   const load = useCallback(async () => {
@@ -74,7 +102,7 @@ export default function FhirBundleModal({ open, onClose, cashlessCaseId, transac
     }
   }, [cashlessCaseId, transactionType, correlationId]);
 
-  useEffect(() => { if (open) load(); }, [open, load]);
+  useEffect(() => { if (open && !loaded) load(); }, [open, load, loaded]);
 
   return (
     <Modal open={open} onClose={onClose} title={`FHIR bundle · ${TRANSACTION_LABELS[transactionType] || transactionType || ""}`} subtitle={data?.correlation_id ? `Correlation ${data.correlation_id}` : null} width={820}>
@@ -94,8 +122,8 @@ export default function FhirBundleModal({ open, onClose, cashlessCaseId, transac
         <p className="ds-empty fb-empty">No transaction of this type has been recorded yet.</p>
       ) : (
         <div className="fb-sides">
-          <BundleSide label="Sent to payer" emptyText="Not submitted yet." side={data.outbound} />
-          <BundleSide label="Received from payer" emptyText="No response yet." side={data.inbound} />
+          <BundleSide label="Sent to payer" emptyText="Not submitted yet." side={data.outbound} parts={loaded?.side === "outbound" ? loaded.parts : null} />
+          <BundleSide label="Received from payer" emptyText="No response yet." side={data.inbound} parts={loaded?.side === "inbound" ? loaded.parts : null} />
         </div>
       )}
     </Modal>

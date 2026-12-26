@@ -19,6 +19,7 @@ import DiagnosesEditor from "../case/forms/DiagnosesEditor";
 import AdmissionTypeField from "../case/forms/AdmissionTypeField";
 import CaseStep, { Pane, Verdict } from "../case/step/CaseStep";
 import { useCasePane } from "../case/step/useCasePane";
+import { LATEST_SENT } from "../case/step/useFhirFields";
 import { useCaseLock } from "../../hooks/case/useCaseLock";
 import { preauthReopened } from "../case/frame/caseStages";
 import { usePreauthDraft } from "../../hooks/workflow/usePreauthDraft";
@@ -53,7 +54,6 @@ export default function PreauthDraft({ ctx }) {
   const reopened = preauthReopened(cashlessCase);
   const preauthAlreadyLive = !preauthRefused && !reopened && !!((leg && leg !== "none") || caseState.preauthCorrelationId || caseState.preauthDecision || cashlessCase?.preauth_status || cashlessCase?.preauth?.correlation_id);
   const locked = lock.viewOnly || lock.settled;
-  const sentCorrelationId = caseState.preauthCorrelationId || cashlessCase?.preauth?.correlation_id || null;
 
   const [biometric, setBiometric] = useState(null);
   const d = usePreauthDraft(ctx, {
@@ -152,7 +152,7 @@ export default function PreauthDraft({ ctx }) {
 
   const secondary = [
     change,
-    (preauthAlreadyLive || reopened) && sentCorrelationId && d.caseId && { label: reopened ? "View the cancelled one" : "View what was sent", icon: FileJson, write: false, onClick: () => setShowSent(true) },
+    (preauthAlreadyLive || reopened) && d.caseId && { label: reopened ? "View the cancelled one" : "View what was sent", icon: FileJson, write: false, onClick: () => setShowSent(true) },
   ];
 
   const notes = [
@@ -221,6 +221,7 @@ export default function PreauthDraft({ ctx }) {
         paneRef={pane.paneRef}
         sendStep
         extraTodo={fixes}
+        fhir={{ caseId: d.caseId, type: "preauth", sentId: preauthAlreadyLive ? LATEST_SENT : null, asks: d.asks, answer: leg }}
       >
         <Pane id="verify">
           <CheckNotes checks={d.planToFix.filter((c) => c.kind === "abha_missing")} />
@@ -514,7 +515,7 @@ export default function PreauthDraft({ ctx }) {
 
       <DropToAttach enabled={!locked && !preauthAlreadyLive && !d.loading && !d.error} documents={d.documents} />
 
-      <FhirBundleModal open={showSent} onClose={() => setShowSent(false)} cashlessCaseId={d.caseId} transactionType="preauth" correlationId={sentCorrelationId} />
+      <FhirBundleModal open={showSent} onClose={() => setShowSent(false)} cashlessCaseId={d.caseId} transactionType="preauth" />
     </>
   );
 }

@@ -33,7 +33,7 @@ export function requirementsRow(asks, locked) {
   const must = asks.filter((a) => a.blocking);
   if (must.length) return { ...row, tone: "bad", fact: locked ? `${open.length} still open` : missingWords(must), act: requirementAct(must), blocks: true };
   if (open.length) return { ...row, tone: "warn", fact: `${open.length} still open`, act: requirementAct(open) };
-  return { ...row, tone: "ok", fact: asks.length ? "All in" : "Nothing extra" };
+  return { ...row, tone: "ok", fact: asks.length ? "All in" : "Nothing extra", none: !asks.length };
 }
 
 export function firstItem(groups, prefer = []) {

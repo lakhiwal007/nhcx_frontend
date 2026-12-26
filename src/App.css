@@ -5100,6 +5100,12 @@ tr.en-excluded td {
     word-break: break-word;
 }
 
+.fb-mark {
+    border-radius: 4px;
+    background: var(--warning-soft);
+    color: inherit;
+}
+
 .fb-empty {
     padding: 14px;
 }

@@ -427,6 +427,7 @@ export default function ClaimsScreen({ ctx }) {
         onOpen={pane.openItem} moves={pane.moves}
         checklistLabel="Claim checklist"
         sendStep
+        fhir={{ caseId: c.caseId, type: "claim", sentId: c.finalSent ? c.finalId : null, rowIds: { discharge: c.dischargeId, final: c.finalId, decision: c.finalId }, asks: c.asks, answer: `${c.claimView.phase} ${c.dischargeView.phase}` }}
         loading={unread || (c.loading && !draft)}
         loadingText={unread ? "Reading the payer's answer…" : "Building the claim draft…"}
         error={c.error}

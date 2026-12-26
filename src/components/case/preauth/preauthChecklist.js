@@ -5,7 +5,7 @@ import { requirementsRow, SUBJECTS } from "../step/checklistShared";
 const GROUPS = SUBJECTS;
 
 export function verifyRow(biometric) {
-  if (biometric?.waived) return { id: "verify", group: "patient", name: "Verify the patient", tone: "ok", fact: "Not needed for a newborn", act: "View" };
+  if (biometric?.waived) return { id: "verify", group: "patient", name: "Verify the patient", tone: "ok", fact: "Not needed for a newborn", act: "View", none: true };
   if (!biometric?.required) return null;
   const row = { id: "verify", group: "patient", name: biometric.scan_parent ? "Verify the parent" : "Verify the patient", act: "Verify" };
   if (biometric.current) return { ...row, tone: "ok", fact: "Verified", act: "View" };
@@ -77,7 +77,7 @@ function withRouted(row, checks) {
 function filesRow(f) {
   const row = { id: "files", group: "documents", name: "Other files", act: "Attach" };
   if (f.hasMissingDocs) return { ...row, tone: "bad", fact: "A file is missing", blocks: true };
-  return { ...row, tone: "ok", fact: `${f.attachedFiles} attached` };
+  return { ...row, tone: "ok", fact: `${f.attachedFiles} attached`, none: !f.attachedFiles };
 }
 
 export function buildPreauthChecklist(f) {

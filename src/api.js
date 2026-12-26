@@ -1132,6 +1132,33 @@ const mockPreauthState = (draft) => {
   return draft;
 };
 
+const MOCK_ANSWER_ENTRIES = [
+  { fullUrl: "urn:uuid:response-1", resource: { resourceType: "ClaimResponse", id: "response-1", status: "active", outcome: "complete", disposition: "Approved", total: [{ category: { coding: [{ code: "benefit" }] }, amount: { value: 48000, currency: "INR" } }] } },
+  { fullUrl: "urn:uuid:patient-1", resource: { resourceType: "Patient", id: "patient-1", name: [{ text: "Arjun Mehta" }] } },
+];
+
+const mockCoding = (code, display) => ({ coding: [{ code, display }] });
+const mockClaimEntries = (final) => {
+  const rows = [
+    { category: mockCoding("ONS"), code: mockCoding("ADDD", "Admission date"), timingPeriod: { start: "2026-10-20T09:00:00+05:30" }, valueString: "2026-10-20T09:00:00+05:30" },
+    { category: mockCoding("OTH"), code: mockCoding("EDT", "EncounterDateTime"), valueString: "2026-10-20T09:00:00+05:30" },
+    final && { category: mockCoding("ONS"), code: mockCoding("DSDE", "Discharge time"), valueString: "2026-10-24T11:00:00+05:30" },
+    final && { category: mockCoding("DIS"), code: mockCoding("DTH", "DischargeToHome"), valueString: "After Surgery" },
+    { category: mockCoding("DIA"), code: mockCoding("MAND0601", "USG abdomen report"), valueAttachment: { contentType: "application/pdf", title: "USG abdomen report", data: "JVBERi0xLjQK".repeat(2000) } },
+    { category: mockCoding("INF"), code: mockCoding("ODN", "Other document"), valueReference: { reference: "urn:uuid:form-1", display: "Questionnaire" } },
+    { category: mockCoding("INF"), code: mockCoding("ODN", "Other document"), valueReference: { reference: "urn:uuid:notes-1", display: "Clinical notes" } },
+  ].filter(Boolean);
+  const resources = [
+    ["claim-1", { resourceType: "Claim", use: final ? "claim" : "preauthorization", status: "active", billablePeriod: { start: "2026-10-20", end: "2026-10-24" }, careTeam: [{ sequence: 1, provider: { reference: "urn:uuid:doctor-1" } }], diagnosis: [{ sequence: 1, diagnosisCodeableConcept: mockCoding("K80.2", "Gallstones") }], procedure: [{ sequence: 1, procedureReference: { reference: "urn:uuid:procedure-1" } }], insurance: [{ sequence: 1, focal: true, ...(final && { preAuthRef: ["PA-2026-0042"] }) }], item: [{ sequence: 1, productOrService: mockCoding("47562", "Laparoscopic cholecystectomy"), net: { value: 48000, currency: "INR" } }], supportingInfo: rows.map((row, i) => ({ sequence: i + 1, ...row })), total: { value: 48000, currency: "INR" } }],
+    ["patient-1", { resourceType: "Patient", name: [{ text: "Arjun Mehta" }] }],
+    ["doctor-1", { resourceType: "Practitioner", name: [{ text: "Dr. R. Iyer" }] }],
+    ["coverage-1", { resourceType: "Coverage", status: "active" }],
+    ["form-1", { resourceType: "QuestionnaireResponse", status: "completed", item: [{ linkId: "1", answer: [{ valueString: "Yes" }] }] }],
+    ["notes-1", { resourceType: "Composition", title: "Clinical notes", status: "final" }],
+  ];
+  return resources.map(([id, resource]) => ({ fullUrl: `urn:uuid:${id}`, resource: { id, ...resource } }));
+};
+
 const MOCK_PAYER_ASKS = {
   preauth: [
     { kind: "document", source: "ruling", category: "DIA", code: "MAND0601", display: "USG abdomen report", stage: "pre", for_code: "47562", status: "missing", blocking: true, reason: "not attached" },
@@ -2548,10 +2575,7 @@ const mock = {
       resourceType: "Bundle",
       type: "collection",
       id: `${transaction_type}-${direction}-${correlation_id}`,
-      entry: [
-        { resource: { resourceType: "Claim", id: "claim-mock-1", status: "active" } },
-        { resource: { resourceType: "Patient", id: "patient-mock-1", name: [{ text: "Arjun Mehta" }] } },
-      ],
+      entry: direction === "inbound" ? MOCK_ANSWER_ENTRIES : mockClaimEntries(transaction_type === "claim"),
     });
 
     return {
