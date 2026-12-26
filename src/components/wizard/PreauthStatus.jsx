@@ -248,11 +248,13 @@ export default function PreauthStatus({ ctx }) {
       <strong>{formatMoney(approvedValue)}</strong>
       {requestedValue != null ? ` of ${formatMoney(requestedValue)} requested` : " approved"}
     </>
-  ) : p.waiting ? (
-    asked?.summary || `Sent ${data?.submitted_at ? formatDateTime(data.submitted_at) : "just now"} · waiting ${formatDuration(minutes(p.elapsedMs))}`
+  ) : p.waiting && data ? (
+    asked?.summary || `Sent ${data.submitted_at ? formatDateTime(data.submitted_at) : "just now"} · waiting ${formatDuration(minutes(p.elapsedMs))}`
   ) : null;
 
-  if (!p.correlationId) {
+  const unread = p.unread || (!p.correlationId && !!ctx.caseLoading && !ctx.caseRecord);
+
+  if (!p.correlationId && !unread) {
     return (
       <CaseStep ctx={ctx} verdict={<Verdict ctx={ctx} chip="Not sent" chipTone="todo" summary="No pre-auth has been sent for this case." />} checklist={[]} open="none" onOpen={() => {}}>
         <Pane id="none">
@@ -278,15 +280,17 @@ export default function PreauthStatus({ ctx }) {
     <>
       <CaseStep
         ctx={ctx}
-        verdict={
+        verdict={unread ? <Verdict ctx={ctx} chip="Checking" chipTone="info" /> : (
           <Verdict ctx={ctx} chip={chipLabel} chipTone={chipTone} summary={summary} notes={notes} primary={shownPrimary} secondary={secondary} more={more}>
             {tips.map((text) => <Tip key={text} className="cv-verdict-note">{text}</Tip>)}
           </Verdict>
-        }
+        )}
         checklist={groups}
         open={open}
         onOpen={pane.openItem} moves={pane.moves}
         checklistLabel="Approval checklist"
+        loading={unread}
+        loadingText="Reading the payer's answer…"
         paneRef={pane.paneRef}
       >
         <Pane id="record">

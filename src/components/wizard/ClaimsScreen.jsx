@@ -348,8 +348,8 @@ export default function ClaimsScreen({ ctx }) {
     <>
       <strong>{money(c.claimRequested)}</strong> claimed
     </>
-  ) : c.finalWaiting ? (
-    asked?.summary || `Sent ${data?.submitted_at ? formatDateTime(data.submitted_at) : "just now"} · waiting ${formatDuration(minutes(c.final.elapsedMs))}`
+  ) : c.finalWaiting && data ? (
+    asked?.summary || `Sent ${data.submitted_at ? formatDateTime(data.submitted_at) : "just now"} · waiting ${formatDuration(minutes(c.final.elapsedMs))}`
   ) : draft ? (
     <>
       <strong>{money(draft.total_amount)}</strong> final bill
@@ -390,7 +390,8 @@ export default function ClaimsScreen({ ctx }) {
 
   const lapsedScan = cashlessCase?.release_once && !cycle && (queryOpen || autoQuery || dischargeOpen || autoDischarge) ? <LapsedScan caseId={c.caseId} stage="Discharge" /> : null;
 
-  const verdict = (
+  const unread = (!!ctx.caseLoading && !ctx.caseRecord) || c.final.unread || c.discharge.unread || c.release.unread;
+  const verdict = unread ? <Verdict ctx={ctx} chip="Checking" chipTone="info" /> : (
     <Verdict ctx={ctx} chip={chip[0]} chipTone={chip[1]} summary={summary} notes={notes} primary={primary} secondary={secondary} more={more}>
       {tips.map((text) => <Tip key={text} className="cv-verdict-note">{text}</Tip>)}
     </Verdict>
@@ -426,8 +427,8 @@ export default function ClaimsScreen({ ctx }) {
         onOpen={pane.openItem} moves={pane.moves}
         checklistLabel="Claim checklist"
         sendStep
-        loading={c.loading && !draft}
-        loadingText="Building the claim draft…"
+        loading={unread || (c.loading && !draft)}
+        loadingText={unread ? "Reading the payer's answer…" : "Building the claim draft…"}
         error={c.error}
         onRetry={c.reload}
         paneRef={pane.paneRef}

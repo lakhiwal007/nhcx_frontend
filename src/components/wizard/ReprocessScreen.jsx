@@ -189,13 +189,14 @@ export default function ReprocessScreen({ ctx }) {
       <strong>{money(r.approved)}</strong>
       {r.totals.submitted?.value != null ? ` of ${formatMoney(r.totals.submitted.value)} claimed` : " approved"}
     </>
-  ) : waitingForPayer ? (
-    asked?.summary || `Sent ${data?.submitted_at ? formatDateTime(data.submitted_at) : r.send.result ? "just now" : "earlier"} · waiting ${formatDuration(minutes(r.status.elapsedMs))}`
+  ) : waitingForPayer && data ? (
+    asked?.summary || `Sent ${data.submitted_at ? formatDateTime(data.submitted_at) : r.send.result ? "just now" : "earlier"} · waiting ${formatDuration(minutes(r.status.elapsedMs))}`
   ) : !sent && r.claimId ? (
     <>Appeal of claim <span className="cv-mono">{r.claimId}</span></>
   ) : null;
 
-  const verdict = (
+  const unread = r.status.unread && !data;
+  const verdict = unread ? <Verdict ctx={ctx} chip="Checking" chipTone="info" /> : (
     <Verdict ctx={ctx} chip={chip[0]} chipTone={chip[1]} summary={summary} notes={notes} primary={primary} secondary={secondary}>
       {tips.map((text) => <Tip key={text} className="cv-verdict-note">{text}</Tip>)}
     </Verdict>
@@ -249,8 +250,8 @@ export default function ReprocessScreen({ ctx }) {
         onOpen={pane.openItem} moves={pane.moves}
         checklistLabel="Appeal checklist"
         sendStep
-        loading={r.loading}
-        loadingText="Reading the case…"
+        loading={r.loading || unread}
+        loadingText={unread ? "Reading the payer's answer…" : "Reading the case…"}
         paneRef={pane.paneRef}
       >
         <Pane id="reason">

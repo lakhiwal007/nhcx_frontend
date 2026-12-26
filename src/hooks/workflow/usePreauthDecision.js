@@ -143,6 +143,7 @@ export function usePreauthDecision(ctx) {
     provenance,
     cachedDecision,
     waiting: status.phase === "waiting" && !cachedDecision,
+    unread: status.unread && !cachedDecision,
     checking: status.checking,
     pollError: status.error,
     lastCheckedAt: status.lastCheckedAt,

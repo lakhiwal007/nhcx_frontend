@@ -61,6 +61,7 @@ export function useWorkflowStatus(fetch, { key, intervalMs = 7000, immediate = t
   return {
     data,
     phase,
+    unread: !!key && !data && !(state.key === key && state.error),
     error: state.key === key ? state.error : null,
     checking,
     lastCheckedAt: state.key === key ? state.lastCheckedAt : null,
