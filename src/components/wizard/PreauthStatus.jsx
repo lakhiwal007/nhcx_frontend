@@ -13,6 +13,7 @@ import CaseStep, { Pane, Verdict } from "../case/step/CaseStep";
 import AdjudicationTable from "../case/step/AdjudicationTable";
 import PayerWords from "../case/step/PayerWords";
 import TechnicalDetails from "../case/step/TechnicalDetails";
+import { LapsedScan } from "../case/policy/BiometricCard";
 import AnswerPayerQuery from "../case/asks/AnswerPayerQuery";
 import ResubmitPreauthDrawer from "../case/preauth/ResubmitPreauthDrawer";
 import CancelPreauthModal from "../case/preauth/CancelPreauthModal";
@@ -41,7 +42,7 @@ export default function PreauthStatus({ ctx }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { caseState, cashlessCase, communications, caseClosed } = ctx;
-  const { claim_id, cashless_case_id, draftData } = caseState;
+  const { claim_id, cashless_case_id } = caseState;
   const lock = useCaseLock(ctx, "status");
   const p = usePreauthDecision(ctx);
   const pane = useCasePane();
@@ -76,7 +77,8 @@ export default function PreauthStatus({ ctx }) {
   useEffect(() => {
     if (autoAction === "resubmit_enhancement" && !noMore && (isApproved || isPartial)) navigate("../enhancement", { replace: true });
   }, [autoAction, isApproved, isPartial, noMore, navigate]);
-  const autoQuery = !autoActionDismissed && autoAction === "respond_preauth_query" && isQueried && p.canAnswer;
+  const answerLost = isFailed && cashlessCase?.legs?.preauth === "queried" && p.canAnswer;
+  const autoQuery = !autoActionDismissed && autoAction === "respond_preauth_query" && (isQueried || answerLost) && p.canAnswer;
   const autoResubmit = !autoActionDismissed && autoAction === "resubmit_preauth" && (isRejected || isQueried) && p.canAnswer;
 
   const totals = wholeTotals(data?.totals, data?.items, ctx.caseRecord?.package_money);
@@ -96,7 +98,7 @@ export default function PreauthStatus({ ctx }) {
   const named = data?.claim_items || [];
   const names = {};
   adjItems.forEach((item, i) => {
-    const claimItem = named.find((c) => c.sequence === item.sequence) || named[i] || draftData?.editedItems?.[i] || draftData?.items?.[i] || null;
+    const claimItem = named.find((c) => c.sequence === item.sequence) || named[i] || null;
     if (claimItem) names[item.sequence ?? i + 1] = claimItem.service_name || claimItem.name || claimItem.description;
   });
   const lines = adjItems.map((item, i) => {
@@ -126,7 +128,7 @@ export default function PreauthStatus({ ctx }) {
   const enhancementLocked = approvedBefore && (!!noMore || /PAYR-1245/.test(failureText));
   const guide = isFailed
     ? givenUp
-      ? { tone: "bad", title: "This pre-auth was given up", steps: ["The payer never answered it.", "Resend from the pre-auth draft."] }
+      ? { tone: "bad", title: "This pre-auth was given up", steps: ["The payer never answered it.", "The payer may still have it. Cancel it from More, or resend from the draft."] }
       : refusedByPayer
         ? { tone: "bad", title: "The payer refused this pre-auth", steps: ["Read the payer's reason in the Delivery pane.", enhancementLocked ? "An approved package allows no enhancement. Do not resend: continue to the claim on the approved packages." : approvedBefore ? "Change the packages in the enhancement and resend." : "Fix it in the draft and resend."] }
         : { tone: "bad", title: "The payer never received this pre-auth", steps: ["Read the reason in the Delivery pane.", "Fix it in the draft and resend."] }
@@ -152,7 +154,11 @@ export default function PreauthStatus({ ctx }) {
   const chipTone = asked?.chip ? asked.chip[1] : isFailed ? "bad" : isNotFound ? "warn" : !isComplete ? "info" : isUnknown || ambiguous ? "warn" : view.tone === "wait" ? "info" : view.tone;
   const chipLabel = asked?.chip ? asked.chip[0] : isFailed ? failedLabel : isNotFound ? "No record" : !isComplete ? (purposeCancel ? "Awaiting cancellation" : "Waiting for the payer") : isUnknown ? "Unclear answer" : ambiguous ? `${view.word}, verify` : view.word;
 
-  const primary = isFailed
+  const primary = ctx.caseReplaced
+    ? null
+    : answerLost
+    ? { label: "Answer the query again", icon: Send, onClick: () => setQueryOpen(true) }
+    : isFailed
     ? enhancementLocked
       ? { label: "Continue to claim", icon: ArrowRight, write: false, onClick: () => navigate("../claim", { state: { claim_id: data?.claim_id || caseState.claim_id } }) }
       : approvedBefore
@@ -193,8 +199,8 @@ export default function PreauthStatus({ ctx }) {
     noMore && !billOver && (isApproved || isPartial) && !caseClosed && !p.claimWithPayer && { tone: "info", text: noMoreText },
     claimStep && isComplete && (isApproved || isPartial) && !caseClosed && !p.claimWithPayer && { tone: "info", text: claimStep },
     !billOver && bill?.approved > 0 && (isApproved || isPartial) && { tone: "info", text: `Bill so far ${formatMoney(bill.value)} of ${formatMoney(bill.approved)} approved.` },
-    isFailed && { tone: givenUp ? "warn" : "bad", text: givenUp ? "No answer from the payer. Resend when ready." : `${refusedByPayer ? "The payer refused the pre-auth." : "The pre-auth could not be delivered to the payer."} ${view.message || ""}`.trim() },
-    (p.cancelRefused || ctx.caseRecord?.cancel_refused) && { tone: "warn", text: "Cancellation refused by the payer. The pre-auth stands." },
+    isFailed && { tone: givenUp ? "warn" : "bad", text: givenUp ? (p.canCancel ? "No answer from the payer. Resend it, or cancel it from More." : "No answer from the payer. Resend when ready.") : `${refusedByPayer ? "The payer refused the pre-auth." : "The pre-auth could not be delivered to the payer."} ${view.message || ""}`.trim() },
+    (p.cancelRefused || ctx.caseRecord?.cancel_refused) && { tone: "warn", text: givenUp ? "Cancellation refused by the payer." : "Cancellation refused by the payer. The pre-auth stands." },
     p.claimWithPayer && { tone: "info", text: READ_ONLY_NOTICE },
     lock.viewOnly && { tone: "info", text: lock.reason },
     ambiguous && { tone: "warn", text: "Confirm this decision with the payer." },
@@ -470,7 +476,9 @@ export default function PreauthStatus({ ctx }) {
         }}
         send={p.answerQuery}
         successMessage="Answer sent to the payer"
-      />
+      >
+        {cashlessCase?.release_once && (queryOpen || autoQuery) && <LapsedScan caseId={cashless_case_id} stage="Preauth" />}
+      </AnswerPayerQuery>
 
       <ResubmitPreauthDrawer
         open={resubmitOpen || autoResubmit}

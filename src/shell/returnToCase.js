@@ -1,15 +1,10 @@
 import { loadWorkflow } from "../lib/workflowStorage";
+import { PROVIDER_ID_KEY, readFacility } from "../lib/facilityStore";
 
 const KEY = "nhcx_return_to_case";
 const MAX_AGE_MS = 2 * 60 * 60 * 1000;
 
-const currentProvider = () => {
-  try {
-    return window.localStorage.getItem("nhcx_default_provider_id") || "";
-  } catch {
-    return "";
-  }
-};
+const currentProvider = () => readFacility(PROVIDER_ID_KEY) || "";
 
 export function rememberCase({ path, search, state, patientName, stageLabel }) {
   try {

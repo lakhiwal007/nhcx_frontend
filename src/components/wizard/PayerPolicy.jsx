@@ -31,6 +31,8 @@ const IDENTIFIER_OPTIONS = [
 const PAYER_CHIPS_FROM = 4;
 
 const policyNumberOf = (policy) => policy?.policy_number;
+const rowKeyOf = (policy) => [policy?.payer_id, policy?.policy_number, policy?.member_id].join("|");
+const samePolicy = (a, b) => !!a && !!b && policyNumberOf(a) === policyNumberOf(b) && (!a.member_id || !b.member_id || a.member_id === b.member_id);
 const normPolicy = (n) => String(n || "").replace(/\s+/g, "").toUpperCase();
 const sumInsuredOf = (policy) => policy?.sum_insured;
 
@@ -42,15 +44,15 @@ const payerFromPolicy = (policy) => {
 
 const isActiveStatus = (status) => /^(active|in.?force)/i.test(status || "");
 
-const isExpired = (policy) => {
+const isExpired = (policy, visitOn) => {
   if (!policy?.effective_to) return false;
   const end = new Date(policy.effective_to);
   if (Number.isNaN(end.getTime())) return false;
   end.setHours(23, 59, 59, 999);
-  return end < new Date();
+  return end < (visitOn ? new Date(visitOn) : new Date());
 };
 
-const isUsable = (policy) => !isExpired(policy) && (!policy?.status || isActiveStatus(policy.status));
+const isUsable = (policy, visitOn) => !isExpired(policy, visitOn) && (!policy?.status || isActiveStatus(policy.status));
 
 const casePolicyOf = (caseState, cashlessCase) =>
   caseState.policy ||
@@ -58,30 +60,30 @@ const casePolicyOf = (caseState, cashlessCase) =>
     ? { policy_number: cashlessCase.policy_number, payer_id: cashlessCase.payer_id, payer_name: caseState.payer?.name }
     : null);
 
-const validityOf = (policy) => {
+const validityOf = (policy, visitOn) => {
   const from = policy?.effective_from && formatDate(policy.effective_from);
   const to = policy?.effective_to && formatDate(policy.effective_to);
-  if (isExpired(policy)) return `Ended ${to}`;
+  if (isExpired(policy, visitOn)) return `Ended ${to}`;
   if (from && to) return `${from} – ${to}`;
   if (to) return `Until ${to}`;
   return from ? `From ${from}` : null;
 };
 
-const previousOption = (policy) => {
-  const ended = isExpired(policy);
+const previousOption = (policy, visitOn) => {
+  const ended = isExpired(policy, visitOn);
   const seen = policy.last_seen_at && `Last seen ${formatDate(policy.last_seen_at)}`;
   return {
     value: `${policy.payer_id}|${policy.policy_number}`,
     label: policy.product_name || policy.policy_number,
-    hint: [policy.payer_name || policy.payer_id, policy.member_id && `Member ID ${policy.member_id}`, ended ? validityOf(policy) : seen].filter(Boolean).join(" · "),
-    disabled: !isUsable(policy),
+    hint: [policy.payer_name || policy.payer_id, policy.member_id && `Member ID ${policy.member_id}`, ended ? validityOf(policy, visitOn) : seen].filter(Boolean).join(" · "),
+    disabled: !isUsable(policy, visitOn),
   };
 };
 
-const columnsFor = (rows) => {
+const columnsFor = (rows, visitOn) => {
   const shown = {
     member: rows.some((p) => p.member_id),
-    validity: rows.some(validityOf),
+    validity: rows.some((p) => validityOf(p, visitOn)),
     status: rows.some((p) => p.status),
     amount: rows.some(sumInsuredOf),
   };
@@ -104,10 +106,12 @@ const EMPTY_RESULT = { n: 0, policies: [], error: null, foundBy: null, memberIdO
 export default function PayerPolicy({ ctx }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { patient, caseState, updateCaseState, cashlessCase, resetCase } = ctx;
+  const { patient, caseState, updateCaseState, cashlessCase, caseRecord, resetCase } = ctx;
   const { showTips } = useTips();
   const lock = useCaseLock(ctx, "payer");
-  const locked = lock.viewOnly || lock.settled;
+  const locked = lock.viewOnly || lock.settled || lock.policyFixed;
+  const admission = patient?.current_admission;
+  const visitOn = caseRecord?.stay?.admitted_at || caseRecord?.stay?.visited_at || (admission && !caseState.appointment_id && [undefined, null, String(admission.admission_id)].includes(caseState.admission_id && String(caseState.admission_id)) ? admission.started_at : null);
   const pane = useCasePane();
 
   const [selectedPolicy, setSelectedPolicy] = useState(() => casePolicyOf(caseState, cashlessCase));
@@ -130,13 +134,14 @@ export default function PayerPolicy({ ctx }) {
 
   const applyPolicy = (policy) => {
     setSelectedPolicy(policy);
+    const visit = caseRecord ? { admission_id: caseRecord.admission_id ?? null, appointment_id: caseRecord.appointment_id ?? null, visit_type: caseRecord.visit_type } : {};
     if (caseState.cashless_case_id) resetCase();
-    updateCaseState({ policy, payer: payerFromPolicy(policy), ...POLICY_CHANGE_RESET });
+    updateCaseState({ ...visit, policy, payer: payerFromPolicy(policy), ...POLICY_CHANGE_RESET });
   };
 
-  const latest = useRef({ applyPolicy, selectedPolicy, updateCaseState, caseId: caseState.cashless_case_id, admissionId: caseState.admission_id });
+  const latest = useRef({ applyPolicy, selectedPolicy, updateCaseState, visitOn, caseId: caseState.cashless_case_id, admissionId: caseState.admission_id });
   useEffect(() => {
-    latest.current = { applyPolicy, selectedPolicy, updateCaseState, caseId: caseState.cashless_case_id, admissionId: caseState.admission_id };
+    latest.current = { applyPolicy, selectedPolicy, updateCaseState, visitOn, caseId: caseState.cashless_case_id, admissionId: caseState.admission_id };
   });
 
   useEffect(() => {
@@ -153,7 +158,8 @@ export default function PayerPolicy({ ctx }) {
         if (query.abha) body.abha_number = query.abha;
         const res = await api.fetchPolicies(body);
         if (cancelled) return;
-        const found = res?.data?.policies || [];
+        const listed = res?.data?.policies || [];
+        const found = listed.map((p) => (listed.some((other) => other !== p && other.member_id !== p.member_id && policyNumberOf(other) === policyNumberOf(p)) ? { ...p, shared_number: true } : p));
         const used = res?.data?.identifier_used;
         if (!found.length && res?.data?.error) {
           setResult({ ...EMPTY_RESULT, n: query.n, error: "The policy search got no answer." });
@@ -168,7 +174,7 @@ export default function PayerPolicy({ ctx }) {
           searchedMemberId: typed,
         });
         if (query.mobile && used?.type === "MobileNo") latest.current.updateCaseState({ patientMobile: query.mobile });
-        const usable = found.filter(isUsable);
+        const usable = found.filter((p) => isUsable(p, latest.current.visitOn));
         if (usable.length === 1 && !latest.current.selectedPolicy && !latest.current.caseId) {
           latest.current.applyPolicy(usable[0]);
           setAutoPicked({ number: policyNumberOf(usable[0]), foundBy: IDENTIFIER_TYPE_LABELS[used?.type] || null });
@@ -209,7 +215,7 @@ export default function PayerPolicy({ ctx }) {
   const policies = result.policies;
   const selectedNumber = policyNumberOf(selectedPolicy);
   const listedPolicies =
-    selectedPolicy && !policies.some((policy) => policyNumberOf(policy) === selectedNumber) ? [selectedPolicy, ...policies] : policies;
+    selectedPolicy && !policies.some((policy) => samePolicy(policy, selectedPolicy)) ? [selectedPolicy, ...policies] : policies;
 
   const discoveredPayers = [];
   for (const policy of listedPolicies) {
@@ -225,10 +231,10 @@ export default function PayerPolicy({ ctx }) {
   }
 
   const handlePolicySelect = (policy) => {
-    if (locked || policyNumberOf(policy) === selectedNumber) return;
-    if (!isUsable(policy)) {
+    if (locked || samePolicy(policy, selectedPolicy)) return;
+    if (!isUsable(policy, visitOn)) {
       setRowNotice(
-        isExpired(policy)
+        isExpired(policy, visitOn)
           ? `${policy.product_name || policy.policy_number} has ended. Choose another policy.`
           : `${policy.product_name || policy.policy_number} is not active. Choose another policy.`,
       );
@@ -240,7 +246,7 @@ export default function PayerPolicy({ ctx }) {
   };
 
   const previousPolicies = patient?.previous_policies || [];
-  const previousOptions = previousPolicies.map(previousOption);
+  const previousOptions = previousPolicies.map((p) => previousOption(p, visitOn));
   const pickPrevious = (value) => {
     const policy = previousPolicies.find((p) => `${p.payer_id}|${p.policy_number}` === value);
     if (policy) handlePolicySelect(policy);
@@ -249,7 +255,7 @@ export default function PayerPolicy({ ctx }) {
   const effectivePayer = payerFromPolicy(selectedPolicy);
   const searchDone = result.n > 0 && !result.error;
   const typedMemberId = result.searchedMemberId;
-  const columns = columnsFor(visiblePolicies);
+  const columns = columnsFor(visiblePolicies, visitOn);
   const overBill = (sumInsured) => caseState.estimatedBillAmount > 0 && sumInsured > 0 && sumInsured < caseState.estimatedBillAmount;
 
   const discoveries = caseState.discoveries || [];
@@ -535,15 +541,15 @@ export default function PayerPolicy({ ctx }) {
                 {visiblePolicies.map((policy) => {
                   const policyNumber = policyNumberOf(policy);
                   const sumInsured = sumInsuredOf(policy);
-                  const isSelected = selectedNumber === policyNumber;
+                  const isSelected = samePolicy(policy, selectedPolicy);
                   const status = policy.status;
-                  const expired = isExpired(policy);
-                  const validity = validityOf(policy);
+                  const expired = isExpired(policy, visitOn);
+                  const validity = validityOf(policy, visitOn);
                   const product = policy.product_name && policy.product_name !== policyNumber ? policy.product_name : null;
                   const scheme = policy.scheme_type ? humanize(policy.scheme_type) : null;
                   return (
                     <div
-                      key={policyNumber}
+                      key={rowKeyOf(policy)}
                       role="radio"
                       aria-checked={isSelected}
                       aria-disabled={locked || undefined}
@@ -656,10 +662,10 @@ export default function PayerPolicy({ ctx }) {
                       <span className="cv-mono">{selectedPolicy.member_id}</span>
                     </div>
                   )}
-                  {validityOf(selectedPolicy) && (
+                  {validityOf(selectedPolicy, visitOn) && (
                     <div className="cv-kv">
                       <span>Valid</span>
-                      <span>{validityOf(selectedPolicy)}</span>
+                      <span>{validityOf(selectedPolicy, visitOn)}</span>
                     </div>
                   )}
                   {selectedPolicy.status && (

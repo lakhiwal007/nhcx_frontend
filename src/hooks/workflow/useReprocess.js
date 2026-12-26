@@ -17,9 +17,10 @@ const EVIDENCE = [{ category: "attachment", name: "Justification / Supporting Do
 
 export const reasonName = (code) => REASON_CODES.find((r) => r.value === code)?.label || code;
 
-export function unavailableReason(claimLeg, closed, shut = closed) {
+export function unavailableReason(claimLeg, closed, shut = closed, used = false) {
   if (shut) return "This case is closed. Reopen the case to send an appeal.";
   if (closed) return "This claim is settled, so there is nothing left to appeal.";
+  if (used) return "PMJAY allows one appeal, and it has been used.";
   if (!claimLeg || claimLeg === "rejected") return null;
   if (claimLeg === "approved" || claimLeg === "partial") return "Not rejected. Ask for the balance instead.";
   if (claimLeg === "queried") return "Answer the open query first.";
@@ -59,7 +60,8 @@ export function useReprocess(ctx, { locked = false, onSent } = {}) {
   const correlationId = sentId || recoveredId;
   const claimId = caseRecord?.claim?.claim_id ?? caseRecord?.claim_id ?? cashlessCase?.claim_id ?? caseState.claim_id ?? null;
   const claimLeg = (caseRecord?.legs ?? cashlessCase?.legs)?.claim;
-  const unavailable = unavailableReason(claimLeg, caseClosed, caseShut);
+  const appealUsed = !!cashlessCase?.release_once && !!appeal && appeal.status !== "error";
+  const unavailable = unavailableReason(claimLeg, caseClosed, caseShut, appealUsed);
 
   const status = useWorkflowStatus((signal) => api.getReprocessStatus(correlationId, signal), {
     key: correlationId,

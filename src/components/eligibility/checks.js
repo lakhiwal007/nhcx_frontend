@@ -26,7 +26,7 @@ export function deriveChecks(ce, benefitsTimedOut) {
     inforce: validation?.inforce ?? coverage?.inforce ?? null,
     wallet: validation?.wallet || benefits?.wallet || auth?.wallet || null,
     validation: { sub: validation, state: stateOf(validation), items: itemsOf(validation) },
-    benefits: { sub: benefits, state: benefitsTimedOut ? "unavailable" : stateOf(benefits), items: itemsOf(benefits) },
+    benefits: { sub: benefits, state: benefitsTimedOut && stateOf(benefits) === "pending" ? "unavailable" : stateOf(benefits), items: itemsOf(benefits) },
     auth: {
       sub: auth,
       state: stateOf(auth),

@@ -50,6 +50,44 @@ const DECISION_CONFIG = {
   CANCELLED: { label: "Pre-auth Cancelled", badgeClass: "badge-info" },
 };
 
+const OPEN_LEGS = {
+  preauth: {
+    submitting: { label: "Pre-auth Submitted", badgeClass: "badge-warning" },
+    cancelling: { label: "Cancelling Pre-auth", badgeClass: "badge-warning" },
+    unclear: { label: "Pre-auth Unclear", badgeClass: "badge-warning" },
+    error: { label: "Pre-auth Not Delivered", badgeClass: "badge-error" },
+  },
+  discharge: {
+    submitting: { label: "Discharge Submitted", badgeClass: "badge-warning" },
+    unclear: { label: "Discharge Unclear", badgeClass: "badge-warning" },
+    error: { label: "Discharge Not Delivered", badgeClass: "badge-error" },
+  },
+  claim: {
+    submitting: { label: "Claim Submitted", badgeClass: "badge-warning" },
+    unclear: { label: "Claim Unclear", badgeClass: "badge-warning" },
+    error: { label: "Claim Not Delivered", badgeClass: "badge-error" },
+  },
+};
+
+const LEG_DECISIONS = { approved: "APPROVED", partial: "PARTIALLY_APPROVED", queried: "QUERIED", rejected: "REJECTED", cancelled: "CANCELLED" };
+
+export const activeLeg = (c) => {
+  const legs = c?.legs;
+  if (!legs) return null;
+  if (legs.claim && legs.claim !== "draft") return { leg: "claim", state: legs.claim };
+  if (legs.discharge && !["none", "done"].includes(legs.discharge)) return { leg: "discharge", state: legs.discharge };
+  if (legs.preauth && legs.preauth !== "none") return { leg: "preauth", state: legs.preauth };
+  return null;
+};
+
+const legStatus = (active) => {
+  if (!active) return null;
+  const decisions = { claim: CLAIM_DECISION_CONFIG, discharge: DISCHARGE_DECISION_CONFIG, preauth: DECISION_CONFIG }[active.leg];
+  return OPEN_LEGS[active.leg][active.state] || decisions[LEG_DECISIONS[active.state]] || null;
+};
+
+export const eligibilityFailed = (c) => c?.current_step === "insurance_and_eligibility" && ((c.cashless_status ?? c.status) === "failed" || c.coverage_eligibility_status === "failed");
+
 const CASHLESS_STATUS_CONFIG = {
   complete: { badgeClass: "badge-success" },
   pending: { badgeClass: "badge-warning" },
@@ -68,11 +106,15 @@ const CLAIM_STATUS_CONFIG = {
 export const resolveCaseStatus = (claim) => {
   if (!claim) return { label: "Unknown", badgeClass: "badge-info" };
   if (isClosedCase(claim)) return { label: "Closed", badgeClass: "badge-info" };
+  if (isReplacedCase(claim)) return { label: "Replaced", badgeClass: "badge-info" };
 
   const paid = claim.payment_status?.replace("PAYMENT_", "").toUpperCase();
   if (paid && PAYMENT_CONFIG[paid]) return PAYMENT_CONFIG[paid];
 
   if (MONEY_STEPS[claim.current_step]) return MONEY_STEPS[claim.current_step];
+
+  const current = legStatus(activeLeg(claim));
+  if (current) return current;
 
   const claimDecision = claim.claim_decision?.toUpperCase();
   const decisionConfig = isDischargeDecision(claim) ? DISCHARGE_DECISION_CONFIG : CLAIM_DECISION_CONFIG;
@@ -83,7 +125,7 @@ export const resolveCaseStatus = (claim) => {
 
   if (STEP_LABELS[claim.current_step]) {
     const cashlessStatus = claim.cashless_status ?? claim.status;
-    if (cashlessStatus === "failed" && claim.current_step === "insurance_and_eligibility") return { label: "Eligibility Failed", badgeClass: "badge-error" };
+    if (eligibilityFailed(claim)) return { label: "Eligibility Failed", badgeClass: "badge-error" };
     const tone = CASHLESS_STATUS_CONFIG[cashlessStatus] ?? CASHLESS_STATUS_CONFIG.pending;
     return { label: STEP_LABELS[claim.current_step], badgeClass: tone.badgeClass };
   }
@@ -152,9 +194,17 @@ export const isPaymentPending = (c) => !!c && caseStep(c) === "payment_pending";
 
 export const isClosedCase = (c) => c?.status === "closed";
 
+export const isReplacedCase = (c) => c?.status === "superseded";
+
+const ATTENTION_STATES = ["queried", "rejected", "error", "unclear"];
+
+export const isRejectedCase = (c) => (c?.legs ? activeLeg(c)?.state === "rejected" : /REJECTED/i.test(`${c?.claim_decision || ""} ${c?.preauth_status || ""}`));
+
 export function needsAttention(claim) {
   if (isClosedCase(claim)) return false;
   if (claim.pending_tasks?.length) return true;
+  if (isReplacedCase(claim) || isSettled(claim)) return false;
+  if (claim.legs) return eligibilityFailed(claim) || ATTENTION_STATES.includes(activeLeg(claim)?.state);
   const terminalQuery = /QUERIED|REJECTED/i;
   return (
     terminalQuery.test(String(claim.claim_decision || "")) ||

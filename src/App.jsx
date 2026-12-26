@@ -3,7 +3,7 @@ import { Routes, Route, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useReducedMotion } from "framer-motion";
 import { AlertCircle } from "lucide-react";
 import "./App.css";
-import { api, ALL_FACILITIES_MODE_KEY, LAYOUT_DIRECTION_KEY, THEME_KEY, SIDEBAR_COLLAPSED_KEY, clearSessionToken, setReadOnlySession } from "./api";
+import { api, LAYOUT_DIRECTION_KEY, THEME_KEY, SIDEBAR_COLLAPSED_KEY, clearSessionToken, setReadOnlySession } from "./api";
 import { ReadOnlyContext } from "./lib/readOnly";
 import { getDeepLinkClinicId } from "./lib/sessionBootstrap";
 import { PageActionsSlot } from "./lib/pageActions";
@@ -20,6 +20,7 @@ import Analytics from "./components/insights/ClaimsInsights";
 import HowItWorks from "./components/guide/HowItWorks";
 import SettingsPage from "./components/settings/Settings";
 import CaseWrapper from "./components/wizard/CaseWrapper";
+import { ALL_FACILITIES_MODE_KEY, FACILITY_NAME_KEY, PROVIDER_ID_KEY, readFacility, writeFacility } from "./lib/facilityStore";
 import Sidebar from "./components/shell/Sidebar";
 import TopBar from "./components/shell/TopBar";
 import CommandBar from "./components/shell/CommandBar";
@@ -46,19 +47,19 @@ function RequireProvider({ hasProvider, sessionReady }) {
 }
 
 const readProvider = () => ({
-  hasProvider: !!localStorage.getItem("nhcx_default_provider_id") || localStorage.getItem(ALL_FACILITIES_MODE_KEY) === "true",
-  facilityName: localStorage.getItem("nhcx_default_facility_name") || "",
-  providerId: localStorage.getItem("nhcx_default_provider_id") || "",
-  allFacilitiesMode: localStorage.getItem(ALL_FACILITIES_MODE_KEY) === "true",
+  hasProvider: !!readFacility(PROVIDER_ID_KEY) || readFacility(ALL_FACILITIES_MODE_KEY) === "true",
+  facilityName: readFacility(FACILITY_NAME_KEY) || "",
+  providerId: readFacility(PROVIDER_ID_KEY) || "",
+  allFacilitiesMode: readFacility(ALL_FACILITIES_MODE_KEY) === "true",
 });
 
 const chooseFacility = (facility) => {
   if (facility) {
-    localStorage.setItem("nhcx_default_provider_id", facility.hcx_participant_code);
-    localStorage.setItem("nhcx_default_facility_name", facility.name || "");
+    writeFacility(PROVIDER_ID_KEY, facility.hcx_participant_code);
+    writeFacility(FACILITY_NAME_KEY, facility.name || "");
   } else {
-    localStorage.removeItem("nhcx_default_provider_id");
-    localStorage.removeItem("nhcx_default_facility_name");
+    writeFacility(PROVIDER_ID_KEY, null);
+    writeFacility(FACILITY_NAME_KEY, null);
   }
   window.dispatchEvent(new Event("provider-changed"));
 };
@@ -85,10 +86,8 @@ export default function App() {
       facilityRecoveryAttempted.current = false;
     };
     window.addEventListener("provider-changed", sync);
-    window.addEventListener("storage", sync);
     return () => {
       window.removeEventListener("provider-changed", sync);
-      window.removeEventListener("storage", sync);
     };
   }, []);
 
@@ -107,19 +106,19 @@ export default function App() {
       userId: res?.user?.id ?? null,
       userName: res?.user?.name ?? null,
     });
-    const inAllMode = localStorage.getItem(ALL_FACILITIES_MODE_KEY) === "true";
+    const inAllMode = readFacility(ALL_FACILITIES_MODE_KEY) === "true";
     if (isReadOnly) {
       if (!inAllMode) {
-        localStorage.setItem(ALL_FACILITIES_MODE_KEY, "true");
+        writeFacility(ALL_FACILITIES_MODE_KEY, "true");
         chooseFacility(null);
       }
       return;
     }
     if (inAllMode) {
-      localStorage.removeItem(ALL_FACILITIES_MODE_KEY);
+      writeFacility(ALL_FACILITIES_MODE_KEY, null);
       window.dispatchEvent(new Event("provider-changed"));
     }
-    if (localStorage.getItem("nhcx_default_provider_id")) return;
+    if (readFacility(PROVIDER_ID_KEY)) return;
     const clinicId = getDeepLinkClinicId();
     if (clinicId) {
       const match = facilities.find((f) => String(f.facility_code) === String(clinicId));

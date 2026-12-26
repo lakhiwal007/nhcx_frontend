@@ -37,7 +37,7 @@ export default function PaymentReconciliation({ ctx }) {
 
   const canRetry = (pay) => !lock.viewOnly && !!(pay.payment_reference || pay.notice_identifier);
   const failed = p.failedPayments;
-  const balanceAsk = p.shortBy ? (ctx.cashlessCase?.release_once ? ctx.cashlessCase.release_cap ?? p.shortBy : p.shortBy) : 0;
+  const balanceAsk = p.shortBy && !ctx.cashlessCase?.release_blocked ? (ctx.cashlessCase?.release_once ? ctx.cashlessCase.release_cap ?? p.shortBy : p.shortBy) : 0;
   const onlyFailed = failed.length === 1 ? failed[0] : null;
   const latestStage = p.data?.latest_stage;
   const waiting = !p.error && (p.isNotFound || !p.allSettled);

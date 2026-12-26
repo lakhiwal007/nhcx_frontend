@@ -14,7 +14,7 @@ const recompute = (item, field, raw) => {
   return next;
 };
 
-export default function DischargeResubmitDrawer({ open, onClose, queried, notes, items, planLocked = false, send, onSent }) {
+export default function DischargeResubmitDrawer({ open, onClose, queried, notes, items, planLocked = false, send, onSent, children }) {
   const [edited, setEdited] = useState(null);
   const [answer, setAnswer] = useState("");
   const lines = edited ?? items ?? [];
@@ -85,6 +85,7 @@ export default function DischargeResubmitDrawer({ open, onClose, queried, notes,
         </div>
         <LinesEditor items={lines} total={total} locked={planLocked} onChange={(i, field, raw) => setEdited(lines.map((it, n) => (n === i ? recompute(it, field, raw) : it)))} totalLabel="Discharge claim" />
       </section>
+      {children}
       {send.error && (
         <div className="cv-notice is-bad cv-drawer-note" role="alert">
           <div className="cv-notice-body">{send.error}</div>

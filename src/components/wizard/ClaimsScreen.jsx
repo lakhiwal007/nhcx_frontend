@@ -15,7 +15,7 @@ import TechnicalDetails from "../case/step/TechnicalDetails";
 import AnswerPayerQuery from "../case/asks/AnswerPayerQuery";
 import PayerAsks from "../case/asks/PayerAsks";
 import SentFiles from "../case/asks/SentFiles";
-import BiometricCard from "../case/policy/BiometricCard";
+import BiometricCard, { LapsedScan } from "../case/policy/BiometricCard";
 import PatientShare from "../case/claim/PatientShare";
 import PatientDetailsForm from "../case/forms/PatientDetailsForm";
 import DischargeDetailsPane from "../case/claim/DischargeDetailsPane";
@@ -172,9 +172,9 @@ export default function ClaimsScreen({ ctx }) {
   const data = c.final.data;
   const view = c.claimView;
   const autoAction = location.state?.openAction;
-  const autoQuery = !autoDismissed && autoAction === "respond_claim_query" && c.isQueried && !locked;
-  const autoRelease = !autoDismissed && autoAction === "request_claim_release" && (c.isApproved || c.isPartial) && !lock.viewOnly;
-  const autoDischarge = !autoDismissed && autoAction === "resubmit_discharge_claim" && (c.dischargeRejected || c.dischargeQueried) && !locked;
+  const autoQuery = !autoDismissed && autoAction === "respond_claim_query" && c.claimAsked && !locked;
+  const autoRelease = !autoDismissed && autoAction === "request_claim_release" && c.canRelease && !lock.viewOnly;
+  const autoDischarge = !autoDismissed && autoAction === "resubmit_discharge_claim" && (c.dischargeToCorrect || c.dischargeAsked) && !locked;
   const dismissAuto = () => setAutoDismissed(true);
 
   const activeBlockers = c.dischargeNext ? c.dischargeBlockers : c.blockers;
@@ -239,11 +239,16 @@ export default function ClaimsScreen({ ctx }) {
   } else if (c.finalSent) {
     if (c.isApproved || c.isPartial) primary = { label: "View payment", icon: ArrowRight, write: false, onClick: () => navigate("../payment") };
     else if (c.isQueried) primary = { label: "Answer the query", icon: Send, onClick: () => setQueryOpen(true) };
+    else if (c.isRejected && c.appealUsed) primary = { label: "See the appeal", icon: ArrowRight, write: false, onClick: () => navigate("../reprocess") };
     else if (c.isRejected) primary = { label: "Ask for a reprocess", icon: ArrowRight, write: false, onClick: () => navigate("../reprocess") };
-  } else if (c.dischargeQueried) {
+  } else if (c.claimAsked) {
+    primary = { label: "Answer the query", icon: Send, onClick: () => setQueryOpen(true) };
+  } else if (c.dischargeAsked) {
     primary = { label: "Answer the discharge query", icon: Send, onClick: () => setDischargeOpen(true) };
-  } else if (c.dischargeRejected) {
+  } else if (c.dischargeToCorrect) {
     primary = { label: "Resend the discharge claim", icon: Send, onClick: () => setDischargeOpen(true) };
+  } else if (c.preauthBlock) {
+    primary = { label: c.dischargeNext ? "Send discharge claim" : "Send final claim", icon: Send, disabled: true, reason: c.preauthBlock };
   } else if (c.dischargeNext) {
     primary = {
       label: c.dischargeFailed ? "Send the discharge claim again" : "Send discharge claim",
@@ -271,12 +276,11 @@ export default function ClaimsScreen({ ctx }) {
   if (!primary && asked?.primary) primary = asked.primary;
 
   const secondary = [
-    c.claimDecided && (c.isApproved || c.isPartial) && c.releaseOwed > 0 && !c.releaseId && !lock.viewOnly && { label: "Ask for the balance", icon: Wallet, onClick: () => setReleaseOpen(true) },
+    c.canRelease && !lock.viewOnly && { label: c.releaseId ? "Ask for the balance again" : "Ask for the balance", icon: Wallet, onClick: () => setReleaseOpen(true) },
   ];
   const more = [
     canEnquire && (view.phase === "not_found" || c.claimUnclear || (c.finalWaiting && c.final.elapsedMs > GATEWAY_RECOVERY_MS)) && { label: "Ask NHCX where it stands", icon: Wifi, busy: c.askGateway.busy, busyLabel: "Asking…", onClick: c.askGateway.run },
     c.claimDecided && (c.isQueried || c.isRejected || c.isPartial) && OUTBOUND_COMMUNICATIONS_ENABLED && { label: "Message the payer", icon: MessageSquare, onClick: () => setMessageOpen(true) },
-    c.claimDecided && (c.isApproved || c.isPartial) && c.releaseOwed > 0 && c.releaseId && c.releaseCanRepeat && !lock.viewOnly && { label: "Ask for the balance again", icon: Wallet, onClick: () => setReleaseOpen(true) },
   ];
 
   const releaseData = c.release.data;
@@ -289,9 +293,10 @@ export default function ClaimsScreen({ ctx }) {
     lock.viewOnly && { tone: "info", text: lock.reason },
     !c.error && !c.hasPreauthRef && !c.docsLocked && draft && { tone: "warn", text: "The payer must approve the pre-auth before you can claim.", action: { label: "Open Approval", onClick: () => navigate("../status") } },
     c.hisBlockers.length > 0 && { tone: "warn", text: `Missing in hospital records: ${fieldList(c.hisBlockers)}. Add it, then reload.` },
+    !c.finalSent && !locked && c.preauthBlock && c.hasPreauthRef && { tone: "warn", text: c.preauthBlock, action: { label: "Open Approval", onClick: () => navigate("../status") } },
     ...(draft?.reminders || []).map((r) => ({ tone: "info", text: r.message })),
     c.dischargeRejected && { tone: "bad", text: "Discharge claim rejected. Correct it and resend." },
-    c.dischargeQueried && { tone: "warn", text: "Payer has a question on the discharge claim. Answer it first." },
+    c.dischargeAsked && { tone: "warn", text: "Payer has a question on the discharge claim. Answer it first." },
     c.dischargeFailed && { tone: "bad", text: `Discharge claim not delivered. ${c.dischargeView.message || ""}`.trim() },
     c.finalFailed && { tone: "bad", text: `Final claim not delivered. ${view.message || ""}`.trim() },
     view.phase === "not_found" && { tone: "warn", text: "Payer has no record of it yet. Refresh later." },
@@ -303,12 +308,12 @@ export default function ClaimsScreen({ ctx }) {
     c.ambiguous && { tone: "warn", text: "Confirm this decision with the payer." },
     c.isPartial && {
       tone: "warn",
-      text: c.dischargeIntimation
-        ? "Partly approved. Ask for the balance or bill the patient."
-        : "Partly approved. Ask for the balance. Never bill a PMJAY patient.",
+      text: cashlessCase?.release_once
+        ? "Partly approved. Once paid, ask for the balance. Never bill a PMJAY patient."
+        : "Partly approved. Once paid, ask for the balance or bill the patient.",
     },
     c.isQueried && { tone: "warn", text: "Payer has a question. Answer to get paid." },
-    c.isRejected && { tone: "warn", text: "Rejected. Disagree? Ask for a reprocess." },
+    c.isRejected && { tone: "warn", text: c.appealUsed ? "Rejected. PMJAY allows one appeal, and it has been used." : "Rejected. Disagree? Ask for a reprocess." },
     c.asksError && { tone: "warn", text: `Couldn't reload the payer's asks: ${c.asksError}` },
     c.final.error && { tone: "warn", text: `Check failed, retrying: ${c.final.error}` },
     !c.finalId && c.discharge.error && { tone: "warn", text: `Check failed, retrying: ${c.discharge.error}` },
@@ -380,6 +385,8 @@ export default function ClaimsScreen({ ctx }) {
           : c.dischargeId
             ? "Sent"
             : "Not sent";
+
+  const lapsedScan = cashlessCase?.release_once && !cycle && (queryOpen || autoQuery || dischargeOpen || autoDischarge) ? <LapsedScan caseId={c.caseId} stage="Discharge" /> : null;
 
   const verdict = (
     <Verdict ctx={ctx} chip={chip[0]} chipTone={chip[1]} summary={summary} notes={notes} primary={primary} secondary={secondary} more={more}>
@@ -475,7 +482,7 @@ export default function ClaimsScreen({ ctx }) {
               discharge={draft?.discharge}
               rules={c.dischargeRules}
               admittedAt={draft?.admission_date}
-              locked={c.docsLocked}
+              locked={c.detailsLocked}
               onSaved={(remaining) => {
                 pane.setPicked("left");
                 c.setMissingFields(remaining);
@@ -798,7 +805,9 @@ export default function ClaimsScreen({ ctx }) {
         send={c.answerQuery}
         onSent={() => pane.setPicked("decision")}
         successMessage="Answer sent to the payer"
-      />
+      >
+        {lapsedScan}
+      </AnswerPayerQuery>
 
       {(dischargeOpen || autoDischarge) && (
         <DischargeResubmitDrawer
@@ -807,12 +816,14 @@ export default function ClaimsScreen({ ctx }) {
             setDischargeOpen(false);
             dismissAuto();
           }}
-          queried={c.dischargeQueried}
+          queried={c.dischargeAsked}
           notes={c.dischargeView.notes}
           items={approvedLines.length ? approvedLines : draft?.items}
           planLocked={approvedLines.length > 0}
           send={c.resubmitDischarge}
-        />
+        >
+          {lapsedScan}
+        </DischargeResubmitDrawer>
       )}
 
       {(releaseOpen || autoRelease) && (

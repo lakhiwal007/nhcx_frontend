@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { AlertCircle, FileText } from "lucide-react";
 import { api } from "../../api";
 import { taskHelp, taskLabel, taskScreen } from "../../domain/tasks";
@@ -42,8 +41,6 @@ export default function TaskDrawer({ task, open, onClose, onDone, allFacilitiesM
   const isAckFailure = type === "review_payment_ack_failure";
   const paymentRef = task?.action?.payload_hint?.payment_reference;
   const isOpen = !!task && task.status !== "completed";
-  const [withdrawnFor, setWithdrawnFor] = useState(null);
-  const withdrawn = withdrawnFor != null && withdrawnFor === taskId;
 
   const retry = useSend(
     async () => {
@@ -57,18 +54,15 @@ export default function TaskDrawer({ task, open, onClose, onDone, allFacilitiesM
 
   const withdraw = useSend(
     async () => {
-      if (!withdrawn) {
-        const res = await api.cancelPreauth({
-          cashless_case_id: task.cashless_case_id,
-          reason: "payer-changed",
-          description: "Case moved to a different payer.",
-        });
-        if (!(res?.correlation_id || res?.status === "submitted")) throw new Error(res?.message || "The pre-auth could not be withdrawn. Try again.");
-        setWithdrawnFor(taskId);
-      }
-      await api.completeTask(taskId, { note: "Withdrawn with the previous payer" });
+      const res = await api.cancelPreauth({
+        cashless_case_id: task.cashless_case_id,
+        reason: "administrativeerror",
+        description: "Case moved to a different payer.",
+      });
+      if (!(res?.correlation_id || res?.status === "submitted")) throw new Error(res?.message || "The pre-auth could not be withdrawn. Try again.");
+      return res;
     },
-    { success: "Pre-auth withdrawn from the previous payer", onDone },
+    { success: "Withdrawal sent to the previous payer", onDone },
   );
 
   const complete = useSend(
@@ -111,7 +105,7 @@ export default function TaskDrawer({ task, open, onClose, onDone, allFacilitiesM
     </Button>
   ) : isOpen && isSupersededCancel ? (
     <Button write variant="primary" disabled={busy || allFacilitiesMode} onClick={withdraw.run}>
-      {withdraw.busy ? "Withdrawing…" : withdrawn ? "Mark the withdrawal done" : "Withdraw from the previous payer"}
+      {withdraw.busy ? "Withdrawing…" : "Withdraw from the previous payer"}
     </Button>
   ) : (
     <Button variant="primary" onClick={openCase}>

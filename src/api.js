@@ -5,6 +5,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { enrichPayrMessage, describePayrError } from "./api/payrErrors.js";
 import { toast } from "./lib/toast";
+import { ALL_FACILITIES_MODE_KEY, PROVIDER_ID_KEY, readFacility } from "./lib/facilityStore";
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 const mockDiscoveries = [];
@@ -19,7 +20,7 @@ const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // A read-only global admin works in the cross-facility view, sending no
 // X-Provider-Id at all even if a facility is still saved in localStorage from
 // a prior session - this flag suppresses it. App.jsx sets it from /session.
-export const ALL_FACILITIES_MODE_KEY = "nhcx_all_facilities_mode";
+export { ALL_FACILITIES_MODE_KEY };
 
 // Which nav paradigm the shell renders: "A" (dark rail sidebar) or "B" (dark
 // top command-bar + breadcrumb strip). Purely a presentation preference.
@@ -32,8 +33,8 @@ export const THEME_KEY = "nhcx_theme";
 export const SIDEBAR_COLLAPSED_KEY = "nhcx_sidebar_collapsed";
 
 const getProviderHeader = () => {
-  if (localStorage.getItem(ALL_FACILITIES_MODE_KEY) === "true") return {};
-  const code = localStorage.getItem("nhcx_default_provider_id");
+  if (readFacility(ALL_FACILITIES_MODE_KEY) === "true") return {};
+  const code = readFacility(PROVIDER_ID_KEY);
   return code ? { "X-Provider-Id": code } : {};
 };
 
@@ -911,6 +912,7 @@ const mockPreauthAnswer = (res) => {
   if (key === "rejected") return { ...res, ...note("The USG abdomen report is missing."), decision: "REJECTED", items: [], totals: {} };
   if (key === "cancelled") return { ...res, decision: "CANCELLED" };
   if (key === "failed") return { correlation_id: res.correlation_id, status: "failed", error_message: "The payer could not be reached." };
+  if (key === "given_up") return { correlation_id: res.correlation_id, status: "failed", errors: [{ code: "NO_ANSWER", message: "No answer came from the payer, so the hospital gave up on this request." }] };
   if (key === "not_found") return { correlation_id: res.correlation_id, status: "not_found" };
   if (key === "unknown") return { ...res, decision: "UNKNOWN" };
   if (key === "ambiguous") return { ...res, outcome: "error" };
@@ -989,10 +991,10 @@ const mockClaimStatus = (res) => {
 // forces an eligibility answer on a case still at that step.
 const mockCeState = (status) => {
   const enKey = mockEnhancementKey();
-  const legs = mockApprovalKey() === "read_only" || enKey === "claim_sent" ? { claim: "submitting" } : enKey === "queried" ? { preauth: "queried" } : null;
+  const legs = mockApprovalKey() === "read_only" || enKey === "claim_sent" ? { claim: "submitting" } : enKey === "queried" ? { preauth: "queried" } : mockApprovalKey() === "given_up" ? { preauth: "error" } : null;
   const treatment = mockTreatment();
   const planned = treatment ? { treatment, admission_days_allowed: 2, enhancement_blocked: { code: "PAYR-1245", codes: [treatment[0].code], message: `${treatment[0].code} is approved and allows no enhancement.` } } : {};
-  const res = { ...planned, plan_checks: mockRules("eligibility"), ...mockPayCase(mockReprocessCase(mockClaimCase(legs ? { ...status, legs: { ...status.legs, ...legs } } : status))), held_tasks: mockHeldTasks() };
+  const res = { ...planned, plan_checks: mockRules("eligibility"), ...mockPayCase(mockReprocessCase(mockClaimCase(legs ? { ...status, legs: { ...status.legs, ...legs } } : status))), held_tasks: mockHeldTasks(), ...(mockApprovalKey() === "given_up" ? { preauth_given_up: true, preauth_status: null } : {}) };
   const key = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("ce") : null;
   if (!key) return res;
   const open = { ...res, current_step: "insurance_and_eligibility", next_actions: ["refresh", "prepare_preauth"] };

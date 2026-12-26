@@ -10,6 +10,12 @@ import { buildClaimChecklist } from "../../components/case/claim/claimChecklist"
 
 const POLL_INTERVAL_MS = 7000;
 const HIS_BLOCKERS = new Set(["diagnoses", "items", "preauth_ref"]);
+const PREAUTH_BLOCKS = {
+  submitting: "Wait for the payer's answer on the pre-auth.",
+  cancelling: "Wait for the payer's answer on the cancellation.",
+  cancelled: "The pre-auth was cancelled, so no claim can be sent on it.",
+  rejected: "The payer rejected the pre-auth, so no claim can be sent on it.",
+};
 const CLAIM_TERMINAL = new Set(["complete", "not_found", "failed"]);
 
 const answerBody = (answer) =>
@@ -167,6 +173,11 @@ export function useClaimWorkflow(ctx, { navState = {}, biometric = null, locked 
   const dischargeWaiting = !!dischargeId && discharge.phase === "waiting";
   const dischargeIntimation = cashlessCase?.discharge_intimation !== false;
 
+  const legs = cashlessCase?.legs;
+  const dischargeAsked = dischargeQueried || (dischargeFailed && legs?.discharge === "queried");
+  const dischargeToCorrect = dischargeRejected || (dischargeFailed && legs?.discharge === "rejected");
+  const preauthBlock = PREAUTH_BLOCKS[legs?.preauth] || null;
+
   const claimView = verdictFor(final.data);
   const decisionEvent = [...(timelineEvents || [])].reverse().find((e) => e.workflow === "claim" && e.decision && !e.detail?.refused && !String(e.detail?.workflow_type || "").startsWith("discharge"));
   const provenance = decisionEvent ? { ...decisionEvent.decision, nhcx_workflow_id: decisionEvent.nhcx_workflow_id } : null;
@@ -184,9 +195,10 @@ export function useClaimWorkflow(ctx, { navState = {}, biometric = null, locked 
   const isQueried = claimView.decision === "QUERIED";
   const isRejected = claimView.decision === "REJECTED";
   const settledGross = moneyLedger?.settlement?.gross;
-  const releaseAnswer = release.data?.answer || caseRecord?.release?.answer || null;
-  const releaseCanRepeat = !releaseId || release.data?.status === "failed" || caseRecord?.release?.status === "failed" || (releaseAnswer === "refused" && !cashlessCase?.release_once);
+  const claimAsked = isQueried || (finalFailed && legs?.claim === "queried");
+  const appealUsed = !!cashlessCase?.release_once && !!caseRecord?.reprocess && caseRecord.reprocess.status !== "error";
   const releaseOwed = cashlessCase?.release_cap ?? (settledGross != null && claimRequested != null ? Math.max(0, claimRequested - settledGross) : 0);
+  const canRelease = (isApproved || isPartial) && !cashlessCase?.release_blocked && releaseOwed > 0;
 
   const justification = [
     ["Chief complaints", draft?.chief_complaints],
@@ -197,6 +209,7 @@ export function useClaimWorkflow(ctx, { navState = {}, biometric = null, locked 
   ].filter(([, codes]) => codes?.length > 0);
 
   const docsLocked = locked || finalSent;
+  const detailsLocked = docsLocked || (["submitting", "unclear", "approved", "partial"].includes(legs?.discharge) && dischargeMissing.length === 0);
   const groups = buildClaimChecklist({
     biometric,
     patientMissing: patientContextMissing.length,
@@ -234,7 +247,7 @@ export function useClaimWorkflow(ctx, { navState = {}, biometric = null, locked 
   const blockers = groups.flatMap((g) => g.rows).filter((r) => r.blocks);
   const dischargeBlockers = blockers.filter((r) => r.id !== "bill" || hisBlockers.length > 0);
   const dischargeNext = dischargeIntimation && !finalId && (!dischargeId || dischargeFailed);
-  const finalAllowed = !dischargeQueried && !dischargeRejected && !dischargeWaiting;
+  const finalAllowed = !dischargeAsked && !dischargeToCorrect && !dischargeWaiting;
   const canSend = missingFields.length === 0 && hasPreauthRef && !hasMissingDocs;
 
   const sendDischarge = useSend(
@@ -277,12 +290,12 @@ export function useClaimWorkflow(ctx, { navState = {}, biometric = null, locked 
         ...(claimId ? { claim_id: claimId } : {}),
         ...(items?.length > 0 ? { items } : {}),
         ...(attached.length > 0 ? { supporting_documents: attached } : {}),
-        ...(dischargeQueried && answer?.trim() ? answerBody(answer.trim()) : {}),
+        ...(dischargeAsked && answer?.trim() ? answerBody(answer.trim()) : {}),
       });
       updateCaseState({ dischargeCorrelationId: res.correlation_id });
       return res;
     },
-    { success: dischargeQueried ? "Answer sent to the payer" : "Discharge claim sent again", onDone: onDischargeSent },
+    { success: dischargeAsked ? "Answer sent to the payer" : "Discharge claim sent again", onDone: onDischargeSent },
   );
 
   const askGateway = useSend(
@@ -354,8 +367,14 @@ export function useClaimWorkflow(ctx, { navState = {}, biometric = null, locked 
     releaseOwed,
     releaseId,
     release,
-    releaseCanRepeat,
+    canRelease,
+    claimAsked,
+    appealUsed,
+    dischargeAsked,
+    dischargeToCorrect,
+    preauthBlock,
     docsLocked,
+    detailsLocked,
     groups,
     blockers,
     dischargeBlockers,

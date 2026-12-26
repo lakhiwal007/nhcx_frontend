@@ -12,6 +12,7 @@ export default function ReleaseDrawer({ open, onClose, owed, againstApproved, in
   const documents = useCaseDocuments(null, { seed: PROOF });
   const overLimit = owed > 0 && Number(amount) > owed;
   const valid = Number(amount) > 0 && !overLimit;
+  const proven = documents.attached.length > 0;
   const close = () => {
     release.reset();
     onClose();
@@ -32,7 +33,8 @@ export default function ReleaseDrawer({ open, onClose, owed, againstApproved, in
             type="button"
             className="cv-btn is-primary"
             aria-busy={release.busy}
-            disabled={release.busy || !valid}
+            disabled={release.busy || !valid || !proven}
+            title={valid && !proven ? "Attach the proof first." : undefined}
             onClick={() =>
               release.run({ amount, note, documents: documents.attached }).then((res) => {
                 if (res) {

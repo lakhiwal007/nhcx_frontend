@@ -195,6 +195,7 @@ export const taskNavState =(task) => ({
   claim_id: task.claim_id,
   cashless_case_id: task.cashless_case_id,
   preauthCorrelationId: task.workflow === "preauth" ? task.correlation_id : undefined,
+  messageId: task.task_type === "review_communication" ? task.correlation_id : undefined,
   openAction: entry(task.task_type)?.openAction ? task.task_type : undefined,
   tab: task.task_type?.includes("discharge") ? "discharge" : task.task_type?.includes("final") ? "final" : undefined,
   from: "/work-queue",

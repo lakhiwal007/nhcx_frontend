@@ -22,6 +22,7 @@ export default function AnswerPayerQuery({
   successMessage = "Answer sent to the payer",
   intro,
   answerLabel = "Your answer",
+  children,
 }) {
   const ids = useId();
   const [answer, setAnswer] = useState("");
@@ -109,6 +110,7 @@ export default function AnswerPayerQuery({
           ))}
         </section>
       )}
+      {children}
       {error && (
         <div className="cv-notice is-bad cv-drawer-note" role="alert">
           <div className="cv-notice-body">{error}</div>

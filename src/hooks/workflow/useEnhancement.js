@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, markHandled } from "../../api";
 import { useSend } from "../util/useSend";
 import { useCaseDocuments } from "../case/useCaseDocuments";
-import { CLAIM_WITH_PAYER } from "../../components/case/frame/caseStages";
+import { claimSent } from "../../components/case/frame/caseStages";
 import { usePlannedPackages } from "./useEligibility";
 import { packageChoice, packageRow, parentsOf, implantsOf, pickBarred, limitAsk, rulesOf, tierAsk } from "../../components/eligibility/packageChoice";
 
 const HIS_BLOCKERS = new Set(["diagnoses", "items", "preauth_ref"]);
 export const REVISED_ESTIMATE = { category: "revised_estimate", name: "Revised estimate", code: "REVISED_ESTIMATE", optional: true };
+
+const EMPTY_FORM = { leftOutLines: {}, lineEdits: {}, uncheckedProcedures: {}, reason: "", picked: [] };
 
 const itemKey = (item) => item.service_code ?? item.service_name;
 const procKey = (proc) => proc.code ?? proc.name;
@@ -15,7 +17,7 @@ const procKey = (proc) => proc.code ?? proc.name;
 export function unavailableReason(legs, closed = false, shut = closed) {
   if (shut) return "Case closed. Reopen to enhance.";
   if (closed) return "Claim settled. Can't enhance.";
-  if (CLAIM_WITH_PAYER.includes(legs?.claim)) return "Claim sent. Can't enhance.";
+  if (claimSent(legs)) return "Claim sent. Can't enhance.";
   if (legs?.preauth === "queried") return "Answer the open query first.";
   if (legs?.preauth === "submitting" || legs?.preauth === "cancelling") return "Wait for the payer's answer.";
   if (legs?.preauth === "cancelled") return "This pre-auth was cancelled, so it cannot be enhanced.";
@@ -23,7 +25,7 @@ export function unavailableReason(legs, closed = false, shut = closed) {
 }
 
 export function useEnhancement(ctx, { onSent } = {}) {
-  const { caseState, updateCaseState, cashlessCase, setDraftFiles, caseClosed, caseShut } = ctx;
+  const { caseState, updateCaseState, cashlessCase, draftFiles, setDraftFiles, caseClosed, caseShut } = ctx;
   const { cashless_case_id, claim_id } = caseState;
   const anchor = cashless_case_id || claim_id || null;
   const filesKey = anchor ? `${anchor}:enhancement` : null;
@@ -64,10 +66,21 @@ export function useEnhancement(ctx, { onSent } = {}) {
   }, [preview]);
   const documents = useCaseDocuments(ctx, { key: filesKey, seed });
 
-  const [leftOutLines, setLeftOutLines] = useState({});
-  const [lineEdits, setLineEdits] = useState({});
-  const [uncheckedProcedures, setUncheckedProcedures] = useState({});
-  const [reason, setReason] = useState("");
+  const formKey = filesKey ? `${filesKey}:form` : "enhancement:form";
+  const { leftOutLines, lineEdits, uncheckedProcedures, reason, picked } = { ...EMPTY_FORM, ...draftFiles?.[formKey] };
+  const changeForm = useCallback(
+    (field, next) =>
+      setDraftFiles(formKey, (prev) => {
+        const form = { ...EMPTY_FORM, ...prev };
+        return { ...form, [field]: typeof next === "function" ? next(form[field]) : next };
+      }),
+    [formKey, setDraftFiles],
+  );
+  const setLeftOutLines = (next) => changeForm("leftOutLines", next);
+  const setLineEdits = (next) => changeForm("lineEdits", next);
+  const setUncheckedProcedures = (next) => changeForm("uncheckedProcedures", next);
+  const setReason = (next) => changeForm("reason", next);
+  const setPicked = (next) => changeForm("picked", next);
   const reasonRequired = !!preview?.reason_required;
   const missingReason = reasonRequired && !reason.trim();
 
@@ -129,7 +142,6 @@ export function useEnhancement(ctx, { onSent } = {}) {
   const removePackage = (line) => setPackages.run(liveLines.filter((held) => held.line_no !== line.line_no).map(lineRow));
   const planCorrelationId = preview?.plan_correlation_id || null;
   const plannedPackages = usePlannedPackages(planCorrelationId, [...new Set(liveLines.map((line) => String(line.code ?? "")).filter((c) => c.length >= 2))]);
-  const [picked, setPicked] = useState([]);
   const [implantFor, setImplantFor] = useState("");
   const heldChoices = liveLines.map((line) => ({
     code: line.code,
@@ -184,7 +196,7 @@ export function useEnhancement(ctx, { onSent } = {}) {
         ...(reason.trim() && { enhancement_reason: reason.trim() }),
       });
       if (filesKey) setDraftFiles(filesKey, []);
-      setReason("");
+      setDraftFiles(formKey, null);
       updateCaseState({ preauthCorrelationId: res.correlation_id, preauthDecision: null });
       return res;
     },

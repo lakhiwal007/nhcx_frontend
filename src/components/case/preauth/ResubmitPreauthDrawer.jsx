@@ -22,6 +22,7 @@ export default function ResubmitPreauthDrawer({ open, onClose, ctx, preauthRef, 
     },
   });
   const swap = usePackageSwap(ctx, { treatment: d.draft?.treatment, reload: d.reload });
+  const byPackage = d.draft?.treatment?.length > 0;
   const gate = useSendGate({ caseId: d.caseId, waived: d.warnAsks, label: "Pre-auth resubmission", onSend: d.send.run });
   const rows = d.groups.flatMap((g) => g.rows);
   const blockers = rows.filter((r) => r.blocks);
@@ -125,7 +126,8 @@ export default function ResubmitPreauthDrawer({ open, onClose, ctx, preauthRef, 
                       Change packages
                     </button>
                   )}
-                  {d.edited.items && (
+                  {byPackage && <span className="cv-card-meta">Set by the packages.</span>}
+                  {d.edited.items && !byPackage && (
                     <span className="cv-card-tools">
                       <button type="button" className="cv-link" onClick={d.resetItems}>
                         Reset to hospital record
@@ -133,7 +135,7 @@ export default function ResubmitPreauthDrawer({ open, onClose, ctx, preauthRef, 
                     </span>
                   )}
                 </div>
-                <LinesEditor items={d.displayItems} total={d.effectiveTotal} unspecifiedCodes={d.unspecifiedCodes} onPick={d.pickItemCode} onChange={d.updateItem} />
+                <LinesEditor items={d.displayItems} total={d.effectiveTotal} unspecifiedCodes={d.unspecifiedCodes} locked={byPackage} onPick={d.pickItemCode} onChange={d.updateItem} />
               </section>
             )}
             {tab === "diagnosis" && (

@@ -439,6 +439,17 @@ function Card({ caseId, stage, readOnly, onVerified, onCard, reload }) {
   );
 }
 
+export function LapsedScan({ caseId, stage }) {
+  const [card, setCard] = useState(null);
+  const lapsed = !!card && !card.current && card.latest?.status === "verified";
+  if (!caseId) return null;
+  return (
+    <div hidden={!lapsed} className="cv-drawer-note">
+      <BiometricCard caseId={caseId} stage={stage} onCard={setCard} />
+    </div>
+  );
+}
+
 export default function BiometricCard({ caseId, stage, readOnly, onVerified, onCard, reload }) {
   if (!caseId) return null;
   return <Card key={`${caseId}-${stage}`} caseId={caseId} stage={stage} readOnly={readOnly} onVerified={onVerified} onCard={onCard} reload={reload} />;

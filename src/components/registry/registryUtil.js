@@ -47,7 +47,7 @@ export const admissionLabel = (v) => (v?.admission_no ? `Adm. no. ${v.admission_
 
 export const visitLabel = (v) => (!v ? null : isOpd(v) ? `OPD visit ${formatDate(v.started_at)}` : admissionLabel(v) || `Admission ${v.admission_id}`);
 
-export const isOpenCase = (c) => !!c && !isSettled(c) && !/CANCELLED/i.test(c.preauth_status || "") && c.status !== "superseded" && c.status !== "closed";
+export const isOpenCase = (c) => !!c && !isSettled(c) && !(c.legs ? c.legs.preauth === "cancelled" : /CANCELLED/i.test(c.preauth_status || "")) && c.status !== "superseded" && c.status !== "closed";
 
 export function admissionMoney(visit) {
   const invoices = visit?.invoices || [];

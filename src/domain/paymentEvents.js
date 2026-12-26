@@ -97,7 +97,7 @@ export function groupPaymentEvents(events = []) {
   const ordered = [...events].sort((a, b) => eventTime(a) - eventTime(b) || (Number(a.id) || 0) - (Number(b.id) || 0));
   const byReference = new Map();
   ordered.forEach((event) => {
-    const ref = `${isAdjustment(event) ? "adjustment" : "payment"}::${referenceOf(event)}`;
+    const ref = `${isAdjustment(event) ? "adjustment" : "payment"}::${event.claim_id ?? event.claim_reference ?? ""}::${referenceOf(event)}`;
     if (!byReference.has(ref)) byReference.set(ref, []);
     byReference.get(ref).push(event);
   });

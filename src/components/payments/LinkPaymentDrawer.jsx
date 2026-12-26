@@ -9,6 +9,7 @@ import { formatCaseRef, formatDate, formatMoney } from "../../lib/format.js";
 
 const OTHER = "__other__";
 
+const payerCode = (id) => String(id || "").split("@")[0].toLowerCase();
 const caseKey = (c) => String(c.cashless_case_id ?? c.id);
 
 function likelyCases(payment, list) {
@@ -33,6 +34,7 @@ export default function LinkPaymentDrawer({ payment, onClose, onLinked }) {
   const [choice, setChoice] = useState("");
   const [typed, setTyped] = useState("");
   const [done, setDone] = useState(false);
+  const [otherPayerOk, setOtherPayerOk] = useState(null);
 
   const [openedFor, setOpenedFor] = useState(null);
   if ((payment?.id ?? null) !== openedFor) {
@@ -65,7 +67,9 @@ export default function LinkPaymentDrawer({ payment, onClose, onLinked }) {
   ];
   const caseId = choice && choice !== OTHER ? Number(choice) : Number(typed.trim().replace(/^case-/i, ""));
   const valid = caseId > 0;
-  const chosen = cases.list.find((c) => caseKey(c) === choice);
+  const chosen = cases.list.find((c) => caseKey(c) === String(caseId || ""));
+  const otherPayer = !!chosen?.payer_id && !!payment?.payer_id && payerCode(chosen.payer_id) !== payerCode(payment.payer_id);
+  const confirmed = !otherPayer || otherPayerOk === caseKey(chosen);
   const likely = cases.loaded ? likelyCases(payment, cases.list) : [];
 
   const link = useSend(
@@ -96,7 +100,7 @@ export default function LinkPaymentDrawer({ payment, onClose, onLinked }) {
           <button type="button" className="cv-btn" onClick={close} disabled={link.busy}>
             Cancel
           </button>
-          <button type="button" className="cv-btn is-primary" disabled={!valid || link.busy} aria-busy={link.busy && !done} onClick={link.run}>
+          <button type="button" className="cv-btn is-primary" disabled={!valid || !confirmed || link.busy} aria-busy={link.busy && !done} onClick={link.run}>
             {done ? (
               <>
                 <svg className="cv-btn-tick" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg> Linked
@@ -142,6 +146,14 @@ export default function LinkPaymentDrawer({ payment, onClose, onLinked }) {
                 {formatCaseRef(chosen.cashless_case_id ?? chosen.id)} · {chosen.patient_name || chosen.child_name} · {chosen.policy_number || "no policy on record"}
                 {chosen.approved_amount != null ? ` · approved ${formatMoney(chosen.approved_amount)}` : ""}
               </div>
+            </div>
+          )}
+          {otherPayer && (
+            <div className="cv-notice is-warn">
+              <label className="cv-radio-label cv-notice-body">
+                <input type="checkbox" checked={confirmed} onChange={(e) => setOtherPayerOk(e.target.checked ? caseKey(chosen) : null)} />
+                <span>This case is with a different payer, {payerLabel(chosen.payer_id, chosen.payer_name)}. Link it anyway.</span>
+              </label>
             </div>
           )}
           {link.error && (

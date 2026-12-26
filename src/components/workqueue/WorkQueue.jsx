@@ -148,7 +148,8 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
 
   const retryAck = useSend(
     async (task) => {
-      await api.acknowledgePayment({ payment_reference: task.action?.payload_hint?.payment_reference });
+      const paymentId = task.metadata?.payment_id ?? task.action?.payload_hint?.payment_id;
+      await api.acknowledgePayment(paymentId ? { payment_id: paymentId } : { payment_reference: task.action?.payload_hint?.payment_reference });
       await reload();
     },
     { success: "Payment confirmation sent again" },

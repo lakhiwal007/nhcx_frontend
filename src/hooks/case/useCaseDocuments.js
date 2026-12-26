@@ -16,11 +16,13 @@ const merge = (seed, stored) => {
     const kept = d.code ? byCode.get(keyOf(d)) : null;
     return kept && isAttached(kept) ? { ...d, ...kept } : d;
   });
-  const extra = stored.filter((d) => d.custom && !merged.some((m) => up(m.code) === up(d.code)));
+  const listed = new Set(merged.map(keyOf));
+  const extra = stored.filter((d) => (d.custom || (isAttached(d) && !d.record_id)) && !listed.has(keyOf(d)));
   return [...merged, ...extra];
 };
 
 const EMPTY = [];
+const documentsFor = (base, stored) => (base === EMPTY ? stored || EMPTY : merge(base, stored));
 
 const sessionOf = (code) => {
   const match = /^SESSION-(\d+)$/i.exec(String(code || "").trim());
@@ -58,11 +60,11 @@ const toBody = (stage, d) => {
 export function useCaseDocuments(ctx, { key, seed, records, fetchRecord, maxBytes, persist } = {}) {
   const base = useMemo(() => (records?.length ? [...(seed || EMPTY), ...records.map((r) => ({ ...r, optional: true }))] : seed || EMPTY), [seed, records]);
   const stored = ctx?.draftFiles?.[key];
-  const [state, setState] = useState(() => ({ seed: base, documents: merge(base, stored) }));
+  const [state, setState] = useState(() => ({ seed: base, documents: documentsFor(base, stored) }));
   const [error, setError] = useState(null);
   const counter = useRef(0);
 
-  if (state.seed !== base) setState({ seed: base, documents: merge(base, stored) });
+  if (state.seed !== base && base !== EMPTY) setState({ seed: base, documents: merge(base, stored) });
 
   const documents = state.documents;
   const setDocuments = useCallback((updater) => {
@@ -122,13 +124,6 @@ export function useCaseDocuments(ctx, { key, seed, records, fetchRecord, maxByte
           setSaveError(err?.message || "The file was not saved. Attach it again.");
         },
       );
-    });
-    before.forEach((_, code) => {
-      if (now.has(code)) return;
-      next.delete(code);
-      api.removeDraftFile(persistCase, { stage: persistStage, code }).catch((err) => {
-        if (err) err.handled = true;
-      });
     });
     synced.current = next;
   }, [documents, loadKey, loaded, persistCase, persistStage]);
@@ -192,22 +187,42 @@ export function useCaseDocuments(ctx, { key, seed, records, fetchRecord, maxByte
 
   const addCustom = useCallback(() => addRow(), [addRow]);
 
+  const removeByCode = useCallback(
+    (code) => {
+      setDocuments((docs) => docs.filter((d) => d.code !== code));
+      if (!loadKey || !code) return;
+      synced.current?.delete(code);
+      setLoaded((prev) => (prev ? { ...prev, files: prev.files.filter((f) => f.code !== code) } : prev));
+      api.removeDraftFile(persistCase, { stage: persistStage, code }).catch((err) => {
+        if (err) err.handled = true;
+      });
+    },
+    [loadKey, persistCase, persistStage, setDocuments],
+  );
+
   const attachDropped = useCallback(
     async (file) => {
       try {
         const uploaded = await readFileAsAttachment(file, maxBytes ? { maxBytes } : {});
         const code = addRow({ name: file.name, ...uploaded });
-        return () => setDocuments((docs) => docs.filter((d) => d.code !== code));
+        return () => removeByCode(code);
       } catch {
         return null;
       }
     },
-    [maxBytes, addRow, setDocuments],
+    [maxBytes, addRow, removeByCode],
   );
 
   const rename = useCallback((index, name) => setDocuments((docs) => docs.map((d, i) => (i === index ? { ...d, name } : d))), [setDocuments]);
 
-  const remove = useCallback((index) => setDocuments((docs) => docs.filter((_, i) => i !== index)), [setDocuments]);
+  const remove = useCallback(
+    (index) => {
+      const doc = documents[index];
+      if (doc?.code) removeByCode(doc.code);
+      else setDocuments((docs) => docs.filter((_, i) => i !== index));
+    },
+    [documents, removeByCode, setDocuments],
+  );
 
   const partition = useCallback(
     (askCodes = []) => {

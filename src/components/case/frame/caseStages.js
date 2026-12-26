@@ -1,4 +1,4 @@
-import { formatMoney } from "../../../lib/format.js";
+import { formatCaseRef, formatMoney } from "../../../lib/format.js";
 import { payerLabel } from "../../../lib/payerNames";
 import { taskStep } from "../../../domain/tasks";
 import { isDischargeDecision } from "../../../domain/caseStatus.js";
@@ -47,6 +47,13 @@ export const POLICY_CHANGE_RESET = {
 // Claim leg states in which the backend refuses any further pre-auth send.
 export const CLAIM_WITH_PAYER = ["submitting", "queried", "unclear", "approved", "partial", "rejected"];
 
+export const claimSent = (legs) => CLAIM_WITH_PAYER.includes(legs?.claim) || CLAIM_WITH_PAYER.includes(legs?.discharge);
+
+const LEG_DECISIONS = { approved: "APPROVED", partial: "PARTIALLY_APPROVED", queried: "QUERIED", rejected: "REJECTED", cancelled: "CANCELLED" };
+const OPEN_PREAUTH = { submitting: "Waiting for the payer", cancelling: "Cancelling", unclear: "Unclear answer", error: "Not delivered" };
+
+export const standingDecision = (legs, known) => LEG_DECISIONS[legs?.preauth] ?? (OPEN_PREAUTH[legs?.preauth] ? null : known);
+
 export function stageInfo(path) {
   const core = CORE.find((s) => s.path === path);
   if (core) return { ...core, num: CORE.indexOf(core) + 1 };
@@ -94,11 +101,12 @@ export function landingStage(record = {}, { full = null, tasks } = {}) {
   const step = r.current_step || full?.current_step;
   const pDecision = up(preauth?.decision || r.preauth_status);
   const cDecision = up(claim?.decision || r.claim_decision);
+  const changePending = full?.legs?.preauth === "submitting" && !claimSent(full.legs);
   const cancellationPending = preauth?.purpose === "cancel" && preauth?.status === "pending";
   const nextActions = full?.next_actions || [];
 
   let dest;
-  if (cancellationPending) dest = "status";
+  if (cancellationPending || changePending) dest = "status";
   else if (PAID_STATES.has(up(claim?.payment_status || r.payment_status)) || PAYMENT_STEPS.has(step)) dest = "payment";
   else if ((cDecision === "APPROVED" || cDecision === "PARTIALLY_APPROVED") && full?.legs?.claim !== "draft") dest = "payment";
   else if (cDecision || claim?.correlation_id || r.claim_id || step === "claim_submitted" || step === "claim_decided") dest = "claim";
@@ -127,6 +135,8 @@ export const caseRules = (full) => ({
   answers_status_enquiry: full?.answers_status_enquiry,
   release_once: full?.release_once ?? false,
   release_cap: full?.release_cap ?? null,
+  release_blocked: full?.release_blocked ?? null,
+  superseded_by: full?.superseded_by ?? null,
   coverage_eligibility: full?.coverage_eligibility ?? null,
   held_tasks: full?.held_tasks ?? [],
   enhancement_blocked: full?.enhancement_blocked ?? null,
@@ -246,13 +256,19 @@ export function buildStages({ caseState, effectiveCase, preauthRef, preauthDecis
       if (decision === "PARTIALLY_APPROVED") return { done: true, note: approvedAmount ? `Partial ${approvedAmount}` : "Partially approved", tone: "approve" };
       if (decision === "REJECTED") return { done: true, note: "Rejected", tone: "urgent" };
       if (decision === "CANCELLED") return { done: true, note: "Cancelled", tone: "urgent" };
-      if (preauthStarted) return { done: false, note: "Waiting for the payer", tone: "wait", live: true };
+      const leg = effectiveCase.legs?.preauth;
+      if (leg === "error") return { done: false, inProgress: true, note: OPEN_PREAUTH.error, tone: "urgent", live: true };
+      if (preauthStarted) return { done: false, inProgress: true, note: OPEN_PREAUTH[leg] || OPEN_PREAUTH.submitting, tone: "wait", live: true };
       return { done: false, note: "" };
     })(),
     claim: (() => {
       const label = claimDecision ? String(claimDecision).replace(/_/g, " ") : "";
       const dischargeLeg = effectiveCase.legs?.discharge;
-      if (effectiveCase.legs?.claim === "error") return { done: false, note: "Claim send failed", tone: "urgent", live: true };
+      const claimLeg = effectiveCase.legs?.claim;
+      if (claimLeg === "submitting") return { done: false, inProgress: true, note: "Waiting for the payer", tone: "wait", live: true };
+      if (claimLeg === "queried") return { done: false, inProgress: true, note: "Query - answer needed", tone: "wait", live: true };
+      if (claimLeg === "unclear") return { done: false, inProgress: true, note: "Unclear answer", tone: "wait", live: true };
+      if (claimLeg === "error") return { done: false, note: "Claim send failed", tone: "urgent", live: true };
       if (dischargeLeg === "submitting") return { done: false, inProgress: true, note: "Discharge with the payer", tone: "wait", live: true };
       if (dischargeLeg === "error") return { done: false, note: "Discharge send failed", tone: "urgent", live: true };
       if (isDischargeDecision(effectiveCase)) {
@@ -264,6 +280,7 @@ export function buildStages({ caseState, effectiveCase, preauthRef, preauthDecis
       // Money already settled means the payer decided the claim, even when the
       // decision itself isn't on this case record.
       if (paymentDone) return { done: true, note: "Decided · paid", tone: "approve" };
+      if (claimLeg === "draft") return { done: false, note: "" };
       return { done: false, note: claimSubmitted ? "Awaiting decision" : "", tone: claimSubmitted ? "wait" : undefined };
     })(),
     payment: (() => {
@@ -292,11 +309,12 @@ export function buildStages({ caseState, effectiveCase, preauthRef, preauthDecis
     visible.push({ ...stage, ...meta[stage.id], num: i + 1, branch: false });
     if (stage.id === "status") {
       const claimLeg = effectiveCase.legs?.claim;
-      const claimWithPayer = CLAIM_WITH_PAYER.includes(claimLeg);
+      const claimWithPayer = claimSent(effectiveCase.legs);
       if ((decision === "APPROVED" || decision === "PARTIALLY_APPROVED") && !paymentDone && !claimWithPayer && (!effectiveCase.enhancement_blocked || currentPath === BRANCHES.enhancement.path)) {
         visible.push({ ...BRANCHES.enhancement, branch: true, done: false, note: "Optional", tone: "live" });
       }
-      const claimRejected = claimLeg ? claimLeg === "rejected" : /reject|denied/i.test(String(claimDecision || ""));
+      const appealUsed = !!effectiveCase.release_once && !!effectiveCase.reprocess && effectiveCase.reprocess.status !== "error";
+      const claimRejected = !appealUsed && (claimLeg ? claimLeg === "rejected" : /reject|denied/i.test(String(claimDecision || "")));
       if (claimRejected) {
         visible.push({ ...BRANCHES.reprocess, branch: true, done: false, note: "Action available", tone: "wait", live: true });
       } else if (effectiveCase.reprocess) {
@@ -350,22 +368,28 @@ export function lockFor(record, stage, { readOnly = false, closed = false } = {}
   const r = record || {};
   const viewOnly = !!readOnly;
   const shut = r.status === "closed";
-  const settled = !!closed || shut;
+  const replaced = r.status === "superseded";
+  const settled = !!closed || shut || replaced;
   const reopened = (stage === "prep" || stage === "review") && preauthReopened(r);
   const forward = reopened ? null : STEP_FORWARD_ROUTE[r.current_step] || null;
   const movedOnTo = forward && stage && !routeAtOrAfter(stage, forward) ? forward : null;
-  const claimWithPayer = PREAUTH_STAGES.has(stage) && CLAIM_WITH_PAYER.includes(r.legs?.claim);
+  const claimWithPayer = PREAUTH_STAGES.has(stage) && claimSent(r.legs);
+  const policyFixed = stage === "payer" && claimSent(r.legs);
   const movedOnLabel = movedOnTo ? STEP_FORWARD_LABEL[movedOnTo] || movedOnTo : null;
   const reason = viewOnly
     ? "This account can view only."
     : settled
       ? shut
         ? "The case is closed."
-        : "The case is settled."
+        : replaced
+          ? `Replaced by ${r.superseded_by ? formatCaseRef(r.superseded_by) : "a newer case"}.`
+          : "The case is settled."
       : movedOnTo
         ? `The case has moved on to ${movedOnLabel}.`
         : claimWithPayer
           ? "Claim sent. The pre-auth is locked."
-          : null;
-  return { locked: !!reason, reason, movedOnTo, movedOnLabel, viewOnly, settled, claimWithPayer };
+          : policyFixed
+            ? "Claim sent. The policy can't be changed."
+            : null;
+  return { locked: !!reason, reason, movedOnTo, movedOnLabel, viewOnly, settled, claimWithPayer, policyFixed };
 }

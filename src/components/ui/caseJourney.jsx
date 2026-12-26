@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { resolveCaseStatus, STAGES, caseStep, stageIndex, isSettled, needsAttention } from "../../domain/caseStatus.js";
+import { resolveCaseStatus, STAGES, caseStep, stageIndex, isSettled, isRejectedCase, needsAttention } from "../../domain/caseStatus.js";
 
 export function CaseStatusChip({ claim }) {
   const cfg = resolveCaseStatus({ ...claim, current_step: caseStep(claim) });
@@ -26,7 +26,7 @@ export function CaseStatusChip({ claim }) {
 export function StageTrack({ claim }) {
   const idx = stageIndex(claim);
   const settled = isSettled(claim);
-  const rejected = /REJECTED/i.test(`${claim.claim_decision || ""} ${claim.preauth_status || ""}`);
+  const rejected = isRejectedCase(claim);
   const tone = settled ? "is-done" : rejected ? "is-error" : needsAttention(claim) ? "is-warn" : "is-current";
   return (
     <div className="cc-stage" title={`${STAGES[idx].label} · stage ${idx + 1} of ${STAGES.length}`}>

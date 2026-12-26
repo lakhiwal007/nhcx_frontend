@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Building2, Plus, Edit2, RefreshCw, Sun, Moon, PanelLeft, PanelTop, ArrowRight } from "lucide-react";
-import { api, markHandled, ALL_FACILITIES_MODE_KEY } from "../../api";
+import { api, markHandled } from "../../api";
+import { ALL_FACILITIES_MODE_KEY, FACILITY_NAME_KEY, PROVIDER_ID_KEY, readFacility, writeFacility } from "../../lib/facilityStore";
 import { getDeepLinkClinicId } from "../../lib/sessionBootstrap";
 import { useSend } from "../../hooks/util/useSend";
 import { Button, EmptyState, LoadingBlock } from "../ui/Common";
@@ -42,23 +43,6 @@ function Segmented({ value, options, onPick }) {
   );
 }
 
-const readStored = (key) => {
-  try {
-    return localStorage.getItem(key) || "";
-  } catch {
-    return "";
-  }
-};
-
-const writeStored = (key, value) => {
-  try {
-    if (value == null) localStorage.removeItem(key);
-    else localStorage.setItem(key, value);
-  } catch {
-    return;
-  }
-};
-
 
 export default function Settings({ readOnly = false, manageableFacilityCodes = [], managesAnyFacility = false, nhcxEnvironment = "sandbox", sessionFacilities = null, sessionUserId = null, sessionUserName = null, onSessionRefresh, allFacilitiesMode = false, theme = "light", onToggleTheme, layoutDirection = "B", onToggleLayoutDirection }) {
   const navigate = useNavigate();
@@ -77,7 +61,7 @@ export default function Settings({ readOnly = false, manageableFacilityCodes = [
   const [rotate, setRotate] = useState(null);
   const [opening, setOpening] = useState(null);
   const [openError, setOpenError] = useState(null);
-  const [activeCode, setActiveCode] = useState(() => readStored("nhcx_default_provider_id"));
+  const [activeCode, setActiveCode] = useState(() => readFacility(PROVIDER_ID_KEY) || "");
   const [adminCode, setAdminCode] = useState(null);
   const [deskTab, setDeskTab] = useState("you");
 
@@ -174,9 +158,9 @@ export default function Settings({ readOnly = false, manageableFacilityCodes = [
   const errorCount = Object.keys(errors).length;
 
   const pickFacility = (facility) => {
-    writeStored("nhcx_default_provider_id", facility.hcx_participant_code);
-    writeStored("nhcx_default_facility_name", facility.name || "");
-    writeStored(ALL_FACILITIES_MODE_KEY, null);
+    writeFacility(PROVIDER_ID_KEY, facility.hcx_participant_code);
+    writeFacility(FACILITY_NAME_KEY, facility.name || "");
+    writeFacility(ALL_FACILITIES_MODE_KEY, null);
     window.dispatchEvent(new CustomEvent("provider-changed"));
     setActiveCode(facility.hcx_participant_code);
   };

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { Paperclip, Send, RefreshCw, MessageSquare } from "lucide-react";
 import { api, markHandled } from "../../api";
 import { Button, SkeletonTable, TablePagination, Tip } from "../ui/Common";
@@ -33,7 +34,8 @@ export default function Communications({ allFacilitiesMode = false }) {
   const [reloadKey, setReloadKey] = useState(0);
   const [search, setSearch] = useState("");
   const [payerFilter, setPayerFilter] = useState("");
-  const [selected, setSelected] = useState(null);
+  const location = useLocation();
+  const [selected, setSelected] = useState(location.state?.messageId ?? null);
   const [sendOpen, setSendOpen] = useState(false);
   const [sortBy, setSortBy] = useState("newest");
   const [page, setPage] = useState(0);

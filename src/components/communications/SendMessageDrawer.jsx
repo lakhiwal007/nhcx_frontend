@@ -80,7 +80,7 @@ export default function SendMessageDrawer({ open, onClose, defaultPayerId = "", 
     }
   };
 
-  const canSend = !!payerId.trim() && !!effectiveReference.trim() && !!reasonCode && !send.busy;
+  const canSend = !!payerId.trim() && !!effectiveReference.trim() && !!reasonCode && (!!message.trim() || attachments.length > 0) && !send.busy;
   const close = () => {
     send.reset();
     onClose();

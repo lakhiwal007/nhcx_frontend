@@ -10,7 +10,7 @@ import { payerLabel } from "../../lib/payerNames";
 import RowMenu from "./RowMenu";
 import { useMediaQuery } from "../../hooks/util/useMediaQuery";
 import { formatMoney, formatDate, formatRelative, formatCaseRef } from "../../lib/format.js";
-import { stageIndex, isSettled, isClosedCase, needsAttention } from "../../domain/caseStatus.js";
+import { activeLeg, stageIndex, isSettled, isClosedCase, needsAttention } from "../../domain/caseStatus.js";
 import { taskLabel } from "../../domain/tasks";
 import { CaseStatusChip, StageTrack } from "../ui/caseJourney";
 
@@ -36,9 +36,15 @@ const hasTask = (claim, type) => claim.pending_tasks?.some((t) => t.task_type ==
 
 function rowActions(claim) {
   const actions = [];
+  const waiting = ["submitting", "cancelling"].includes(activeLeg(claim)?.state);
+  const preauthQueried = claim.legs ? claim.legs.preauth === "queried" : claim.preauth_status === "QUERIED";
   if (hasTask(claim, "review_payment_ack_failure")) actions.push({ label: "Confirm the payment again", route: "payment" });
   if (hasTask(claim, "review_payment_adjustment")) actions.push({ label: "Check the adjustment", route: "payment" });
   const dischargeOnly = hasTask(claim, "resubmit_discharge_claim") || (hasTask(claim, "submit_final_claim") && !claim.payment_status);
+  if (waiting) {
+    const { leg } = activeLeg(claim);
+    return [...actions, leg === "preauth" ? { label: "View the pre-auth", route: "status" } : { label: "View the claim", route: "claim" }];
+  }
   if (claim.claim_decision && dischargeOnly) {
     if (hasTask(claim, "resubmit_discharge_claim")) actions.push({ label: claim.claim_decision === "QUERIED" ? "Answer the discharge query" : "Resend the discharge claim", route: "claim" });
     else actions.push({ label: "Send the final claim", route: "claim" });
@@ -51,7 +57,7 @@ function rowActions(claim) {
     else if (claim.use_type === "claim" || claim.claim_id) actions.push({ label: "Ask for a reprocess", route: "reprocess" });
     else actions.push({ label: "Resubmit the pre-auth", route: "status", openAction: "resubmit_preauth" });
   }
-  if (claim.preauth_status === "QUERIED" && claim.claim_decision == null) actions.push({ label: "Answer the pre-auth query", route: "status", openAction: "respond_preauth_query" });
+  if (preauthQueried && claim.claim_decision == null) actions.push({ label: "Answer the pre-auth query", route: "status", openAction: "respond_preauth_query" });
   if (claim.payment_status || claim.claim_decision === "APPROVED" || claim.claim_decision === "PARTIALLY_APPROVED") actions.push({ label: "View payment", route: "payment" });
   if (claim.use_type === "claim") actions.push({ label: "View claim", route: "claim" });
   if (hasTask(claim, "submit_preauth")) actions.push({ label: "Send the pre-auth", route: "review" });
@@ -162,7 +168,7 @@ export default function Dashboard({ allFacilitiesMode = false }) {
   const urlStage = params.get("stage") || "all";
 
   const urlKey = `${urlQuery}|${urlCase}`;
-  const [data, setData] = useState({ key: -1, claims: null, total: null, error: null });
+  const [data, setData] = useState({ key: null, claims: null, total: null, error: null });
   const [reloadKey, setReloadKey] = useState(0);
   const [stage, setStage] = useState(() => (STAGE_TABS.some((t) => t.key === urlStage) ? urlStage : "all"));
   const [attentionOnly, setAttentionOnly] = useState(false);
@@ -176,7 +182,9 @@ export default function Dashboard({ allFacilitiesMode = false }) {
   const setSearch = (value) => setSync((prev) => ({ ...prev, search: value, caseFilter: "" }));
   const claims = data.claims;
   const totalCount = data.total;
-  const loading = data.key !== reloadKey;
+  const wanted = caseFilter ? formatCaseRef(caseFilter) : search.trim();
+  const loadKey = `${reloadKey}|${wanted}`;
+  const loading = data.key !== loadKey;
   const loadError = data.error;
   const [navigating, setNavigating] = useState({});
   const [navError, setNavError] = useState(null);
@@ -191,20 +199,23 @@ export default function Dashboard({ allFacilitiesMode = false }) {
 
   useEffect(() => {
     let cancelled = false;
-    api
-      .getDashboardClaims({ limit: 200 })
-      .then((res) => {
-        if (!cancelled) setData({ key: reloadKey, claims: res?.claims || [], total: res?.total_count ?? null, error: null });
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        markHandled(err);
-        setData((prev) => ({ ...prev, key: reloadKey, error: err?.message || "The cases could not be loaded." }));
-      });
+    const load = () =>
+      api
+        .getDashboardClaims(wanted ? { limit: 200, q: wanted } : { limit: 200 })
+        .then((res) => {
+          if (!cancelled) setData({ key: loadKey, claims: res?.claims || [], total: res?.total_count ?? null, error: null });
+        })
+        .catch((err) => {
+          if (cancelled) return;
+          markHandled(err);
+          setData((prev) => ({ ...prev, key: loadKey, error: err?.message || "The cases could not be loaded." }));
+        });
+    const timer = setTimeout(load, wanted ? 300 : 0);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
-  }, [reloadKey]);
+  }, [loadKey, wanted]);
 
   const openCase = async (claim, action) => {
     let cid = claim.child_id;
@@ -355,7 +366,7 @@ export default function Dashboard({ allFacilitiesMode = false }) {
 
       {totalCount > list.length && list.length > 0 && (
         <Tip className="wq-page-tip">
-          Showing the newest {list.length} of {totalCount} cases.
+          Showing the newest {list.length} of {totalCount} cases. {searching ? "Type more to narrow it down." : "Search to find older ones."}
         </Tip>
       )}
       <Tip className="wq-page-tip">Open cases and where they stand. Settled and closed cases have their own tabs.</Tip>
@@ -413,9 +424,9 @@ export default function Dashboard({ allFacilitiesMode = false }) {
           )}
         </div>
 
-        {loading && !claims ? (
+        {loading && filtered.length === 0 ? (
           <SkeletonTable rows={6} cols={columns.length} />
-        ) : list.length === 0 ? (
+        ) : list.length === 0 && !searching ? (
           <EmptyState icon={Inbox} title="No cashless cases yet" description="Start one from the Patient Registry." />
         ) : filtered.length === 0 ? (
           <div className="wq-empty">

@@ -56,7 +56,7 @@ export function useEligibility(ctx) {
 
   useEffect(() => {
     if (!needsPrepare) return undefined;
-    const key = `${childId}|${payer.code}|${policy.policy_number}|${appointmentId ? `opd${appointmentId}` : admissionId || ""}|${prep.attempt}`;
+    const key = `${childId}|${payer.code}|${policy.policy_number}|${policy.shared_number ? policy.member_id : ""}|${appointmentId ? `opd${appointmentId}` : admissionId || ""}|${prep.attempt}`;
     if (prepKey.current === key) return undefined;
     prepKey.current = key;
     setPrep((p) => (p.status === "idle" ? p : { ...p, status: "idle", error: null, sumInsured: null }));
@@ -67,6 +67,7 @@ export function useEligibility(ctx) {
           child_id: childId,
           payer_id: payer.code,
           policy_number: policy.policy_number,
+          ...(policy.shared_number && policy.member_id ? { member_id: policy.member_id } : {}),
           ...(appointmentId ? { appointment_id: appointmentId } : admissionId ? { admission_id: admissionId } : {}),
         });
         if (cancelled) return;

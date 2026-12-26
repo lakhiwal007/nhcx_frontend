@@ -101,6 +101,7 @@
 .cv-verdict-row .cv-verdict-actions { margin-left: auto; }
 .cv-verdict-actions .cv-btn { height: 34px; display: inline-flex; align-items: center; }
 .cv-verdict-actions .refresh-btn.is-icon { width: 34px; height: 34px; justify-content: center; }
+@media (max-width: 640px) { .cv-verdict-actions { flex-wrap: wrap; } }
 
 /* Tabs: no scrollbar, the underline slides. */
 .cv-tabsbar { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }

@@ -3,16 +3,16 @@ import { api } from "../../api";
 import { useSend } from "../util/useSend";
 import { useWorkflowStatus } from "../case/useWorkflowStatus";
 import { useStageRefresh } from "../case/useStageRefresh";
-import { CLAIM_WITH_PAYER, standingPreauthRef } from "../../components/case/frame/caseStages";
+import { claimSent, standingPreauthRef } from "../../components/case/frame/caseStages";
 import { verdictFor } from "../../components/case/step/verdict";
 
 const POLL_INTERVAL_MS = 7000;
 const ENQUIRY_TERMINAL = new Set(["complete", "failed", "not_found"]);
 const CLAIM_DECIDED = ["approved", "partial", "rejected"];
-const CANCELLABLE_PREAUTH = ["submitting", "approved", "partial", "queried"];
+const CANCELLABLE_PREAUTH = ["submitting", "approved", "partial", "queried", "unclear"];
 
 export function usePreauthDecision(ctx) {
-  const { caseState, updateCaseState, cashlessCase, overrideCase, caseRecord, applyCase, reloadCase, timelineEvents, caseClosed } = ctx;
+  const { caseState, updateCaseState, cashlessCase, overrideCase, caseRecord, applyCase, reloadCase, timelineEvents, caseClosed, caseReplaced } = ctx;
   const { preauthCorrelationId: correlationId, claim_id, cashless_case_id } = caseState;
   const recoveredId = caseRecord?.preauth?.correlation_id || null;
   useEffect(() => {
@@ -23,8 +23,9 @@ export function usePreauthDecision(ctx) {
     (newId) => {
       updateCaseState({ preauthCorrelationId: newId, preauthDecision: null });
       overrideCase?.({ preauth_status: null });
+      reloadCase?.();
     },
-    [updateCaseState, overrideCase],
+    [updateCaseState, overrideCase, reloadCase],
   );
 
   const [cancelRefused, setCancelRefused] = useState(false);
@@ -45,6 +46,7 @@ export function usePreauthDecision(ctx) {
       if (Object.keys(updates).length) updateCaseState(updates);
     },
     onTerminal: (res) => {
+      reloadCase?.();
       if (res.decision === "CANCELLATION_REJECTED") {
         setCancelRefused(true);
         if (caseState.preauthBeforeCancel) {
@@ -124,12 +126,12 @@ export function usePreauthDecision(ctx) {
   );
 
   const legs = cashlessCase?.legs;
-  const claimWithPayer = CLAIM_WITH_PAYER.includes(legs?.claim);
+  const claimWithPayer = claimSent(legs);
   const canAnswer = !claimWithPayer && !caseClosed;
   const canEnquire = cashlessCase?.answers_status_enquiry !== false;
   const knownRef = cashlessCase?.preauth_ref || data?.preauth_ref || standingPreauthRef(timelineEvents) || caseState.preauthRef;
   const canCancel = legs
-    ? CANCELLABLE_PREAUTH.includes(legs.preauth) && (legs.preauth !== "submitting" || !!knownRef) && !CLAIM_DECIDED.includes(legs.claim) && !caseClosed
+    ? (CANCELLABLE_PREAUTH.includes(legs.preauth) || !!caseRecord?.preauth_given_up) && !CLAIM_DECIDED.includes(legs.claim) && !["approved", "partial"].includes(legs.discharge) && (!caseClosed || caseReplaced)
     : view.phase === "decided" && (view.decision === "APPROVED" || view.decision === "PARTIALLY_APPROVED") && !caseClosed;
 
   return {

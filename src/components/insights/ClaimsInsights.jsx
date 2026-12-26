@@ -164,7 +164,6 @@ export default function Analytics() {
   usePayerNames([...payerList, ...payerRows]);
   const payerOptions = [{ value: "", label: "All payers" }, ...payerList.filter((p) => p.payer_id).map((p) => payerOption(p.payer_id, p.payer_name))];
   if (payer && !payerOptions.some((o) => o.value === payer)) payerOptions.push(payerOption(payer, payerRows.find((p) => p.payer_id === payer)?.payer_name));
-  const empty = !loading && !!data && (totals.claims ?? payerRows.length) === 0;
 
   const kpis = [
     { key: "billed", label: "Billed", value: rupees(totals.billed) },
@@ -193,6 +192,7 @@ export default function Analytics() {
 
   const tat = data?.turnaround || {};
   const byWorkflow = tat.by_workflow || [];
+  const empty = !loading && !!data && (totals.claims ?? payerRows.length) === 0 && !byWorkflow.some((r) => Number(r.decided) > 0 || Number(r.pending) > 0);
   const waitingTotal = byWorkflow.reduce((s, r) => s + (Number(r.pending) || 0), 0);
   const overdueTotal = byWorkflow.reduce((s, r) => s + (Number(r.pending_breached) || 0), 0);
 

@@ -13,6 +13,22 @@ const HIS_BLOCKERS = new Set(["diagnoses", "items", "preauth_ref"]);
 const PLAN_CHECK_ORDER = { block: 0, warn: 1, info: 2, ok: 3 };
 const CHECK_ROW = { admission_back_dated: "admission", admission_ahead: "admission", diagnosis_uncoded: "diagnosis", unspecified_no_amount: "lines", readmission: "justification" };
 
+const withKeys = (items) => {
+  const seen = {};
+  return items.map((it) => {
+    const name = `${it.service_code ?? ""}|${it.service_name ?? ""}`;
+    seen[name] = (seen[name] || 0) + 1;
+    return [`${name}|${seen[name]}`, it];
+  });
+};
+
+const applyEdit = (item, edit) => {
+  if (!edit) return item;
+  const next = { ...item, ...edit };
+  if ("quantity" in edit || "unit_price" in edit) next.net_amount = (Number(next.quantity) || 0) * (Number(next.unit_price) || 0);
+  return next;
+};
+
 const withPrimary = (list) => (list.length === 0 || list.some((d) => d.primary) ? list : list.map((d, i) => (i === 0 ? { ...d, primary: true } : d)));
 
 export const serializeDiagnoses = (list) =>
@@ -43,7 +59,7 @@ export function usePreauthDraft(ctx, { submit, locked = false, biometric = null,
 
   const [state, setState] = useState({ key: null, draft: null, missingFields: [], error: null, attempt: 0 });
   const [editedDiagnoses, setEditedDiagnoses] = useState(draftData?.editedDiagnoses ?? null);
-  const [editedItems, setEditedItems] = useState(draftData?.editedItems ?? null);
+  const [itemEdits, setItemEdits] = useState(draftData?.itemEdits ?? null);
   const [editedCareTeam, setEditedCareTeam] = useState(draftData?.editedCareTeam ?? null);
   const [editsSaved, setEditsSaved] = useState(false);
   const [askForms, setAskForms] = useState([]);
@@ -107,7 +123,7 @@ export function usePreauthDraft(ctx, { submit, locked = false, biometric = null,
 
   useEffect(() => {
     if (locked) return undefined;
-    if (!(editedDiagnoses || editedItems || editedCareTeam)) {
+    if (!(editedDiagnoses || itemEdits || editedCareTeam)) {
       if (savedEdits.current) {
         savedEdits.current = false;
         updateCaseState({ draftData: null });
@@ -117,39 +133,25 @@ export function usePreauthDraft(ctx, { submit, locked = false, biometric = null,
     }
     const timer = setTimeout(() => {
       savedEdits.current = true;
-      updateCaseState({ draftData: { editedDiagnoses, editedItems, editedCareTeam } });
+      updateCaseState({ draftData: { editedDiagnoses, itemEdits, editedCareTeam } });
       setEditsSaved(true);
     }, 600);
     return () => clearTimeout(timer);
-  }, [locked, editedDiagnoses, editedItems, editedCareTeam, updateCaseState]);
+  }, [locked, editedDiagnoses, itemEdits, editedCareTeam, updateCaseState]);
 
   const ensureUids = (list) => list.map((d) => (d._uid != null ? d : { ...d, _uid: uidRef.current++ }));
   const displayDiagnoses = editedDiagnoses ?? draft?.diagnoses ?? [];
-  const displayItems = editedItems ?? draft?.items ?? [];
+  const keyedItems = withKeys(draft?.items ?? []);
+  const displayItems = keyedItems.map(([key, it]) => applyEdit(it, itemEdits?.[key]));
   const displayCareTeam = editedCareTeam ?? draft?.care_team ?? [];
   const computedTotal = displayItems.reduce((sum, it) => sum + (Number(it.net_amount) || 0), 0);
-  const effectiveTotal = editedItems ? computedTotal : (draft?.total_amount ?? 0);
+  const effectiveTotal = itemEdits ? computedTotal : (draft?.total_amount ?? 0);
 
-  const updateItem = (idx, field, raw) => {
-    const base = editedItems ?? draft?.items ?? [];
-    setEditedItems(
-      base.map((it, i) => {
-        if (i !== idx) return it;
-        const val = Number(raw);
-        const next = { ...it, [field]: field === "service_name" || Number.isNaN(val) ? raw : val };
-        if (field === "quantity" || field === "unit_price") {
-          const qty = Number(field === "quantity" ? val : it.quantity) || 0;
-          const price = Number(field === "unit_price" ? val : it.unit_price) || 0;
-          next.net_amount = qty * price;
-        }
-        return next;
-      }),
-    );
-  };
   const pickItemCode = (idx, patch) => {
-    const base = editedItems ?? draft?.items ?? [];
-    setEditedItems(base.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
+    const key = keyedItems[idx]?.[0];
+    if (key) setItemEdits((prev) => ({ ...prev, [key]: { ...prev?.[key], ...patch } }));
   };
+  const updateItem = (idx, field, raw) => pickItemCode(idx, { [field]: field === "service_name" || Number.isNaN(Number(raw)) ? raw : Number(raw) });
   const updateDiagnosis = (idx, field, value) => {
     const base = ensureUids(editedDiagnoses ?? draft?.diagnoses ?? []);
     setEditedDiagnoses(withPrimary(base.map((d, i) => (i !== idx ? d : field === "code" ? { ...d, code: value, code_system: "", snomed_code: undefined } : field === "name" ? { ...d, name: value, code: "", code_system: "", snomed_code: undefined } : { ...d, [field]: value }))));
@@ -175,7 +177,7 @@ export function usePreauthDraft(ctx, { submit, locked = false, biometric = null,
     setEditedCareTeam(base.map((d, i) => (i === idx ? { ...d, [field]: value } : d)));
   };
   const resetDiagnoses = () => setEditedDiagnoses(null);
-  const resetItems = () => setEditedItems(null);
+  const resetItems = () => setItemEdits(null);
   const resetCareTeam = () => setEditedCareTeam(null);
 
   const newbornMissing = missingFields.filter((f) => f.startsWith("newborn."));
@@ -226,8 +228,8 @@ export function usePreauthDraft(ctx, { submit, locked = false, biometric = null,
     if (draft?.policy_number) out.policy_number = draft.policy_number;
     if (draft?.eligibility?.correlation_id) out.eligibility_correlation_id = draft.eligibility.correlation_id;
     if (editedDiagnoses) out.diagnoses = serializeDiagnoses(editedDiagnoses);
-    if (editedItems) {
-      out.items = editedItems;
+    if (itemEdits) {
+      out.items = displayItems;
       out.total_amount = computedTotal;
     } else {
       out.total_amount = draft?.total_amount;
@@ -323,7 +325,7 @@ export function usePreauthDraft(ctx, { submit, locked = false, biometric = null,
     displayDiagnoses,
     displayItems,
     displayCareTeam,
-    edited: { diagnoses: !!editedDiagnoses, items: !!editedItems, careTeam: !!editedCareTeam },
+    edited: { diagnoses: !!editedDiagnoses, items: !!itemEdits, careTeam: !!editedCareTeam },
     editsSaved,
     effectiveTotal,
     updateItem,

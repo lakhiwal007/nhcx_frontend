@@ -16,7 +16,7 @@ import TechnicalDetails from "../case/step/TechnicalDetails";
 import { useCaseNotes } from "../../hooks/case/useCaseNotes";
 import CommunicationDetailDrawer from "../communications/CommunicationDetail";
 import { awaitsAnswer } from "../../domain/communications";
-import { buildStages, landingStage, stageAmounts, stageInfo, standingPreauthRef } from "../case/frame/caseStages";
+import { buildStages, landingStage, stageAmounts, stageInfo, standingDecision, standingPreauthRef } from "../case/frame/caseStages";
 import { History } from "lucide-react";
 import { useCaseRecord } from "../../hooks/case/useCaseRecord";
 import { usePoll } from "../../hooks/util/usePoll";
@@ -135,7 +135,7 @@ function CaseWorkspace({ reportCase }) {
 
   const [draftFiles, setDraftFilesState] = useState({});
   const setDraftFiles = useCallback((key, files) => {
-    setDraftFilesState((prev) => ({ ...prev, [key]: files }));
+    setDraftFilesState((prev) => ({ ...prev, [key]: typeof files === "function" ? files(prev[key]) : files }));
   }, []);
 
   const updateCaseState = useCallback(
@@ -372,7 +372,7 @@ function CaseWorkspace({ reportCase }) {
     notCovered: caseRecord.full?.package_money?.not_covered ?? null,
   };
   const preauthRef = caseState.preauthRef || effectiveCase.preauth_ref || standingPreauthRef(timeline?.events);
-  const preauthDecision = caseState.preauthDecision || effectiveCase.preauth_status;
+  const preauthDecision = standingDecision(effectiveCase.legs, caseState.preauthDecision || effectiveCase.preauth_status);
 
   const stages = buildStages({
     caseState,
@@ -387,7 +387,8 @@ function CaseWorkspace({ reportCase }) {
   const activeStage = stages.find((s) => s.state === "active") || stageInfo(currentStepPath);
   const caseSettled = stages.some((s) => s.id === "payment" && s.done);
   const caseShut = effectiveCase.status === "closed";
-  const caseClosed = caseSettled || caseShut;
+  const caseReplaced = effectiveCase.status === "superseded";
+  const caseClosed = caseSettled || caseShut || caseReplaced;
   const closure = caseShut ? effectiveCase.closure || {} : null;
 
   const reopenCase = async () => {
@@ -448,6 +449,7 @@ function CaseWorkspace({ reportCase }) {
     refreshTimeline,
     caseClosed,
     caseShut,
+    caseReplaced,
     draftFiles,
     setDraftFiles,
     stageBar: { title: activeStage?.label || "Case", tools: stageTools, back: stageBack, refresh: ledgerCaseId ? { onClick: refreshAll, busy: refreshState.busy, at: refreshState.at } : null },
@@ -496,7 +498,7 @@ function CaseWorkspace({ reportCase }) {
           onOpenMessages={ledgerCaseId ? () => setMessagesOpen(true) : null}
           statusPill={
             <>
-              {caseShut ? <span className="cv-chip is-todo">Closed · read-only</span> : caseSettled ? <span className="cv-chip is-todo">Settled · read-only</span> : readOnly ? <span className="cv-chip is-todo">View only</span> : null}
+              {caseShut ? <span className="cv-chip is-todo">Closed · read-only</span> : caseReplaced ? <span className="cv-chip is-todo">Replaced · read-only</span> : caseSettled ? <span className="cv-chip is-todo">Settled · read-only</span> : readOnly ? <span className="cv-chip is-todo">View only</span> : null}
               {clock && (
                 <span className={`cv-chip ${clockLate ? "is-bad" : "is-info"}`} title={`Sent ${formatDate(clock.sent_at)} ${formatTime(clock.sent_at)}. The payer's time limit is ${clock.limit_minutes >= 60 ? `${clock.limit_minutes / 60} h` : `${clock.limit_minutes} min`}.`}>
                   {clockLate ? `${stageWord} answer late by ${formatDuration((now - new Date(clock.due_at)) / 60000)}` : `${stageWord} answer due by ${formatTime(clock.due_at)}`}
@@ -542,6 +544,21 @@ function CaseWorkspace({ reportCase }) {
                 Retry
               </button>
             </div>
+          </div>
+        )}
+
+        {caseReplaced && (
+          <div className="cv-notice is-info">
+            <div className="cv-notice-body">
+              Replaced by {effectiveCase.superseded_by ? formatCaseRef(effectiveCase.superseded_by) : "a newer case"}. Only its pre-auth can be withdrawn here.
+            </div>
+            {effectiveCase.superseded_by && (
+              <div className="cv-notice-actions">
+                <button type="button" className="cv-btn" onClick={() => navigate(`/case/${id}/?case=${effectiveCase.superseded_by}`)}>
+                  Open {formatCaseRef(effectiveCase.superseded_by)}
+                </button>
+              </div>
+            )}
           </div>
         )}
 

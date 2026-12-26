@@ -34,6 +34,7 @@ const ELIGIBILITY_TIPS = {
   "Checks complete": ["Ask the payer to confirm, or treat as cash."],
 };
 
+const FAILED_PLAN = new Set(["refused", "unreachable", "no_plan", "no_packages"]);
 const CARD_ASKS = new Set(["tier_missing", "implant_missing", "parent_package_missing"]);
 
 export default function EligibilityPrep({ ctx }) {
@@ -77,6 +78,7 @@ export default function EligibilityPrep({ ctx }) {
   const checksWaiting = !!checks && [checks.validation, checks.benefits, checks.auth].some((c) => c?.state === "pending" && c?.sub?.status !== "not_found");
   const stalled = needsResubmit && !isStalePending && !checksWaiting && !e.polling;
   const waitingOn = checks?.waitingOn || null;
+  const planFailed = waitingOn === "plan" && FAILED_PLAN.has(state.key);
   const packageCoded = full?.eligibility_items === "plan_packages";
   const packagesOpen = packageCoded && state.key === "ready" && !locked;
   const canChange = packagesOpen && !!full?.next_actions?.includes("change_package");
@@ -180,11 +182,11 @@ export default function EligibilityPrep({ ctx }) {
     ? { tone: "bad", label: "Check failed", text: full?.prepare_error?.message || "Couldn't send the request.", next: "Send again. Still failing? Check the policy." }
     : choosing && !notInForce
       ? { tone: "todo", label: "Choose the package", text: `${needsRetry ? "The last check failed. " : ""}${coverText} ${packageAsk || (chosen.length ? "Send the checks." : "Pick a package on Treatment.")}` }
-      : waitingOn === "plan" && isStalePending
+      : planFailed || (waitingOn === "plan" && isStalePending)
         ? {
             tone: "warn",
-            label: "No plan from the payer",
-            text: "No plan from the payer yet. Checks not sent.",
+            label: planFailed ? "Plan not loaded" : "No plan from the payer",
+            text: planFailed ? "The payer's plan could not be loaded. Checks not sent." : "No plan from the payer yet. Checks not sent.",
             next: packageCoded ? "Fetch the plan again." : "Fetch the plan again, or send without it from More.",
           }
         : waitingOn === "plan"
@@ -275,6 +277,8 @@ export default function EligibilityPrep({ ctx }) {
     ? undefined
     : movedOn
     ? { label: `Continue to ${movedOnLabel}`, icon: ArrowRight, write: false, onClick: () => navigate(`../${movedOn}`) }
+    : (planFailed || (waitingOn === "plan" && isStalePending)) && canFetch
+      ? { label: "Fetch the plan again", icon: ArrowRight, busy: e.fetchPlan.busy, busyLabel: "Asking…", onClick: () => e.fetchPlan.run(true) }
     : canRerunNow && !choosing && (needsRetry || stalled || isStalePending) && tierMissing.length === 0
       ? { label: e.rerun.busy ? "Sending…" : "Send the checks again", icon: ArrowRight, busy: e.rerun.busy, busyLabel: "Sending…", onClick: () => askToSend(e.rerun.run, true, true) }
     : choosing && !notInForce
@@ -315,6 +319,7 @@ export default function EligibilityPrep({ ctx }) {
     verdict.next && { tone: "info", text: verdict.next },
     movedOn && { tone: "info", text: `Moved on to ${movedOnLabel}. Shown as last checked.` },
     lock.viewOnly && { tone: "info", text: lock.reason },
+    fetchResult && waitingOn === "plan" && pane.picked !== "plan" && { tone: fetchResult.tone.replace("is-", ""), text: fetchResult.text },
     lateNote && !closed && !movedOn && { tone: "warn", text: lateNote },
     deadlineNote && !closed && { tone: "info", text: deadlineNote },
     e.rerun.error && { tone: "warn", text: e.rerun.error },

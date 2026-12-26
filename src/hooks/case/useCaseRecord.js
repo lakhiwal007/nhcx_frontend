@@ -27,7 +27,7 @@ export function useCaseRecord(caseId, { seed = null, auto = true, onLoaded } = {
 
   const apply = useCallback((full) => {
     if (!full) return;
-    setState((prev) => ({ ...prev, full, loading: false, error: null }));
+    setState((prev) => ({ ...prev, full, overrides: null, loading: false, error: null }));
     latest.current.onLoaded?.(full);
   }, []);
 
@@ -46,7 +46,7 @@ export function useCaseRecord(caseId, { seed = null, auto = true, onLoaded } = {
         const full = await api.getCashlessStatus(caseId, signal, force);
         if (!alive.current || signal?.aborted) return full;
         if (full) {
-          setState((prev) => ({ ...prev, full, loading: false, error: null }));
+          setState((prev) => ({ ...prev, full, overrides: null, loading: false, error: null }));
           latest.current.onLoaded?.(full);
         } else {
           setState((prev) => ({ ...prev, loading: false }));

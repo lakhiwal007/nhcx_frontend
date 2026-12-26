@@ -1,4 +1,5 @@
-import { SESSION_TOKEN_GLOBAL, SESSION_TOKEN_KEY, HIS_AUTH_TOKEN_KEY, ALL_FACILITIES_MODE_KEY } from "../api";
+import { SESSION_TOKEN_GLOBAL, SESSION_TOKEN_KEY, HIS_AUTH_TOKEN_KEY } from "../api";
+import { ALL_FACILITIES_MODE_KEY, FACILITY_NAME_KEY, PROVIDER_ID_KEY, writeFacility } from "./facilityStore";
 
 const CONSUMED = ["auth_token", "token", "clinic_id"];
 
@@ -25,9 +26,9 @@ export function bootstrapSessionFromUrl() {
     if (hisAuthToken) sessionStorage.setItem(HIS_AUTH_TOKEN_KEY, hisAuthToken);
     else sessionStorage.removeItem(HIS_AUTH_TOKEN_KEY);
     window[SESSION_TOKEN_GLOBAL] = authToken;
-    localStorage.removeItem("nhcx_default_provider_id");
-    localStorage.removeItem("nhcx_default_facility_name");
-    localStorage.removeItem(ALL_FACILITIES_MODE_KEY);
+    writeFacility(PROVIDER_ID_KEY, null);
+    writeFacility(FACILITY_NAME_KEY, null);
+    writeFacility(ALL_FACILITIES_MODE_KEY, null);
   }
 
   if (clinicId) sessionStorage.setItem(CLINIC_ID_KEY, clinicId);

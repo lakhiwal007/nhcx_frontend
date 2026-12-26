@@ -107,7 +107,7 @@ function PatientDetail({ patient }) {
         isOpenCase(c) &&
         !c.claim_decision &&
         !c.payment_status &&
-        !/APPROVED|QUERIED/i.test(c.preauth_status || "") &&
+        (c.legs ? ["none", "error", "rejected"].includes(c.legs.preauth) : !/APPROVED|QUERIED/i.test(c.preauth_status || "")) &&
         !ofVisit.includes(String(c.cashless_case_id)),
     );
     if (stale.length && !readOnly) setStartPrompt({ visit, cases: stale });
