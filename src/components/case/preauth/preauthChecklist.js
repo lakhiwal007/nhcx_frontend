@@ -1,6 +1,6 @@
 import { formatDate, formatMoney } from "../../../lib/format.js";
 import { asRecord } from "../step/useCasePane";
-import { SUBJECTS } from "../step/checklistShared";
+import { requirementsRow, SUBJECTS } from "../step/checklistShared";
 
 const GROUPS = SUBJECTS;
 
@@ -17,14 +17,14 @@ function clinicalRows(f) {
   const diagnosis = !f.diagnosisCount
     ? { tone: "bad", fact: "Missing", blocks: true }
     : f.uncodedDiagnoses
-      ? { tone: "bad", fact: f.uncodedDiagnoses === 1 ? "1 without a code" : `${f.uncodedDiagnoses} without a code`, blocks: true }
+      ? { tone: "bad", fact: f.uncodedDiagnoses === 1 ? "1 without a code" : `${f.uncodedDiagnoses} without a code`, act: "Add code", blocks: true }
     : f.hasPrincipal
       ? { tone: "ok", fact: f.diagnosisCount > 1 ? `${diagnosisFact} +${f.diagnosisCount - 1}` : diagnosisFact }
       : { tone: "bad", fact: "Choose the main diagnosis", blocks: true };
   const team = !f.teamCount
     ? { tone: "warn", fact: "No doctor listed", his: true }
     : f.teamMissingReg
-      ? { tone: "warn", fact: `${f.teamMissingReg} without a registration number` }
+      ? { tone: "warn", fact: `${f.teamMissingReg} without a registration number`, act: "Add number" }
       : { tone: "ok", fact: `${f.teamCount} ${f.teamCount === 1 ? "doctor" : "doctors"}` };
   const coded = f.justification.reduce((sum, [, codes]) => sum + codes.length, 0);
   return [
@@ -39,7 +39,7 @@ function clinicalRows(f) {
 function linesRow(f) {
   const row = { id: "lines", group: "treatment", name: "Treatments" };
   if (!f.lines || f.total <= 0 || f.linesBlocked) return { ...row, tone: "bad", fact: f.lines ? "No amount yet" : "No treatments yet", blocks: true };
-  if (f.unnamedLines) return { ...row, tone: "bad", fact: "Name the procedure", blocks: true };
+  if (f.unnamedLines) return { ...row, tone: "bad", fact: "Procedure has no name", act: "Add name", blocks: true };
   if (f.unbilled) return { ...row, tone: "warn", fact: `${f.unbilled} not billed yet` };
   return { ...row, tone: "ok", fact: formatMoney(f.total), ...(f.packageFlag ? { flag: f.packageFlag } : {}) };
 }
@@ -55,8 +55,8 @@ const ROUTED_FACTS = {
 const ROUTED_ACTS = { admission: "Check", justification: "Add reason" };
 
 function planRow(f) {
-  const row = { id: "plan", group: "payer", name: "Plan rules", act: "See the rules" };
-  if (f.planToFix) return { ...row, tone: "idle", ref: true, fact: `${f.planToFix} to fix` };
+  const row = { id: "plan", group: "payer", name: "Plan rules", act: "View rules" };
+  if (f.planToFix) return { ...row, tone: "idle", ref: true, fact: `${f.planToFix} not met` };
   if (f.planNoted) return { ...row, tone: "idle", ref: true, fact: `${f.planNoted} noted` };
   if (!f.planChecked) return { ...row, tone: "warn", fact: "Not checked yet", his: true };
   return { ...row, tone: "ok", fact: "No issues" };
@@ -74,14 +74,6 @@ function withRouted(row, checks) {
   return { ...row, act, tone: "warn", his: false, fact: ROUTED_FACTS[warn.kind] || row.fact };
 }
 
-function asksRow(f) {
-  const row = { id: "asks", group: "documents", name: "What the payer needs", act: "Open the list" };
-  if (f.blockingAsks) return { ...row, tone: "bad", fact: `${f.blockingAsks} needed before you can send`, blocks: true };
-  const open = f.asks.filter((a) => a.status !== "attached" && a.status !== "answered").length;
-  if (open) return { ...row, tone: "warn", fact: `${open} still open` };
-  return { ...row, tone: "ok", fact: f.asks.length ? "All in" : "Nothing extra" };
-}
-
 function filesRow(f) {
   const row = { id: "files", group: "documents", name: "Other files", act: "Attach" };
   if (f.hasMissingDocs) return { ...row, tone: "bad", fact: "A file is missing", blocks: true };
@@ -91,7 +83,7 @@ function filesRow(f) {
 export function buildPreauthChecklist(f) {
   const details = f.patientMissing > 0 && { id: "details", group: "patient", name: "Patient details", act: "Fill in", tone: "bad", fact: `${f.patientMissing} missing`, blocks: true };
   const routed = f.routedChecks || {};
-  const rows = [verifyRow(f.biometric), details, ...clinicalRows(f), linesRow(f), planRow(f), asksRow(f), filesRow(f)].filter(Boolean).map((r) => withRouted(r, routed[r.id]));
+  const rows = [verifyRow(f.biometric), details, ...clinicalRows(f), linesRow(f), planRow(f), requirementsRow(f.asks), filesRow(f)].filter(Boolean).map((r) => withRouted(r, routed[r.id]));
   const shown = f.locked ? rows.map((r) => ({ ...asRecord(r), blocks: false })) : rows;
   return GROUPS.map(([id, title]) => ({ id, title, rows: shown.filter((r) => r.group === id) })).filter((g) => g.rows.length > 0);
 }

@@ -9,8 +9,8 @@ const ANSWER_ROWS = ["decision", "amounts", "lines", "notes"];
 
 const formRows = (f) => [
   { id: "reason", group: "payer", name: "Reason", tone: "ok", fact: f.reasonShort },
-  { id: "explanation", group: "payer", name: "Explanation", ...(f.explained ? { tone: "ok", fact: "Written" } : { tone: "bad", fact: "Empty", blocks: true }) },
-  { id: "documents", group: "documents", name: "Documents", ...(f.attached ? { tone: "ok", fact: `${f.attached} attached` } : { tone: "warn", fact: "None attached" }) },
+  { id: "explanation", group: "payer", name: "Explanation", ...(f.explained ? { tone: "ok", fact: "Written" } : { tone: "bad", fact: "Not written yet", act: "Write", blocks: true }) },
+  { id: "documents", group: "documents", name: "Documents", ...(f.attached ? { tone: "ok", fact: `${f.attached} attached` } : { tone: "warn", fact: "None attached", act: "Attach" }) },
 ];
 
 function decisionRows(f) {

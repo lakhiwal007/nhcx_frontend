@@ -228,7 +228,6 @@ export function useClaimWorkflow(ctx, { navState = {}, biometric = null, locked 
     authorised: authorizedCeiling,
     total: draft?.total_amount,
     asks,
-    blockingAsks: blockingAsks.length,
     hasMissingDocs,
     attachedFiles: otherDocs.filter((d) => d.url || d.attachment).length,
     dischargeIntimation,

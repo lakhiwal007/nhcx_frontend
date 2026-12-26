@@ -71,9 +71,9 @@ export default function SessionsPane({ caseId, cycle, hisSittings, docs, documen
   };
 
   return (
-    <section className="cv-card" aria-label="Sessions">
+    <section className="cv-card" aria-label="Treatment sessions">
       <div className="cv-card-head">
-        <h2 className="cv-card-title">Sessions</h2>
+        <h2 className="cv-card-title">Treatment sessions</h2>
         <span className="cv-card-meta">
           {many ? "" : (
             <>

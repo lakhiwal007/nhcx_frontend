@@ -31,9 +31,9 @@ function treatmentRow(procedures, checks, packages, planReady, choice) {
   if (procedures.length === 0) return { ...row, tone: "warn", fact: "None recorded" };
   const code = (p) => String(p.code);
   const excluded = procedures.filter((p) => checks?.benefits.items.some((it) => it.excluded && String(it.product_or_service?.code) === code(p))).length;
-  if (excluded) return { ...row, tone: "bad", fact: `${excluded} excluded` };
+  if (excluded) return { ...row, tone: "bad", fact: `${excluded} excluded`, act: "Change" };
   const notInPlan = planReady ? procedures.filter((p) => packages[code(p)] === null).length : 0;
-  if (notInPlan) return { ...row, tone: "warn", fact: `${notInPlan} not in plan` };
+  if (notInPlan) return { ...row, tone: "warn", fact: `${notInPlan} not in plan`, act: "Change" };
   return { ...row, tone: "ok", fact: `${procedures.length} planned` };
 }
 
@@ -60,7 +60,7 @@ function benefitsRow(checks) {
 }
 
 function authRow(checks, requirements) {
-  const row = { id: "auth", group: "payer", name: "What the payer needs", act: "Open the list" };
+  const row = { id: "auth", group: "payer", name: "Payer requirements" };
   const open = checkStateRow(checks?.auth, row, checks?.waitingOn);
   if (open) return open;
   if (requirements.length) return { ...row, tone: "warn", fact: `${requirements.length} ${requirements.length === 1 ? "item" : "items"}` };

@@ -89,8 +89,8 @@ export default function PreauthDraft({ ctx }) {
     if (c.kind === "open_preauth_elsewhere" && c.case_id && c.child_id) return { act: `Find CASE-${c.case_id}`, onClick: () => openOtherCase(c) };
     if (c.kind === "abha_missing" && rows.some((r) => r.id === "verify")) return { act: "View", open: "verify" };
     if (c.kind === "unspecified_needs_auth_requirements") return { act: "Open Eligibility", onClick: () => navigate("../prep") };
-    if (isPackageCheck(c)) return d.draft?.treatment?.length > 0 ? { act: "Change packages", onClick: () => navigate("../prep", { state: { changePackages: true } }) } : { act: "Open", open: "lines" };
-    return { act: "See the rules", open: "plan" };
+    if (isPackageCheck(c)) return d.draft?.treatment?.length > 0 ? { act: "Change packages", onClick: () => navigate("../prep", { state: { changePackages: true } }) } : { act: "View", open: "lines" };
+    return { act: "View rules", open: "plan" };
   };
   const fixes = [
     d.notInForce && live && { id: "fix-policy", tone: "bad", blocks: true, name: "Policy not active", fact: "Choose another, or treat as cash", act: "Go to Policy", onClick: () => navigate("../payer") },
@@ -98,7 +98,7 @@ export default function PreauthDraft({ ctx }) {
     d.newbornMissing.length > 0 && live && { id: "fix-newborn", tone: "warn", blocks: true, name: "Newborn details", fact: d.newbornMissing.map((f) => NEWBORN_MISSING[f] || fieldList([f])).join(", "), ...newbornAction(d, navigate) },
     d.memberUnchosen && live && { id: "fix-member", tone: "warn", name: `${d.cardMembers.length} people on this policy`, fact: "Choose who is admitted", act: "Choose the patient", onClick: () => navigate("../prep") },
     d.asksError && { id: "fix-asks", tone: "warn", name: "Payer's asks", fact: "Could not reload", act: "Try again", onClick: d.refreshAsks },
-    d.eligibility && d.eligibility.status !== "complete" && live && { id: "fix-elig", tone: "wait", name: "Eligibility", fact: "Not finished yet", act: "Open", onClick: () => navigate("../prep") },
+    d.eligibility && d.eligibility.status !== "complete" && live && { id: "fix-elig", tone: "wait", name: "Eligibility", fact: "Not finished yet", act: "Open Eligibility", onClick: () => navigate("../prep") },
     ...checkRows(d.planToFix, ruleFix),
   ].filter(Boolean);
   const mustDo = blockers.length + fixes.filter((f) => f.blocks).length;
@@ -112,7 +112,7 @@ export default function PreauthDraft({ ctx }) {
       ? ["Not sent", "todo"]
       : canSubmit || d.send.busy
         ? [toLookAt ? `Ready to send · ${toLookAt} good to check` : "Ready to send", toLookAt ? "warn" : "ok"]
-        : [`${mustDo} to fix before sending`, "warn"];
+        : [`${mustDo} needed before you can send`, "warn"];
 
   const primary = d.error
     ? { label: "Send pre-auth", icon: Send, disabled: true, reason: "The draft could not be built." }

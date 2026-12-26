@@ -179,7 +179,7 @@ export default function PreauthEnhancement({ ctx }) {
         onOpen={pane.openItem} moves={pane.moves}
         checklistLabel="Enhancement checklist"
         sendStep
-        extraTodo={checkRows(ruleChecks, () => ({ act: "Open", open: "procedures" }))}
+        extraTodo={checkRows(ruleChecks, () => ({ act: "View", open: "procedures" }))}
         loading={e.loading}
         loadingText="Working out what is new since the pre-auth…"
         error={e.error}

@@ -13,7 +13,7 @@ const ShowTodo = createContext(null);
 const chipAct = (row) => {
   if (row.note) return row.act || null;
   if (row.tone === "refused") return row.act || "See why";
-  if (row.tone === "bad" || row.tone === "warn") return row.act || (row.payer ? "See" : "Fix");
+  if (row.tone === "bad" || row.tone === "warn") return row.act || "View";
   return null;
 };
 
@@ -388,7 +388,7 @@ export default function CaseStep({
               )}
             </div>
             {activeTab === "todo" ? (
-              <CompactTodo asks={asks} need={need} good={good} waiting={waiting} done={done} label={need.some((r) => r.blocks) ? (sendStep ? "Fix before sending" : "To fix") : "Needs attention"} onOpen={openRow} />
+              <CompactTodo asks={asks} need={need} good={good} waiting={waiting} done={done} label={sendStep && need.some((r) => r.blocks) ? "Before you can send" : "Needs attention"} onOpen={openRow} />
             ) : (
               tabRows.length > 0 && (
                 <ItemList rows={tabRows} current={tabShown} onOpen={openRow} />

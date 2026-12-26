@@ -155,7 +155,7 @@ function AuthPanel({ check, requirements, formTitle, onOpenForm }) {
   );
 }
 
-const TITLES = { validation: "Policy check", benefits: "What is covered", auth: "What the payer needs" };
+const TITLES = { validation: "Policy check", benefits: "What is covered", auth: "Payer requirements" };
 
 export default function PayerAnswer({ id, checks, requirements, discovery, formTitle, onOpenForm }) {
   const check = checks?.[id];

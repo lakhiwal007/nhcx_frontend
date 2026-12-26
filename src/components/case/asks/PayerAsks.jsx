@@ -36,7 +36,7 @@ function detail(row, cyclic) {
   return parts.join(" · ");
 }
 
-export default function PayerAsks({ caseId, stage, asks, documents, readOnly, onAttach, onFormsChange, reloadKey, cyclic = false, title = "What the payer needs" }) {
+export default function PayerAsks({ caseId, stage, asks, documents, readOnly, onAttach, onFormsChange, reloadKey, cyclic = false, title = "Payer requirements" }) {
   const [forms, setForms] = useState({ key: null, rows: [], readOnly: false, error: null });
   const [open, setOpen] = useState(null);
   const [error, setError] = useState(null);
@@ -93,7 +93,7 @@ export default function PayerAsks({ caseId, stage, asks, documents, readOnly, on
       <input type="file" ref={fileRef} accept="application/pdf,image/jpeg,image/png" style={{ display: "none" }} onChange={onFile} />
       <div className="cv-card-head">
         <h2 className="cv-card-title">{title}</h2>
-        {rows.length > 0 && <span className="cv-card-meta">{blocking ? `${blocking} needed before you can send` : open_ ? `${open_} open` : "All in"}</span>}
+        {rows.length > 0 && <span className="cv-card-meta">{blocking ? `${blocking} needed before you can send` : open_ ? `${open_} still open` : "All in"}</span>}
       </div>
       <details className="cv-howto">
         <summary>How this works</summary>
@@ -132,7 +132,7 @@ export default function PayerAsks({ caseId, stage, asks, documents, readOnly, on
               </>
             ) : (
               <button type="button" className="cv-btn" disabled={!forms.rows.some((f) => f.url === row.form_url)} onClick={() => setOpen(row.form_url)}>
-                {locked ? "View" : done ? "Edit" : "Fill"}
+                {locked ? "View" : done ? "Edit" : "Fill in"}
               </button>
             )}
           </div>

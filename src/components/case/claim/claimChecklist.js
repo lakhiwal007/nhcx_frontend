@@ -1,7 +1,7 @@
 import { formatDateTime, formatMoney, formatTime, humanize } from "../../../lib/format.js";
 import { nextSession, sessionTally, shortPacks } from "./courseState";
 import { asRecord } from "../step/useCasePane";
-import { SUBJECTS } from "../step/checklistShared";
+import { requirementsRow, SUBJECTS } from "../step/checklistShared";
 import { asPayer } from "../step/progress";
 
 const GROUPS = SUBJECTS;
@@ -21,10 +21,10 @@ function opensAt(next) {
 
 function sessionsRow(cycle, dischargedAt, locked) {
   const count = cycle.sessions.length;
-  const row = { id: "sessions", group: "patient", name: "Sessions" };
-  if (!count) return { ...row, tone: "bad", blocks: true, fact: "0 recorded" };
+  const row = { id: "sessions", group: "patient", name: "Treatment sessions", act: "Record session" };
+  if (!count) return { ...row, tone: "bad", blocks: true, fact: "None recorded" };
   const late = afterDischarge(cycle, dischargedAt);
-  if (late) return { ...row, tone: "bad", blocks: true, fact: `Session ${late.number} is after the discharge time`, act: "Fix", open: "left" };
+  if (late) return { ...row, tone: "bad", blocks: true, fact: `Session ${late.number} is after the discharge time`, act: "Change discharge time", open: "left" };
   const short = shortPacks(cycle);
   if (short.length) {
     const { done, approved } = sessionTally(short);
@@ -47,12 +47,13 @@ function verifyRow(biometric, dischargedAt, locked) {
 }
 
 function patientRows(f) {
-  const details = f.patientMissing > 0 && { id: "details", group: "patient", name: "Patient details", tone: "bad", fact: `${f.patientMissing} missing`, blocks: true };
+  const details = f.patientMissing > 0 && { id: "details", group: "patient", name: "Patient details", tone: "bad", fact: `${f.patientMissing} missing`, act: "Fill in", blocks: true };
   const newborn = f.newbornMissing?.includes("newborn.proof_of_birth") && { id: "newborn", group: "patient", name: "Newborn details", tone: "bad", fact: "Attach the proof of birth", blocks: true, act: "Attach", open: "files" };
   const left = f.dischargeRequired && {
     id: "left",
     group: "patient",
-    name: "How they left",
+    name: "Discharge details",
+    act: "Fill in",
     ...(f.dischargeMissing ? { tone: "bad", fact: `${f.dischargeMissing} missing`, blocks: true } : { tone: "ok", fact: LEFT_LABELS[f.dischargeType] || "Recorded" }),
   };
   return [verifyRow(f.biometric, f.dischargedAt, f.locked), details, newborn, left];
@@ -68,16 +69,8 @@ function stayRow(f) {
 function billRow(f) {
   const row = { id: "bill", group: "treatment", name: "Final bill" };
   if (f.hisBlocked) return { ...row, tone: "bad", fact: "Records incomplete", blocks: true, his: true };
-  if (f.ceilingExcess > 0) return { ...row, tone: "warn", fact: `${formatMoney(f.ceilingExcess)} over`, blocks: !f.ackOverCeiling };
+  if (f.ceilingExcess > 0) return { ...row, tone: "warn", fact: `${formatMoney(f.ceilingExcess)} over authorised`, act: f.ackOverCeiling ? "View" : "Confirm", blocks: !f.ackOverCeiling };
   return { ...row, tone: "ok", fact: f.authorised != null ? "Within authorised" : formatMoney(f.total) };
-}
-
-function asksRow(f) {
-  const row = { id: "asks", group: "documents", name: "What the payer needs", act: "Open the list" };
-  const open = f.asks.filter((a) => a.status !== "attached" && a.status !== "answered").length;
-  if (f.blockingAsks) return { ...row, tone: "bad", fact: f.locked ? `${open} open` : `${f.blockingAsks} needed before you can send`, blocks: true };
-  if (open) return { ...row, tone: "warn", fact: `${open} open` };
-  return { ...row, tone: "ok", fact: f.asks.length ? "All in" : "Nothing extra" };
 }
 
 function filesRow(f) {
@@ -121,7 +114,7 @@ export function buildClaimChecklist(f) {
     stayRow(f),
     { id: "justification", group: "treatment", name: "Reason for treatment", act: "View", ...(f.justified ? { tone: "ok", fact: "Doctor's notes attached" } : { tone: "warn", fact: "Add more notes in the HIS", his: true }) },
     billRow(f),
-    asksRow(f),
+    requirementsRow(f.asks, f.locked),
     filesRow(f),
   ].filter(Boolean);
   const rows = [...(f.locked ? yours.map((r) => ({ ...asRecord(r), blocks: false })) : yours), asPayer(dischargeRow(f)), asPayer(finalRow(f)), asPayer(decisionRow(f))].filter(Boolean);

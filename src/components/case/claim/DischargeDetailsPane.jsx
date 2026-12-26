@@ -85,9 +85,9 @@ export default function DischargeDetailsPane({ claimId, discharge, rules, locked
   );
 
   return (
-    <section className="cv-card" aria-label="How the patient left">
+    <section className="cv-card" aria-label="Discharge details">
       <div className="cv-card-head">
-        <h2 className="cv-card-title">How the patient left</h2>
+        <h2 className="cv-card-title">Discharge details</h2>
         <span className="cv-card-meta">The payer needs this with the discharge papers.</span>
         {!locked && changed && (
           <span className="cv-card-tools">

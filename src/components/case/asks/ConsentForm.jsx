@@ -43,7 +43,7 @@ export default function ConsentForm({ caseId, stage, readOnly, onState, reloadKe
           <div className="cv-row-sub">{cyclic ? "A cyclic package needs a scan. The payer may refuse this form." : signed ? "Goes with this request." : "Upload it if the patient cannot be scanned."}</div>
         </div>
         <button type="button" className="cv-btn" onClick={() => setOpen(true)}>
-          {readOnly ? "View" : signed ? "Edit" : "Fill"}
+          {readOnly ? "View" : signed ? "Edit" : "Fill in"}
         </button>
       </div>
       {open && (

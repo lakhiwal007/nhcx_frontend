@@ -37,7 +37,7 @@ export const PMJAY_CASES = [
     when: "The package is marked cyclic in the plan",
     app: [
       "Choose the package. The session count starts at the plan's limit.",
-      "After approval, open Sessions and scan the patient at each visit.",
+      "After approval, open Treatment sessions and scan the patient at each visit.",
       "Leave at least 24 hours between two sessions.",
       "Attach the report of every session.",
       "Send the claim once, after the last session.",
@@ -52,7 +52,7 @@ export const PMJAY_CASES = [
     what: "PMJAY needs the discharge claim before the final claim.",
     when: "When the patient leaves",
     app: [
-      "On Claim, fill How they left: home, death, LAMA or DAMA, and the time.",
+      "On Claim, fill in Discharge details: home, death, LAMA or DAMA, and the time.",
       "Fill the payer's forms, such as Live Discharge. They are needed before you can send.",
       "Send the discharge claim. Wait for its answer.",
       "Then send the final claim with the bill and reports.",
@@ -67,7 +67,7 @@ export const PMJAY_CASES = [
     what: "The patient leaves before the planned treatment is done.",
     when: "LAMA or DAMA, before or during surgery",
     app: [
-      "In How they left, choose LAMA or DAMA, and Before or During Surgery.",
+      "In Discharge details, choose LAMA or DAMA, and Before or During Surgery.",
       "The app replaces the packages with LM100, one per day of stay.",
       "Choose the ward in Ward for the LM100 claim.",
     ],

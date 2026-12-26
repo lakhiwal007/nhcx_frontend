@@ -416,7 +416,7 @@ export default function EligibilityPrep({ ctx }) {
         loading={e.loading}
         loadingText="Starting the case and asking the payer for its plan…"
         paneRef={pane.paneRef}
-        extraTodo={checkRows(ruleChecks, () => ({ act: canChange && !editing ? "Change packages" : "Open", onClick: openPackages }), { blocks: false })}
+        extraTodo={checkRows(ruleChecks, () => ({ act: canChange && !editing ? "Change packages" : "View", onClick: openPackages }), { blocks: false })}
       >
         <Pane id="verify">
           <BiometricCard key={full?.newborn ? "newborn" : "patient"} caseId={caseId} stage="Preauth" readOnly={locked} onCard={setBiometric} onVerified={() => pane.setPicked("verify")} />

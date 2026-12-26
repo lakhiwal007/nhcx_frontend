@@ -577,7 +577,7 @@ export default function ClaimsScreen({ ctx }) {
           <PayerAsks
             caseId={c.caseId}
             stage="claim"
-            title="What the payer needs at claim"
+            title="Payer requirements"
             asks={draft?.payer_asks}
             documents={c.docs}
             readOnly={c.docsLocked}

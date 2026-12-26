@@ -14,6 +14,28 @@ export const groupRows = (groups, rows) =>
     .map(([id, title]) => ({ id, title, rows: rows.filter(Boolean).filter((r) => r.group === id) }))
     .filter((g) => g.rows.length > 0);
 
+const isMet = (ask) => ask.status === "attached" || ask.status === "answered";
+
+const missingWords = (asks) => {
+  const files = asks.filter((a) => a.kind === "document").length;
+  const forms = asks.length - files;
+  return `${[files && `${files} ${files === 1 ? "file" : "files"}`, forms && `${forms} ${forms === 1 ? "form" : "forms"}`].filter(Boolean).join(" and ")} missing`;
+};
+
+const requirementAct = (asks) => {
+  if (asks.every((a) => a.kind === "document")) return "Attach";
+  return asks.every((a) => a.kind !== "document") ? "Fill in" : "Complete";
+};
+
+export function requirementsRow(asks, locked) {
+  const row = { id: "asks", group: "documents", name: "Payer requirements" };
+  const open = asks.filter((a) => !isMet(a));
+  const must = asks.filter((a) => a.blocking);
+  if (must.length) return { ...row, tone: "bad", fact: locked ? `${open.length} still open` : missingWords(must), act: requirementAct(must), blocks: true };
+  if (open.length) return { ...row, tone: "warn", fact: `${open.length} still open`, act: requirementAct(open) };
+  return { ...row, tone: "ok", fact: asks.length ? "All in" : "Nothing extra" };
+}
+
 export function firstItem(groups, prefer = []) {
   const rows = groups.flatMap((g) => g.rows);
   const has = (id) => rows.some((r) => r.id === id);

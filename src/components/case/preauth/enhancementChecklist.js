@@ -18,7 +18,7 @@ const consentRow = (f) => {
 export function buildEnhancementChecklist(f) {
   const rows = [
     consentRow(f),
-    f.patientMissing > 0 && { id: "details", group: "patient", name: "Patient details", tone: "bad", fact: `${f.patientMissing} missing`, blocks: true },
+    f.patientMissing > 0 && { id: "details", group: "patient", name: "Patient details", tone: "bad", fact: `${f.patientMissing} missing`, act: "Fill in", blocks: true },
     f.hisMissing > 0 && { id: "lines", group: "treatment", name: "Hospital records", tone: "bad", fact: `${f.hisMissing} missing`, blocks: true, his: true },
     !f.packages && countRow("procedures", "New procedures", f.proceduresKept, f.procedures),
     f.packages && {
@@ -26,12 +26,12 @@ export function buildEnhancementChecklist(f) {
       group: "treatment",
       name: "Package to add",
       ...(f.packageAsk
-        ? { tone: "bad", fact: "Needs a choice", blocks: true }
+        ? { tone: "bad", fact: "Needs a choice", act: "Choose", blocks: true }
         : f.picked > 0
-          ? { tone: "warn", fact: `${f.picked} chosen, not saved`, blocks: true }
+          ? { tone: "warn", fact: `${f.picked} chosen, not saved`, act: "Save", blocks: true }
           : f.delta > 0
             ? { tone: "ok", fact: "Added" }
-            : { tone: "bad", fact: "None added yet", blocks: true }),
+            : { tone: "bad", fact: "None added yet", act: "Choose", blocks: true }),
       ...(f.packageFlag ? { flag: f.packageFlag } : {}),
     },
     !f.hisMissing && countRow("lines", "New lines", f.linesKept, f.lines),
@@ -45,14 +45,14 @@ export function buildEnhancementChecklist(f) {
       id: "reason",
       group: "treatment",
       name: "Reason",
-      ...(f.reasonGiven ? { tone: "ok", fact: "Written" } : { tone: "bad", fact: "Needed", blocks: true }),
+      ...(f.reasonGiven ? { tone: "ok", fact: "Written" } : { tone: "bad", fact: "Not written yet", act: "Write", blocks: true }),
     },
     f.authorised > 0 && { id: "authorised", group: "treatment", name: "Already authorised", tone: "idle", ref: true, fact: `${f.authorised} ${f.authorised === 1 ? "line" : "lines"}` },
     {
       id: "documents",
       group: "documents",
       name: "Documents",
-      ...(f.missingDocs ? { tone: "bad", fact: `${f.missingDocs} missing`, blocks: true } : f.waivedDocs ? { tone: "warn", fact: "Estimate not attached" } : { tone: "ok", fact: `${f.attachedDocs} attached` }),
+      ...(f.missingDocs ? { tone: "bad", fact: `${f.missingDocs} missing`, act: "Attach", blocks: true } : f.waivedDocs ? { tone: "warn", fact: "Estimate not attached", act: "Attach" } : { tone: "ok", fact: `${f.attachedDocs} attached` }),
     },
   ].filter(Boolean);
   const shown = f.locked ? rows.map((r) => ({ ...asRecord(r), blocks: false })) : rows;
