@@ -8,7 +8,7 @@ import PayerName from "../ui/PayerName";
 import TechnicalDetails from "../case/step/TechnicalDetails";
 import { wholeTotals } from "../case/step/verdict";
 import { CaseStatusChip, StageTrack } from "../ui/caseJourney";
-import { formatDate, formatMoney, formatCaseRef, formatRelative, formatSittings, humanize, priorityLabel } from "../../lib/format.js";
+import { formatDate, formatMoney, formatCaseRef, formatRelative, formatSittings, humanize, priorityLabel, utrText } from "../../lib/format.js";
 import { taskLabel } from "../../domain/tasks";
 import { isPaymentPending } from "../../domain/caseStatus.js";
 import { awaitsAnswer, commHeadline, commPreview, hospitalParts } from "../../domain/communications";
@@ -510,7 +510,7 @@ export function CaseDrawer({ summary, tasks = [], onClose, onOpenCase, onOpenTas
               <span>Payment</span>
               <span>
                 {payment?.settled ? "Settled" : payment?.latest_stage ? humanize(payment.latest_stage) : "None yet"}
-                {payment?.utr && <span className="mono cv-card-meta"> · UTR {payment.utr}</span>}
+                {payment?.utr && <span className="mono cv-card-meta"> · {utrText(payment.utr)}</span>}
               </span>
             </div>
           </div>

@@ -192,6 +192,8 @@ export default function ClaimsScreen({ ctx }) {
 
   const asked = c.finalWaiting ? questionWhileWaiting({ communications, sentAt: data?.submitted_at, elapsedMs: c.final.elapsedMs, openMessage: ctx.openMessage }) : null;
 
+  const checklist = c.groups.map((g) => ({ ...g, rows: g.rows.map((r) => (r.blocks && !activeBlockers.includes(r) ? { ...r, blocks: false } : r)) }));
+
   const chip = asked?.chip
     ? asked.chip
     : c.error
@@ -419,7 +421,7 @@ export default function ClaimsScreen({ ctx }) {
       <CaseStep
         ctx={ctx}
         verdict={verdict}
-        checklist={c.groups}
+        checklist={checklist}
         open={open}
         onOpen={pane.openItem} moves={pane.moves}
         checklistLabel="Claim checklist"

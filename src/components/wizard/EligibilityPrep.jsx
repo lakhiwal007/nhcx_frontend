@@ -177,11 +177,13 @@ export default function EligibilityPrep({ ctx }) {
   const refusedReason = refused.flatMap(([, check]) => check.sub?.errors || []).map((err) => err?.message || err?.code).find(Boolean) || null;
   const coverText = inforce ? "Policy in force." : checks?.validation.state === "pending" && checks.validation.sub && checks.validation.sub.status !== "not_found" ? "Cover check with the payer." : checks?.validation.sub?.status === "not_found" ? "Policy not checked yet." : "Plan loaded.";
   const verdict = closed
-    ? { tone: "todo", label: "Closed", text: "Case closed. Reopen to continue." }
+    ? full?.status === "closed"
+      ? { tone: "todo", label: "Closed", text: "Case closed. Reopen to continue." }
+      : { tone: "todo", label: "Read-only", text: `${lock.reason} Shown as last checked.` }
     : failedReady
     ? { tone: "bad", label: "Check failed", text: full?.prepare_error?.message || "Couldn't send the request.", next: "Send again. Still failing? Check the policy." }
     : choosing && !notInForce
-      ? { tone: "todo", label: "Choose the package", text: `${needsRetry ? "The last check failed. " : ""}${coverText} ${packageAsk || (chosen.length ? "Send the checks." : "Pick a package on Treatment.")}` }
+      ? { tone: "todo", label: "Choose the package", text: `${needsRetry ? "The last check failed. " : ""}${coverText} ${packageAsk || (chosen.length ? "Send the checks." : "Choose a package on Treatment.")}` }
       : planFailed || (waitingOn === "plan" && isStalePending)
         ? {
             tone: "warn",
@@ -196,7 +198,7 @@ export default function EligibilityPrep({ ctx }) {
       : stalled && !choosing
         ? { tone: "warn", label: "Checks stalled", text: "Some checks didn't finish. Send them again." }
       : notInForce
-        ? { tone: "bad", label: "Not eligible", text: "Policy not in force.", next: "Pick another policy, or treat as cash." }
+        ? { tone: "bad", label: "Not eligible", text: "Policy not in force.", next: "Choose another policy, or treat as cash." }
         : refusedChecks.length > 0
           ? {
               tone: "bad",
@@ -346,7 +348,7 @@ export default function EligibilityPrep({ ctx }) {
             title="Estimated bill exceeds the policy's sum insured"
             actions={
               <button type="button" className="cv-btn is-primary" onClick={() => navigate("../payer")}>
-                Pick a different policy
+                Choose a different policy
               </button>
             }
           >

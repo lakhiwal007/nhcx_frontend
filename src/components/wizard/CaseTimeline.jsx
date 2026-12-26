@@ -47,7 +47,7 @@ function EventFacts({ event, bundle, refused }) {
   const figure = event.money?.value != null ? `${money(event.money.value)} ${humanize(event.money.field || "").toLowerCase()}`.trim() : null;
   const snapshot = Object.entries(event.money?.snapshot || {})
     .filter(([k, v]) => k !== event.money?.field && v != null)
-    .map(([k, v]) => `${humanize(k).toLowerCase()} ${money(v)}`);
+    .map(([k, v]) => `${k === "tds" ? "TDS" : humanize(k).toLowerCase()} ${money(v)}`);
   const reasons = (d?.reasons || []).map((r) => r.label || r.code).filter(Boolean);
   const refs = Object.entries(event.refs || {}).filter(([, v]) => v);
   const extras = [event.detail?.workflow_type && `${humanize(event.detail.workflow_type)} request`, event.detail?.priority && `${humanize(event.detail.priority)} priority`, event.detail?.category && humanize(event.detail.category)].filter(Boolean);

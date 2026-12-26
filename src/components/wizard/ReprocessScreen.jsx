@@ -1,4 +1,3 @@
-import BackButton from "../ui/BackButton";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Send } from "lucide-react";
@@ -218,9 +217,7 @@ export default function ReprocessScreen({ ctx }) {
                 <button type="button" className="cv-btn is-primary" onClick={() => toClaim("respond_claim_query")}>
                   Answer on the Claim step
                 </button>
-              ) : (
-                <BackButton onClick={() => toClaim()}>Back to claim</BackButton>
-              )
+              ) : null
             }
           >
             {r.unavailable}

@@ -324,9 +324,7 @@ export default function DiscoverCoverDrawer({ open, onClose, ctx, locked = false
         }
       >
         {locked ? (
-          <NextStep tone="info" title={lockReason || "This case cannot be changed."}>
-            Not available on this account.
-          </NextStep>
+          <NextStep tone="info" title={lockReason || "This case cannot be changed."} />
         ) : (
           <>
             <Tip className="cd-form-tip">

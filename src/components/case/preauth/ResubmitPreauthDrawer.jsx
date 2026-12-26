@@ -30,7 +30,7 @@ export default function ResubmitPreauthDrawer({ open, onClose, ctx, preauthRef, 
   const texts = (notes || []).map((n) => (typeof n === "string" ? n : n?.text)).filter(Boolean);
 
   const TABS = [
-    ["lines", "Lines"],
+    ["lines", "Treatments"],
     ["diagnosis", "Diagnosis"],
     ["documents", "Documents"],
   ];

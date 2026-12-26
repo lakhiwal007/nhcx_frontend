@@ -204,6 +204,16 @@
   :root .wq-screen .wq-toolbar > .wq-toolbar-spacer { display: none; }
   :root .wq-screen .wq-toolbar > :is(.wq-filter-type, .wq-filter-sort) { flex: 1 1 140px; width: auto; }
 
+  :root .cc-screen .wq-toolbar > .wq-search { flex: 1 1 100%; max-width: none; order: -1; }
+  :root .cc-screen .wq-toolbar > .wq-filter-field { flex: 1 1 140px; width: auto; }
+  :root .cc-screen .wq-toolbar > .wq-chips { flex: 1 1 100%; }
+  :root .cc-screen .wq-chips > .wq-chip:not(:only-child) { flex: 1 1 auto; justify-content: center; }
+  :root .cc-screen .wq-toolbar > .wq-toolbar-spacer { display: none; }
+  :root .cc-screen .wq-toolbar > :is(.cm-filter, .cc-sort) { flex: 1 1 140px; width: auto; }
+  :root .cc-screen .wq-toolbar > .cm-dates { flex: 1 1 100%; min-width: 0; }
+  :root .cc-screen .cm-dates > .cm-date { flex: 1 1 0; min-width: 0; }
+  :root .cc-screen .cm-date > .cv-ctl { flex: 1 1 0; width: 0; min-width: 0; padding-inline: 8px; }
+
   :root .wq-screen .wq-table.wq-queue { display: block; min-width: 0; }
   :root .wq-screen .wq-table.wq-queue > :is(thead, tbody) { display: block; }
   :root .wq-screen .wq-table.wq-queue > thead > tr { display: block; }

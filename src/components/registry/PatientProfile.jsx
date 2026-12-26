@@ -223,11 +223,11 @@ export default function PatientProfile() {
       .then((res) => {
         if (!live) return;
         const full = res?.children?.find((c) => String(c.child_id) === deepLinkChildId) || null;
-        setDetail({ id: deepLinkChildId, patient: full, error: null });
+        setDetail({ id: deepLinkChildId, patient: full, error: null, n: detailReloads });
       })
       .catch((err) => {
         markHandled(err);
-        if (live) setDetail({ id: deepLinkChildId, patient: null, error: err?.message || "The patient could not be loaded." });
+        if (live) setDetail({ id: deepLinkChildId, patient: null, error: err?.message || "The patient could not be loaded.", n: detailReloads });
       });
     return () => {
       live = false;
@@ -253,11 +253,12 @@ export default function PatientProfile() {
   if (deepLinkChildId) {
     const bad = !/^\d+$/.test(deepLinkChildId);
     const ready = detail.id === deepLinkChildId;
+    const reloading = !bad && ready && detail.n !== detailReloads;
     return (
       <div className="cc-screen">
         <PageActions>
-          <Button variant="outline" size="small" icon={RefreshCw} onClick={() => setDetailReloads((n) => n + 1)} title="Reload this patient's admissions, cases and messages">
-            Refresh
+          <Button variant="outline" size="small" icon={RefreshCw} disabled={reloading} onClick={() => setDetailReloads((n) => n + 1)} title="Reload this patient's admissions, cases and messages">
+            {reloading ? "Refreshing…" : "Refresh"}
           </Button>
         </PageActions>
         <div>
@@ -289,8 +290,7 @@ export default function PatientProfile() {
         </div>
       )}
 
-      <Tip className="wq-page-tip">Find the patient, then press Start case.</Tip>
-      <Tip className="wq-page-tip">Not found? Check the patient is admitted in the HIS.</Tip>
+      <Tip className="wq-page-tip">Find the patient, then press Start case. Not found? Check the patient is admitted in the HIS.</Tip>
 
       <div className="wq-panel">
         <div className="wq-toolbar">

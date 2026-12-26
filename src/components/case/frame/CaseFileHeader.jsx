@@ -55,7 +55,7 @@ function MoreDetails({ children, hidden }) {
         <div className="cv-facts-pop">{children}</div>
         <div className="confirm-actions">
           <button type="button" className="cv-btn" onClick={() => setOpen(false)}>
-            Cancel
+            Close
           </button>
         </div>
       </Modal>

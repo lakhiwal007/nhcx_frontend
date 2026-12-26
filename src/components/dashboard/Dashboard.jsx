@@ -369,8 +369,7 @@ export default function Dashboard({ allFacilitiesMode = false }) {
           Showing the newest {list.length} of {totalCount} cases. {searching ? "Type more to narrow it down." : "Search to find older ones."}
         </Tip>
       )}
-      <Tip className="wq-page-tip">Open cases and where they stand. Settled and closed cases have their own tabs.</Tip>
-      <Tip className="wq-page-tip">Stuck case? Open it to see what's next.</Tip>
+      <Tip className="wq-page-tip">Open cases and where they stand. Settled and closed cases have their own tabs. Stuck case? Open it to see what's next.</Tip>
 
       <div className="wq-panel">
         <div className="wq-toolbar">

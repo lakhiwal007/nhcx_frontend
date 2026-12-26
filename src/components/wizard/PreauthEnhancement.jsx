@@ -1,4 +1,3 @@
-import BackButton from "../ui/BackButton";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Send } from "lucide-react";
@@ -129,13 +128,13 @@ export default function PreauthEnhancement({ ctx }) {
         {preview.preauth_ref ? <span className="cv-mono cv-card-meta cv-bar-ref"> {preview.preauth_ref}</span> : null}
       </>
     ) : blockedReason ? (
-      "An enhancement cannot be sent right now."
+      null
     ) : null;
 
   const tips = e.error || locked
     ? []
     : blockedReason
-      ? ["Needs an approved pre-auth first."]
+      ? []
       : blockers.length > 0
         ? ["Add the new treatments and their documents.", "Refused? Often a missing reason for the extra cost."]
         : ["Next, the payer answers on Approval."];
@@ -157,9 +156,7 @@ export default function PreauthEnhancement({ ctx }) {
                 <button type="button" className="cv-btn is-primary" onClick={() => navigate("../review")}>
                   Open the pre-auth draft
                 </button>
-              ) : (
-                <BackButton onClick={back}>Back to approval</BackButton>
-              )
+              ) : null
             }
           >
             {e.unavailable ||
@@ -228,7 +225,7 @@ export default function PreauthEnhancement({ ctx }) {
             {e.treatment ? (
               <>
                 <div className="cv-card-intro">
-                  Pick the extra package from the plan, with its ward tier, quantity or implant, then save.
+                  Choose the extra package from the plan, with its ward tier, quantity or implant, then save.
                   {e.setPackages.error && ` ${e.setPackages.error}`}
                 </div>
                 <PackageLines lines={e.treatment} checks={ruleChecks} onRemove={locked ? undefined : e.removePackage} onAddCycle={locked ? undefined : e.addCycle} busy={e.setPackages.busy} />

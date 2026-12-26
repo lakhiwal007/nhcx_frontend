@@ -59,7 +59,7 @@ function JourneyView({ tech, touring }) {
   const trackRef = useRef(null);
   const stripRef = useRef(null);
   const posRef = useRef(pos);
-  const shownStop = useRef(pos.s);
+  const shownStop = useRef(null);
 
   const stop = STOPS[pos.s];
   const steps = stepsOf(stop);

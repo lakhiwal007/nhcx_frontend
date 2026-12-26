@@ -1565,7 +1565,7 @@ const mock = {
           pending_tasks: [
             {
               task_id: "T-301",
-              task_type: "respond_query",
+              task_type: "respond_preauth_query",
               title: "Payer query response required",
               priority: "high",
             },
@@ -2472,7 +2472,7 @@ const mock = {
       },
       {
         seq: 5, id: "claim-101-decision", ts: "2026-05-09T11:00:00+05:30", type: "claim.decision",
-        title: "Claim decision received", summary: "APPROVED — approved ₹40000.",
+        title: "Claim decision received", summary: "Approved ₹40,000.",
         workflow: "claim", stage: "decided", direction: "inbound",
         actor: { kind: "payer", name: "1518@hcx", participant_id: "1518@hcx" },
         status: "ok", severity: "success",
@@ -3756,7 +3756,7 @@ const mock = {
                 },
               ],
               action: {
-                label: "Submit Documents",
+                label: "Submit documents",
                 code: "respond_claim_query",
                 method: "POST",
                 endpoint: "/nhcx/api/v1/insurance/cashless/claims/query-response",
@@ -3965,7 +3965,7 @@ const mock = {
               },
             ],
             action: {
-              label: "Submit Documents",
+              label: "Submit documents",
               method: "POST",
               endpoint: "/nhcx/api/v1/insurance/cashless/claims/query-response",
               payload_hint: { claim_id: 102 },

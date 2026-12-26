@@ -1012,6 +1012,9 @@ h3,
 }
 
 .pt-fact-label {
+    display: flex;
+    align-items: center;
+    height: 16px;
     font-size: 11px;
     font-weight: var(--fw-semibold);
     color: var(--text-muted);
@@ -1039,6 +1042,10 @@ h3,
     .pt-fact:nth-child(odd) {
         padding-left: 0;
         border-left: 0;
+    }
+    .pt-fact-value {
+        white-space: normal;
+        overflow-wrap: anywhere;
     }
 }
 
@@ -1591,10 +1598,18 @@ h3,
 /* Phones: icon-only actions so the top bar doesn't overflow. */
 @media (max-width: 640px) {
     /* !important to beat the Button size utilities (px-3, text-xs). */
-    .page-actions .btn-modern {
+    .page-actions .btn-modern,
+    .top-actions > .tips-toggle {
         gap: 0;
         padding: 0 8px !important;
         font-size: 0 !important;
+    }
+    .top-actions > .tips-toggle {
+        justify-content: center;
+        min-width: 32px;
+    }
+    .top-bar {
+        padding: 0 10px;
     }
 }
 
@@ -2122,6 +2137,7 @@ select.input-modern option {
 
     .top-bar {
         padding: 0 12px 0 8px;
+        background: var(--bg-main);
     }
 
     .mobile-menu-btn {
@@ -4580,6 +4596,11 @@ tr.en-excluded td {
     justify-content: flex-start;
 }
 
+.cc-card-foot .cc-menu-slot:empty {
+    display: none;
+}
+
+.cc-card-foot .cc-actions,
 .cc-card-foot .cc-act {
     flex: 1;
 }
@@ -4618,7 +4639,8 @@ tr.en-excluded td {
         display: none;
     }
     .cc-kpi {
-        flex: 0 0 140px;
+        flex: 1 0 auto;
+        min-width: 120px;
         padding: 12px;
     }
     .cc-kpi-value {
@@ -5173,7 +5195,7 @@ tr.en-excluded td {
     padding: 12px 14px;
     border: 1px solid color-mix(in srgb, var(--info) 30%, transparent);
     border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--info) 6%, transparent);
+    background: color-mix(in srgb, var(--info) 6%, var(--bg-card));
     color: var(--text-main);
     font-size: 13px;
     line-height: 1.5;
@@ -5181,12 +5203,12 @@ tr.en-excluded td {
 
 .next-step.is-warn {
     border-color: color-mix(in srgb, var(--warning) 35%, transparent);
-    background: color-mix(in srgb, var(--warning) 7%, transparent);
+    background: color-mix(in srgb, var(--warning) 7%, var(--bg-card));
 }
 
 .next-step.is-bad {
     border-color: color-mix(in srgb, var(--error) 30%, transparent);
-    background: color-mix(in srgb, var(--error) 6%, transparent);
+    background: color-mix(in srgb, var(--error) 6%, var(--bg-card));
 }
 
 .next-step.is-ok {
@@ -5308,7 +5330,7 @@ tr.en-excluded td {
 }
 
 .wq-page-tip {
-    margin: 0 0 10px;
+    margin: -6px 0;
 }
 
 .wq-type-tag .info-tip-btn {
@@ -5364,7 +5386,7 @@ tr.en-excluded td {
 .pack-fhir { display: flex; gap: 8px; align-items: center; font-weight: 600; }
 .confirm-body .pack-note { margin: 6px 0 0 24px; color: var(--text-muted); font-size: 13px; }
 .confirm-error { margin-top: 12px; }
-.confirm-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+.confirm-actions { position: sticky; bottom: -20px; z-index: 1; display: flex; gap: 10px; justify-content: flex-end; margin: 6px -20px -20px; padding: 10px 20px 20px; background: var(--bg-card); }
 
 .wq-screen .inline-error-banner { margin: 0; }
 .wq-seg { display: inline-flex; border: 1px solid var(--border-color); border-radius: var(--radius-sm); overflow: hidden; }

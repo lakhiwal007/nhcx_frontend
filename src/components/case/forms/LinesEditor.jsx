@@ -38,7 +38,7 @@ export default function LinesEditor({ items, total, unspecifiedCodes, locked, on
                 ) : (
                   <strong>{plainName(item.service_name)}</strong>
                 )}
-                <div className="cv-card-meta">
+                <div className="cv-card-meta cv-line-meta">
                   {[item.service_code, unspecified(item) && "unspecified package: the name and amount go as typed", item.category, item.service_start_date && formatDate(item.service_start_date)]
                     .filter(Boolean)
                     .join(" · ")}

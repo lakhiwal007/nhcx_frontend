@@ -110,8 +110,10 @@ const REPEATED_NAME = /(?<![\p{L}\p{N}])(\S.{3,}?) \(\1\)/giu;
 
 export const plainName = (v) => (typeof v === "string" ? v.replace(REPEATED_NAME, "$1") : v);
 
+export const utrText = (utr) => (/^utr/i.test(utr) ? utr : `UTR ${utr}`);
+
 export const plainText = (v) =>
-  typeof v === "string" ? plainName(v).replace(/\bpre-?authori[sz]ation\b/gi, (word) => (word[0] === "P" ? "Pre-auth" : "pre-auth")) : v;
+  typeof v === "string" ? plainName(v).replace(/\s*\(PAYR-\d+\)/g, "").replace(/\bpre-?authori[sz]ation\b/gi, (word) => (word[0] === "P" ? "Pre-auth" : "pre-auth")) : v;
 
 export const priorityLabel = (v) => (v ? PRIORITY_LABELS[String(v).toLowerCase()] || humanize(v) : "");
 

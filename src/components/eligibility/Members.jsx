@@ -33,7 +33,7 @@ export default function Members({ members, chosenId, choosing, onChoose, canChoo
         <h2 className="cv-card-title">Who is admitted</h2>
         {many && !chosenId && <span className="cv-chip is-warn">Choose one</span>}
         {chosenId && <span className="cv-chip is-ok">Chosen</span>}
-        <span className="cv-card-meta">{many ? `${members.length} people on this card. Pick the patient.` : "Member on the card"}</span>
+        <span className="cv-card-meta">{many ? `${members.length} people on this card. Choose the patient.` : "Member on the card"}</span>
       </div>
       {error && <div className="cv-card-body"><div className="cv-notice is-bad"><div className="cv-notice-body">{error}</div></div></div>}
       <div className="cv-tw cv-in-card">
@@ -108,7 +108,7 @@ export default function Members({ members, chosenId, choosing, onChoose, canChoo
             </label>
           </>
         ) : (
-          <span className="cv-card-meta">Baby without a member id? Pick the parent.</span>
+          <span className="cv-card-meta">Baby without a member id? Choose the parent.</span>
         )}
         {newborn && overNewbornAge(patientDob) && (
           <div className="cv-notice is-warn" style={{ flexBasis: "100%" }}>

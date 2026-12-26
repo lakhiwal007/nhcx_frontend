@@ -1,5 +1,6 @@
 import { decisionRows, firstItem, groupRows, SUBJECTS } from "../step/checklistShared";
 import { asPayer } from "../step/progress";
+import { asRecord } from "../step/useCasePane";
 
 const GROUPS = SUBJECTS;
 
@@ -18,7 +19,7 @@ export function buildApprovalChecklist(f) {
     f.errors > 0 && { id: "errors", group: "payer", name: "Errors from the payer", payer: true, tone: "bad", fact: String(f.errors) },
     f.complete && { id: "response", group: "payer", name: "Payer response", tone: "idle", ref: true, fact: "As received" },
   ];
-  return groupRows(GROUPS, rows);
+  return groupRows(GROUPS, f.over ? rows.map((r) => r && asRecord(r)) : rows);
 }
 
 export function firstApprovalItem(groups, readNotes) {

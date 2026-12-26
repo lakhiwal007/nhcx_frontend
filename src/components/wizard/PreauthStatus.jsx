@@ -226,7 +226,9 @@ export default function PreauthStatus({ ctx }) {
   ].filter(Boolean);
 
   const clinicalCount = (data?.diagnoses?.length || 0) + (data?.procedures?.length || 0);
+  const over = lock.settled || caseClosed || isCancelled || p.claimWithPayer;
   const groups = buildApprovalChecklist({
+    over,
     failed: isFailed,
     failedFact: failedLabel,
     notFound: isNotFound,

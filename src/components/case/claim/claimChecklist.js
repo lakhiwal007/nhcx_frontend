@@ -41,7 +41,7 @@ function verifyRow(biometric, dischargedAt, locked) {
   if (biometric?.waived) return { id: "verify", group: "patient", name: "Verify the patient", tone: "ok", fact: "Not needed for a newborn", act: "View" };
   if (biometric?.sessions) return sessionsRow(biometric.sessions, dischargedAt, locked);
   if (!biometric?.required) return null;
-  const row = { id: "verify", group: "patient", name: "Verify the patient" };
+  const row = { id: "verify", group: "patient", name: "Verify the patient", act: "Verify" };
   if (biometric.current) return { ...row, tone: "ok", fact: "Verified" };
   return { ...row, tone: "warn", fact: biometric.latest?.status === "verified" ? "Lapsed" : "Not verified" };
 }

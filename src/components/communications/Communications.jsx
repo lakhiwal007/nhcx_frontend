@@ -123,8 +123,7 @@ export default function Communications({ allFacilitiesMode = false }) {
         </div>
       )}
 
-      <Tip className="wq-page-tip">Payer messages. Reply to queries.</Tip>
-      <Tip className="wq-page-tip">Answer queries fast. Payment waits on them.</Tip>
+      <Tip className="wq-page-tip">Answer payer queries fast. Payment waits on them.</Tip>
 
       <div className="wq-panel">
         <div className="wq-toolbar">

@@ -126,7 +126,7 @@ export function ChoosePackage({ choice, visit, plan, planCorrelationId, startQue
               </div>
             );
           })}
-          {choice.chosen.length === 0 && <div className="cv-card-meta">None yet. Pick a package from the plan.</div>}
+          {choice.chosen.length === 0 && <div className="cv-card-meta">None yet. Choose a package from the plan.</div>}
           {money && <PackageMoneyLine money={money} draftTotal={chosenTotal(choice.chosen)} />}
         </div>
       </section>

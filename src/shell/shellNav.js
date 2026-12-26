@@ -8,7 +8,7 @@ export const SCREEN_LABELS = {
   communications: "Communications",
   payments: "Payments",
   analytics: "Analytics",
-  "how-it-works": "How NHCX works",
+  "how-it-works": "How NHCX Works",
   settings: "Settings",
   case: "Cashless Cases",
 };

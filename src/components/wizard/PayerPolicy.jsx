@@ -324,7 +324,7 @@ export default function PayerPolicy({ ctx }) {
             <strong>{selectedPolicy.product_name || selectedNumber}</strong> · <PayerName id={selectedPolicy.payer_id} name={selectedPolicy.payer_name} />
           </>
         ) : (
-          "Pick the policy that pays for this admission."
+          "Choose the policy that pays for this admission."
         )
       }
       notes={[
@@ -344,7 +344,7 @@ export default function PayerPolicy({ ctx }) {
       }}
     >
       {(selectedPolicy
-        ? ["Next, check eligibility with the payer.", "Wrong payer? Pick again before the checks."]
+        ? ["Next, check eligibility with the payer.", "Wrong payer? Choose again before the checks."]
         : ["Search by ABHA, mobile or member ID.", "Not found? Ask the payer, or treat as cash."]
       ).map((text) => <Tip key={text} className="cv-verdict-note">{text}</Tip>)}
     </Verdict>
@@ -362,7 +362,7 @@ export default function PayerPolicy({ ctx }) {
               </span>
               <InfoTip
                 title="How policies are found"
-                text="Pick the policy for this admission."
+                text="Choose the policy for this admission."
               />
             </div>
             {!locked && (
@@ -632,7 +632,7 @@ export default function PayerPolicy({ ctx }) {
               {selectedPolicy && !locked && (
                 <span className="cv-card-tools">
                   <button type="button" className="cv-link" onClick={() => pane.openItem("find")}>
-                    Pick a different policy
+                    Choose a different policy
                   </button>
                 </span>
               )}
@@ -689,7 +689,7 @@ export default function PayerPolicy({ ctx }) {
                   )}
                 </>
               ) : (
-                <p className="cv-card-meta">No policy yet. Pick one from the list.</p>
+                <p className="cv-card-meta">No policy yet. Choose one from the list.</p>
               )}
             </div>
           </section>

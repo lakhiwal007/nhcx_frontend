@@ -304,8 +304,7 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
         </div>
       )}
 
-      <Tip className="wq-page-tip">What needs you, most urgent first.</Tip>
-      <Tip className="wq-page-tip">Done one by mistake? Undo it from Completed.</Tip>
+      <Tip className="wq-page-tip">What needs you, most urgent first. Done one by mistake? Undo it from Completed.</Tip>
 
       {lastDone.length > 0 && statusFilter === "pending" && (
         <div className="wq-bulkbar">

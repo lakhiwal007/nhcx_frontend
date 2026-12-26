@@ -55,7 +55,7 @@ const CONDITIONS = [
 ];
 
 function PackageDetail({ benefit, onOpenForm, onChoose, chosen }) {
-  if (!benefit) return <div className="cv-pane cv-card-meta">Pick a package to see its details.</div>;
+  if (!benefit) return <div className="cv-pane cv-card-meta">Choose a package to see its details.</div>;
   const c = benefit.conditions || {};
   const known = new Set(CONDITIONS.map(([k]) => k));
   const conds = [

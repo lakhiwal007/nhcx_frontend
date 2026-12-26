@@ -1,5 +1,6 @@
 .hw-screen {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   padding: 8px 4px 24px;
   color: var(--text-main);
@@ -22,9 +23,8 @@
 }
 .hw-intro p {
   margin: 0;
-  max-width: 64ch;
   color: var(--text-muted);
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
 }
 .hw-intro-actions {
   display: flex;
@@ -78,6 +78,9 @@
   display: flex;
   flex: 1 0 auto;
   align-items: center;
+}
+.hw-strip li:first-child {
+  flex-grow: 0;
 }
 .hw-strip li + li::before {
   content: "";
@@ -632,11 +635,8 @@
   font-size: var(--text-md);
 }
 .hw-rail span {
-  overflow: hidden;
   color: var(--text-muted);
   font-size: var(--text-sm);
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 .hw-rail em {
   display: grid;
@@ -853,6 +853,15 @@
   }
 }
 @media (max-width: 640px) {
+  .hw-views {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .hw-views button {
+    flex: 1 1 auto;
+    padding-inline: 8px;
+    font-size: 13px;
+  }
   .hw-lanes {
     grid-template-columns: minmax(0, 1fr);
     gap: 22px;

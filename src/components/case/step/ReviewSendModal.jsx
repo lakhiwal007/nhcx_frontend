@@ -48,6 +48,13 @@ export default function ReviewSendModal({ ctx, open, facts, rows, sendLabel, onC
             </div>
           ))}
       </div>
+      {stillOpen > 0 && (
+        <div className="cv-notice is-warn cv-review-note">
+          <div className="cv-notice-body">
+            {stillOpen === 1 ? "1 thing you could still check. You can send without it." : `${stillOpen} things you could still check. You can send without them.`}
+          </div>
+        </div>
+      )}
       {done.length > 0 && (
         <>
           <p className="cv-card-meta cv-review-title">Going with it</p>
@@ -61,13 +68,6 @@ export default function ReviewSendModal({ ctx, open, facts, rows, sendLabel, onC
             ))}
           </ul>
         </>
-      )}
-      {stillOpen > 0 && (
-        <div className="cv-notice is-warn cv-review-note">
-          <div className="cv-notice-body">
-            {stillOpen === 1 ? "1 thing you could still check. You can send without it." : `${stillOpen} things you could still check. You can send without them.`}
-          </div>
-        </div>
       )}
     </ConfirmModal>
   );

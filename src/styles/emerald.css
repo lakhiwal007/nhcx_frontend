@@ -101,7 +101,12 @@
 .cv-verdict-row .cv-verdict-actions { margin-left: auto; }
 .cv-verdict-actions .cv-btn { height: 34px; display: inline-flex; align-items: center; }
 .cv-verdict-actions .refresh-btn.is-icon { width: 34px; height: 34px; justify-content: center; }
-@media (max-width: 640px) { .cv-verdict-actions { flex-wrap: wrap; } }
+@media (max-width: 640px) {
+  .cv-verdict-row .cv-verdict-actions { gap: 6px; flex-wrap: wrap; }
+  .cv-verdict-row .cv-verdict-actions:has(> .cv-btn) { width: 100%; justify-content: flex-end; }
+  .cv-verdict-actions > .cv-btn { padding: 0 9px; font-size: 13px; white-space: nowrap; }
+  .cv-verdict-actions > .cv-btn > svg { display: none; }
+}
 
 /* Tabs: no scrollbar, the underline slides. */
 .cv-tabsbar { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
@@ -119,6 +124,9 @@
 .cv-rail { gap: 8px; }
 .cv-tabwork { gap: 8px; }
 .cv-rcard:hover, .cv-rail .cv-panel-asks:hover { transform: none; box-shadow: var(--shadow); }
+
+:is(.cv-tab, .pt-tab, .wq-chip, .wq-seg-btn, .cc-kpi-btn, .command-nav-pill):active { opacity: 0.6; }
+.cv-step.is-active .cv-step-btn { cursor: default; }
 
 /* Buttons: press, hover lift on the main button, loading spinner. */
 .cv-btn, .btn-primary, .btn-secondary, .btn-modern, button.btn {

@@ -28,7 +28,7 @@ export default function DiagnosisSuggestions({ name, onPick, onSearch }) {
     <div className="cv-code-finder">
       <p className="cv-card-meta">
         <span className="cv-chip is-bad">Needs a code</span> 
-        {rows && rows.length > 0 ? "Pick one:" : rows ? "No close match. Search for it." : "Looking for a match…"}
+        {rows && rows.length > 0 ? "Choose one:" : rows ? "No close match. Search for it." : "Looking for a match…"}
       </p>
       {rows && rows.length > 0 && (
         <ul className="cv-code-finder-list">

@@ -10,8 +10,18 @@ import { commPreview } from "../../../domain/communications";
 
 const ShowTodo = createContext(null);
 
-const chipAct = (row) =>
-  row.tone === "bad" || row.tone === "warn" ? row.act || "Fix" : row.tone === "refused" ? row.act || "See why" : null;
+const chipAct = (row) => {
+  if (row.note) return row.act || null;
+  if (row.tone === "refused") return row.act || "See why";
+  if (row.tone === "bad" || row.tone === "warn") return row.act || (row.payer ? "See" : "Fix");
+  return null;
+};
+
+const pulse = (el) =>
+  el?.animate?.(
+    [{ boxShadow: "0 0 0 2px var(--primary)", borderRadius: "12px" }, { boxShadow: "0 0 0 2px transparent", borderRadius: "12px" }],
+    { duration: 700, easing: "ease-out" },
+  );
 
 function ActionButton({ action, primary = false }) {
   const readOnly = useReadOnly();
@@ -130,15 +140,24 @@ function OpenLines({ rows, current = null, onOpen }) {
   return (
     <ul className="cv-blist">
       {rows.map((row) => {
-        const act = chipAct(row) || (row.tone === "wait" ? null : row.act);
+        const act = current === row.id ? null : chipAct(row);
+        const label = (
+          <>
+            {row.name}
+            {row.fact && <small> · {row.fact}</small>}
+          </>
+        );
         const go = () => (row.onClick ? row.onClick() : onOpen(row.open || row.id));
         return (
           <li key={row.id} className={`cv-bline is-${row.flag || row.tone}`} aria-current={current === row.id ? "true" : undefined}>
             <span className="cv-bdot" aria-hidden="true" />
-            <button type="button" className="cv-btext" onClick={go}>
-              {row.name}
-              {row.fact && <small> · {row.fact}</small>}
-            </button>
+            {row.note && !row.onClick ? (
+              <span className="cv-btext is-plain">{label}</span>
+            ) : (
+              <button type="button" className="cv-btext" onClick={go}>
+                {label}
+              </button>
+            )}
             {act && (
               <button type="button" className="cv-link cv-bact" onClick={go}>
                 {act}
@@ -246,8 +265,10 @@ export default function CaseStep({
   const mode = picked.moves === moves ? picked.mode : "group";
   const setMode = (next, at = moves) => setPickedMode({ mode: next, moves: at });
   const rootRef = useRef(null);
+  const cardRef = useRef(null);
   const showTodo = () => {
     setMode("todo");
+    if (onTodo) pulse(cardRef.current);
     rootRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
   };
   const barRef = useRef(null);
@@ -286,7 +307,8 @@ export default function CaseStep({
   const done = allRows.filter((r) => r.tone === "ok" && !r.flag);
   const single = checklist.length === 1 && extras.length === 0;
   const hasTodoTab = !single && todo.length + waiting.length + done.length > 0;
-  const progress = checklistProgress(allRows, todo.length);
+  const onlyTab = checklist.length === 1 && !hasTodoTab;
+  const progress = checklistProgress(allRows, asks.length + need.length, good.length);
   const firstTab = (waiting[0] || allRows.find((r) => paneIds.includes(r.id)))?.tab ?? checklist[0]?.id;
   const openTab = allRows.find((r) => r.id === shown)?.tab ?? firstTab;
   const onTodo = hasTodoTab && (mode === "todo" || (mode === null && todo.length > 0));
@@ -297,12 +319,14 @@ export default function CaseStep({
   useLayoutEffect(() => {
     const bar = tabsRef.current;
     const tab = bar?.querySelector('.cv-tab[aria-selected="true"]');
-    if (!bar || !tab) return;
+    if (!bar || !tab || onlyTab) return;
     bar.style.setProperty("--slide-x", `${tab.offsetLeft + 8}px`);
     bar.style.setProperty("--slide-w", `${tab.offsetWidth - 16}px`);
     bar.classList.add("is-measured");
   });
+  const paneOf = () => rootRef.current?.querySelector(".cv-work-pane");
   const openRow = (id) => {
+    if (id === tabShown) pulse(paneOf());
     setMode("group");
     onOpen(id);
   };
@@ -310,6 +334,10 @@ export default function CaseStep({
     if (mode !== null || onTodo) return;
     setMode("group");
     if (tabShown && tabShown !== open) onOpen(tabShown);
+  };
+  const againOn = (tab) => {
+    holdTab();
+    pulse(tab === "todo" || !tabShown ? cardRef.current : paneOf());
   };
   const openGroup = (group) => openRow((group.rows.find((r) => r.flag && paneIds.includes(r.id)) || group.rows.find((r) => paneIds.includes(r.id)) || group.rows[0]).id);
 
@@ -322,7 +350,7 @@ export default function CaseStep({
       {loading ? (
         <LoadingBlock compact text={loadingText} />
       ) : error ? (
-        <div className="cv-notice is-bad" role="alert">
+        <div className="cv-notice is-bad is-row" role="alert">
           <div className="cv-notice-body">{error}</div>
           {onRetry && (
             <div className="cv-notice-actions">
@@ -334,20 +362,21 @@ export default function CaseStep({
         </div>
       ) : tabs && checklist.length > 0 ? (
         <div className="cv-tabwork">
-          <div className="cv-tabbed">
-            <div className="cv-tabsbar has-slider" role="tablist" aria-label={checklistLabel} ref={tabsRef}>
+          <div className="cv-tabbed" ref={cardRef}>
+            <div className="cv-tabsbar has-slider" role={onlyTab ? undefined : "tablist"} aria-label={onlyTab ? undefined : checklistLabel} ref={tabsRef}>
               {hasTodoTab && (
-                <button type="button" role="tab" className="cv-tab" aria-selected={activeTab === "todo"} onClick={() => setMode("todo")}>
+                <button type="button" role="tab" className="cv-tab" aria-selected={activeTab === "todo"} onClick={() => (activeTab === "todo" ? againOn("todo") : setMode("todo"))}>
                   To do {todo.length > 0 && <span className="cv-tab-count">{todo.length}</span>}
                 </button>
               )}
-              {checklist.map((g) => (
-                <button key={g.id} type="button" role="tab" className="cv-tab" aria-selected={activeTab === g.id} onClick={() => openGroup(g)}>
+              {onlyTab && <h2 className="cv-tab is-only">{checklist[0].title}</h2>}
+              {!onlyTab && checklist.map((g) => (
+                <button key={g.id} type="button" role="tab" className="cv-tab" aria-selected={activeTab === g.id} onClick={() => (activeTab === g.id ? againOn(g.id) : openGroup(g))}>
                   {g.title}
                   {g.rows.some((r) => r.flag || r.tone === "bad" || r.tone === "warn" || r.tone === "refused") && <span className="cv-tab-dot" aria-label="has open items" />}
                 </button>
               ))}
-              <span className="cv-tab-slider" aria-hidden="true" />
+              {!onlyTab && <span className="cv-tab-slider" aria-hidden="true" />}
               {progress && (
                 <span className="cv-tab-ring" title={progress.text}>
                   <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
@@ -359,7 +388,7 @@ export default function CaseStep({
               )}
             </div>
             {activeTab === "todo" ? (
-              <CompactTodo asks={asks} need={need} good={good} waiting={waiting} done={done} label={sendStep ? "Fix before sending" : "To fix"} onOpen={openRow} />
+              <CompactTodo asks={asks} need={need} good={good} waiting={waiting} done={done} label={need.some((r) => r.blocks) ? (sendStep ? "Fix before sending" : "To fix") : "Needs attention"} onOpen={openRow} />
             ) : (
               tabRows.length > 0 && (
                 <ItemList rows={tabRows} current={tabShown} onOpen={openRow} />

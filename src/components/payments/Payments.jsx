@@ -9,7 +9,7 @@ import PageActions from "../ui/PageActions";
 import Dropdown from "../ui/Dropdown";
 import PayerName from "../ui/PayerName";
 import { payerLabel, payerOption, usePayerNames } from "../../lib/payerNames";
-import { formatMoney, formatDate, formatCaseRef } from "../../lib/format.js";
+import { formatMoney, formatDate, formatCaseRef, utrText } from "../../lib/format.js";
 import { groupPaymentEvents, ackState, ackLabel, stageWord, isAdjustment } from "../../domain/paymentEvents.js";
 import PaymentDrawer from "./PaymentDrawer";
 import LinkPaymentDrawer from "./LinkPaymentDrawer";
@@ -194,8 +194,7 @@ export default function Payments() {
         ))}
       </div>
 
-      <Tip className="wq-page-tip">Money from payers. Link any unlinked payment to its case.</Tip>
-      <Tip className="wq-page-tip">Missing a payment? The payer may not have sent it.</Tip>
+      <Tip className="wq-page-tip">Money from payers. Link any unlinked payment to its case. Missing a payment? The payer may not have sent it.</Tip>
 
       <div className="wq-panel">
         <div className="wq-toolbar">
@@ -320,7 +319,7 @@ export default function Payments() {
                       >
                         <td>
                           <div className="wq-mono cc-case-id">{pay.payment_reference || pay.notice_identifier || "—"}</div>
-                          <div className="wq-sub">{[pay.payment_date && formatDate(pay.payment_date), pay.utr && `UTR ${pay.utr}`, pay.notice_count > 1 && `${pay.notice_count} notices`].filter(Boolean).join(" · ")}</div>
+                          <div className="wq-sub">{[pay.payment_date && formatDate(pay.payment_date), pay.utr && utrText(pay.utr), pay.notice_count > 1 && `${pay.notice_count} notices`].filter(Boolean).join(" · ")}</div>
                         </td>
                         <td>
                           {unlinked(pay) ? (

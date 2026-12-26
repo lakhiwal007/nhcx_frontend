@@ -67,6 +67,7 @@ const chooseFacility = (facility) => {
 export default function App() {
   const location = useLocation();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "true");
+  const [visit, setVisit] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [theme, setTheme] = useState(() => localStorage.getItem(THEME_KEY) || "light");
   const [layoutDirection, setLayoutDirection] = useState(() => localStorage.getItem(LAYOUT_DIRECTION_KEY) || "B");
@@ -185,6 +186,10 @@ export default function App() {
     document.title = pageTitle ? `${pageTitle} · NHCX` : "NHCX";
   }, [pageTitle]);
 
+  const reopenScreen = (e) => {
+    const link = e.target.closest("nav a.active, .sidebar-footer a.active");
+    if (link?.pathname === location.pathname) setVisit((n) => n + 1);
+  };
   const toggleTheme = () => {
     const next = theme === "light" ? "dark" : "light";
     localStorage.setItem(THEME_KEY, next);
@@ -241,7 +246,7 @@ export default function App() {
 
   return (
     <TipsProvider>
-      <div className={`app-container${sidebarCollapsed ? " sidebar-collapsed" : ""}${mobileMenuOpen ? " mobile-menu-open" : ""} dir-${layoutDirection.toLowerCase()}`}>
+      <div className={`app-container${sidebarCollapsed ? " sidebar-collapsed" : ""}${mobileMenuOpen ? " mobile-menu-open" : ""} dir-${layoutDirection.toLowerCase()}`} onClick={reopenScreen}>
         {mobileMenuOpen && <div className="mobile-overlay" onClick={() => setMobileMenuOpen(false)} />}
 
         {commandShell && <CommandBar items={navItems} urgent={urgent} reduceMotion={prefersReducedMotion} facility={facility} theme={theme} onToggleTheme={toggleTheme} crumbs={crumbs} pathname={location.pathname} showCrumbs={!inCase} pageActionsRef={setPageActionsEl} />}
@@ -256,7 +261,7 @@ export default function App() {
               <ReadOnlyContext.Provider value={session.readOnly}>
                 <PageActionsSlot.Provider value={pageActionsEl}>
                  <PulseContext.Provider value={counts}>
-                  <ErrorBoundary key={location.pathname.split("/").slice(0, inCase ? 3 : 2).join("/")}>
+                  <ErrorBoundary key={location.pathname.split("/").slice(0, inCase ? 3 : 2).join("/") + visit}>
                     <Routes>
                       <Route path="/" element={<Navigate to="/work-queue" replace />} />
                       <Route path="/nhcx/service/*" element={<LegacyBasePath />} />

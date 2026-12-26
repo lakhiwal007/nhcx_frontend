@@ -4,7 +4,7 @@ import { taskStep } from "../../../domain/tasks";
 import { isDischargeDecision } from "../../../domain/caseStatus.js";
 
 const CORE = [
-  { id: "payer", label: "Policy", path: "payer", hint: "Pick the active policy." },
+  { id: "payer", label: "Policy", path: "payer", hint: "Choose the active policy." },
   { id: "prep", label: "Eligibility", path: "prep", hint: "Check cover and patient details." },
   { id: "review", label: "Pre-auth", path: "review", hint: "Review the drafted pre-auth and submit it to the payer." },
   { id: "status", label: "Approval", path: "status", hint: "Track the payer's pre-auth decision and respond to any query." },
