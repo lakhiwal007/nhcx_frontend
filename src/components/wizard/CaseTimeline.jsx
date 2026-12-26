@@ -1,11 +1,14 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowUpRight, ArrowDownLeft } from "lucide-react";
 import { NextStep, Tip } from "../ui/Common";
+import FhirBundleModal from "../ui/FhirBundleModal";
 import { formatMoney, formatDateTime, humanize } from "../../lib/format.js";
 import { useCaseTrail } from "../../hooks/case/useCaseTrail";
 import { useCasePane } from "../case/step/useCasePane";
 import CaseStep, { Pane, Verdict } from "../case/step/CaseStep";
 import TechnicalDetails from "../case/step/TechnicalDetails";
+import FhirParts from "../case/step/FhirParts";
+import { bundleLoader, useShowFhir } from "../case/step/useFhirFields";
 import { buildTimelineChecklist, firstTimelineItem } from "../case/frame/timelineChecklist";
 
 const BUNDLE_WORKFLOWS = new Set(["preauth", "preauth_cancellation", "preauth_release", "preauth_nullification", "eligibility", "insurance_plan", "claim", "claim_search", "reprocess", "communication", "payment"]);
@@ -122,6 +125,9 @@ export default function CaseTimeline({ ctx }) {
   const t = useCaseTrail(ctx);
   const pane = useCasePane("all");
   const [actorFilter, setActorFilter] = useState("");
+  const fhir = useShowFhir();
+  const [part, setPart] = useState(null);
+  const loadBundle = useMemo(() => bundleLoader(t.caseId), [t.caseId]);
 
   const all = [...t.events].sort((a, b) => (b.seq ?? 0) - (a.seq ?? 0));
   const failures = all.filter(isFailed).length;
@@ -177,7 +183,7 @@ export default function CaseTimeline({ ctx }) {
       ? ["Newest first. Open a row for the full message."]
       : [];
   const verdict = (
-    <Verdict ctx={ctx} chip={chip[0]} chipTone={chip[1]} summary={summary} notes={notes}>
+    <Verdict ctx={ctx} chip={chip[0]} chipTone={chip[1]} summary={summary} notes={notes} secondary={all.length > 0 ? [fhir.action] : []}>
       {tips.map((text) => <Tip key={text} className="cv-verdict-note">{text}</Tip>)}
     </Verdict>
   );
@@ -254,6 +260,9 @@ export default function CaseTimeline({ ctx }) {
                             {failed && <span className="is-bad"> · {failureWord(e, all)}</span>}
                           </div>
                           <EventFacts event={e} bundle={bundle} refused={cancelRefused(e, all)} />
+                          {fhir.on && bundle && e.workflow !== "insurance_plan" && (e.direction === "outbound" || e.direction === "inbound") && (
+                            <FhirParts type={bundle.transactionType} id={bundle.correlationId} side={e.direction} load={loadBundle} onOpen={setPart} />
+                          )}
                         </td>
                         <td className="tl-by">
                           <span className="tl-actor" title={e.direction ? `${e.direction} message` : undefined}>
@@ -274,6 +283,7 @@ export default function CaseTimeline({ ctx }) {
           )}
         </section>
       </Pane>
+      <FhirBundleModal open={!!part} onClose={() => setPart(null)} transactionType={part?.type} loaded={part} />
     </CaseStep>
   );
 }

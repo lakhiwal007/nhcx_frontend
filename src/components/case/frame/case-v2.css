@@ -791,6 +791,8 @@
 .tl-verify { color: var(--cv-warn); }
 .tl-notes { margin: 4px 0 0; padding-left: 16px; color: var(--cv-soft); }
 .tl-event .cv-tech { margin-top: 6px; }
+.tl-parts { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 6px; font-size: 12px; color: var(--cv-soft); }
+.tl-parts .cv-bfhir { width: auto; min-width: 0; }
 .tl-actor { display: inline-flex; align-items: center; gap: 4px; }
 .tl-actor svg { color: var(--cv-soft); }
 

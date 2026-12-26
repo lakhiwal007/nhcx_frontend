@@ -316,7 +316,7 @@ export default function CaseStep({
   const noteRows = verdictNotes
     .filter((n) => n.tone === "warn")
     .map((n, i) => ({ id: `note-${i}`, note: true, tone: "warn", name: n.text, act: n.action?.label, onClick: n.action?.onClick }));
-  const shownVerdict = withTabs && isValidElement(verdict) ? cloneElement(verdict, { notes: verdictNotes.filter((n) => n.tone !== "warn"), children: null, ...(fhir && { more: [...(verdict.props.more || []), { label: fields.on ? "Hide FHIR fields" : "Show FHIR fields", write: false, onClick: fields.toggle }] }) }) : verdict;
+  const shownVerdict = withTabs && isValidElement(verdict) ? cloneElement(verdict, { notes: verdictNotes.filter((n) => n.tone !== "warn"), children: null, ...(fhir && { more: [...(verdict.props.more || []), fields.action] }) }) : verdict;
   const questionRows = withTabs
     ? (ctx?.openQuestions || []).map((m) => ({ id: `ask-${m.correlation_id}`, tone: "refused", name: "Payer asks", fact: commPreview(m) || "Open the message", act: "Answer", ask: true, onClick: () => ctx.openMessage?.(m.correlation_id) }))
     : [];

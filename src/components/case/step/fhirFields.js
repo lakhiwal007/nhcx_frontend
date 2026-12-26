@@ -86,3 +86,55 @@ export function fhirLine(row, { type, held, asked = [] }) {
   if (field.once) return { text: "Not in this bundle. A file or note sent earlier is not sent again." };
   return { text: field.read ? "Not found in the payer's answer." : "Not found in the sent bundle." };
 }
+
+const CLAIM_PARTS = [
+  ["Patient", SHARED.details.to],
+  ["Dates of stay", stay],
+  ["Pre-auth number", [{ at: "Claim.insurance.preAuthRef", find: (sent) => listed(sent.claim?.insurance).map((i) => i.preAuthRef) }]],
+  ["Diagnosis", FIELDS.preauth.diagnosis.to],
+  ["Treating team", FIELDS.preauth.team.to],
+  ["Treatments", treatments],
+  ["Enhancement reason or remarks", FIELDS.preauth.reason.to],
+  ["Treatment sessions", FIELDS.claim.sessions.to],
+  ["Discharge details", FIELDS.claim.left.to],
+  ["Doctor's notes", SHARED.justification.to],
+  ["Forms", forms],
+  ["Files", [allFiles]],
+  ["Proof of birth", FIELDS.claim.newborn.to],
+];
+
+const answerField = (key) => ({ at: `ClaimResponse.${key}`, find: (sent) => ofType(sent.bundle, "ClaimResponse").map((r) => r[key]) });
+const ANSWER_PARTS = [
+  ["Decision", [resource("ClaimResponse")]],
+  ["Pre-auth number", [answerField("preAuthRef")]],
+  ["Amounts", [answerField("total")]],
+  ["Line by line", [answerField("item")]],
+  ["Payer's notes", [answerField("processNote")]],
+  ["Errors", [answerField("error")]],
+];
+
+const RESOURCE_NAMES = {
+  Task: "Request",
+  Patient: "Patient",
+  Coverage: "Policy",
+  Organization: "Hospital and payer",
+  PractitionerRole: "Doctor",
+  Practitioner: "Doctor's details",
+  Location: "Hospital location",
+  CoverageEligibilityRequest: "Eligibility request",
+  CoverageEligibilityResponse: "Eligibility answer",
+  PaymentNotice: "Payment notice",
+  PaymentReconciliation: "Payment details",
+  Communication: "Message",
+  CommunicationRequest: "Payer's question",
+};
+
+export function bundleParts(bundle) {
+  const sent = readBundle(bundle, []);
+  const types = [...new Set(listed(bundle.entry).map((e) => e?.resource?.resourceType).filter(Boolean))];
+  const named = sent.claim ? CLAIM_PARTS : types.includes("ClaimResponse") ? ANSWER_PARTS : types.map((type) => [RESOURCE_NAMES[type] || type, [resource(type)]]);
+  return named
+    .map(([name, targets]) => ({ name, hits: targets.map((t) => ({ ...t, parts: t.find(sent).filter(Boolean) })).filter((t) => t.parts.length) }))
+    .filter((part) => part.hits.length)
+    .map(({ name, hits }) => ({ name, path: pathOf(hits), parts: hits.flatMap((t) => t.parts) }));
+}
