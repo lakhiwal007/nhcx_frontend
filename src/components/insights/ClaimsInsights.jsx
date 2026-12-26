@@ -5,17 +5,12 @@ import { api, markHandled } from "../../api";
 import { Button, EmptyState, InfoTip, SkeletonTable } from "../ui/Common";
 import PageActions from "../ui/PageActions";
 import Dropdown from "../ui/Dropdown";
+import { DateRange } from "../ui/DatePicker";
+import { lastDays, lastYear } from "../../lib/days.js";
 import PayerName from "../ui/PayerName";
 import { payerOption, usePayerNames } from "../../lib/payerNames";
 import { formatMoney, formatPercent, formatDuration, formatDate, humanize } from "../../lib/format.js";
 import "./insights.css";
-
-const PERIODS = [
-  { value: "30", label: "Last 30 days" },
-  { value: "90", label: "Last 90 days" },
-  { value: "180", label: "Last 6 months" },
-  { value: "365", label: "Last 12 months" },
-];
 
 const WORKFLOW_LABELS = { preauth: "Pre-auth", claim: "Final claim", reprocess: "Reprocess" };
 const SLA_NOTE = { preauth: "IRDAI: 1 hour", claim: "IRDAI: 3 hours" };
@@ -28,7 +23,6 @@ const TIPS = {
   sla: "Private payers: 1 hour for pre-auth, 3 hours for claims.",
 };
 
-const isoDay = (d) => d.toISOString().slice(0, 10);
 const rupees = (v) => formatMoney(v == null ? v : Math.round(v));
 
 function Bars({ rows, valueKey = "value", format = rupees, label = "label", tone, name }) {
@@ -126,20 +120,18 @@ function TatCard({ row }) {
 
 export default function Analytics() {
   const navigate = useNavigate();
-  const [period, setPeriod] = useState("90");
+  const [period, setPeriod] = useState(() => lastDays(90));
   const [payer, setPayer] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
   const [state, setState] = useState({ key: null, data: null, error: null });
   const [payerList, setPayerList] = useState([]);
 
-  const loadKey = `${period}|${payer}|${reloadKey}`;
+  const loadKey = `${period.from}|${period.to}|${payer}|${reloadKey}`;
   useEffect(() => {
-    const [days, payerId] = loadKey.split("|");
-    const to = new Date();
-    const from = new Date(to.getTime() - Number(days) * 86400000);
+    const [from, to, payerId] = loadKey.split("|");
     let live = true;
     api
-      .getDashboardAnalytics({ from: isoDay(from), to: isoDay(to), payer_id: payerId || undefined })
+      .getDashboardAnalytics({ from, to, payer_id: payerId || undefined })
       .then((res) => {
         if (!live) return;
         setState({ key: loadKey, data: res, error: null });
@@ -205,9 +197,7 @@ export default function Analytics() {
       </PageActions>
 
       <div className="an-toolbar">
-        <div className="an-filter">
-          <Dropdown compact ariaLabel="Period" value={period} options={PERIODS} onChange={setPeriod} />
-        </div>
+        <DateRange label="Created" required value={period} onChange={setPeriod} />
         <div className="an-filter">
           <Dropdown compact ariaLabel="Payer" value={payer} options={payerOptions} onChange={setPayer} />
         </div>
@@ -234,13 +224,13 @@ export default function Analytics() {
         <SkeletonTable rows={6} cols={4} />
       ) : !data ? null : empty ? (
         <EmptyState icon={BarChart3} title="No claims in this period" description={payer ? "No claims. Try a longer period." : "No claims yet. Try a longer period."}>
-          {(payer || period !== "365") && (
+          {(payer || period.from !== lastYear().from) && (
             <Button
               variant="outline"
               size="small"
               onClick={() => {
                 setPayer("");
-                setPeriod("365");
+                setPeriod(lastYear());
               }}
             >
               Show the last 12 months, all payers

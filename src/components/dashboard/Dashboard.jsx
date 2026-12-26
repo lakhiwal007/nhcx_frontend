@@ -5,6 +5,8 @@ import { api, markHandled } from "../../api";
 import { Button, EmptyState, SkeletonTable, TablePagination, Tip } from "../ui/Common";
 import PageActions from "../ui/PageActions";
 import Dropdown from "../ui/Dropdown";
+import { DateRange } from "../ui/DatePicker";
+import { ANY_DATE } from "../../lib/days.js";
 import PayerName from "../ui/PayerName";
 import { payerLabel } from "../../lib/payerNames";
 import RowMenu from "./RowMenu";
@@ -30,6 +32,12 @@ const SORT_OPTIONS = [
   { value: "newest", label: "Newest first" },
   { value: "oldest", label: "Oldest first" },
   { value: "amount", label: "Highest approved" },
+];
+
+const DATE_KINDS = [
+  { value: "admitted", label: "Admitted" },
+  { value: "discharged", label: "Discharged" },
+  { value: "started", label: "Case started" },
 ];
 
 const hasTask = (claim, type) => claim.pending_tasks?.some((t) => t.task_type === type);
@@ -135,6 +143,14 @@ function ClaimCard({ claim, allFacilitiesMode, busy, onOpen }) {
         <StatusDetail claim={claim} />
       </div>
       <dl className="cc-card-meta">
+        {claim.admitted_at && (
+          <>
+            <dt>Stay</dt>
+            <dd>
+              {formatDate(claim.admitted_at)} – {claim.discharged_at ? formatDate(claim.discharged_at) : "in hospital"}
+            </dd>
+          </>
+        )}
         <dt>Payer</dt>
         <dd>
           <PayerName id={claim.payer_id} name={claim.payer_name} fallback="Not chosen yet" />
@@ -172,6 +188,8 @@ export default function Dashboard({ allFacilitiesMode = false }) {
   const [reloadKey, setReloadKey] = useState(0);
   const [stage, setStage] = useState(() => (STAGE_TABS.some((t) => t.key === urlStage) ? urlStage : "all"));
   const [attentionOnly, setAttentionOnly] = useState(false);
+  const [dateBy, setDateBy] = useState("admitted");
+  const [dates, setDates] = useState(ANY_DATE);
   const [page, setPage] = useState(0);
   const [sync, setSync] = useState({ key: urlKey, search: urlQuery, caseFilter: urlCase });
   if (sync.key !== urlKey) {
@@ -183,7 +201,7 @@ export default function Dashboard({ allFacilitiesMode = false }) {
   const claims = data.claims;
   const totalCount = data.total;
   const wanted = caseFilter ? formatCaseRef(caseFilter) : search.trim();
-  const loadKey = `${reloadKey}|${wanted}`;
+  const loadKey = `${reloadKey}|${wanted}|${dates.from && `${dateBy}|${dates.from}|${dates.to}`}`;
   const loading = data.key !== loadKey;
   const loadError = data.error;
   const [navigating, setNavigating] = useState({});
@@ -201,7 +219,7 @@ export default function Dashboard({ allFacilitiesMode = false }) {
     let cancelled = false;
     const load = () =>
       api
-        .getDashboardClaims(wanted ? { limit: 200, q: wanted } : { limit: 200 })
+        .getDashboardClaims({ limit: 200, ...(wanted && { q: wanted }), ...(dates.from && { date_by: dateBy, ...dates }) })
         .then((res) => {
           if (!cancelled) setData({ key: loadKey, claims: res?.claims || [], total: res?.total_count ?? null, error: null });
         })
@@ -215,7 +233,7 @@ export default function Dashboard({ allFacilitiesMode = false }) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [loadKey, wanted]);
+  }, [loadKey, wanted, dateBy, dates]);
 
   const openCase = async (claim, action) => {
     let cid = claim.child_id;
@@ -260,11 +278,12 @@ export default function Dashboard({ allFacilitiesMode = false }) {
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount - 1);
   const paged = filtered.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
-  const filtersActive = !!q || !!caseFilter || stage !== "all" || attentionOnly;
+  const filtersActive = !!q || !!caseFilter || stage !== "all" || attentionOnly || !!dates.from;
   const clearFilters = () => {
     setSync((prev) => ({ ...prev, search: "", caseFilter: "" }));
     setStage("all");
     setAttentionOnly(false);
+    setDates(ANY_DATE);
     setPage(0);
     if (urlQuery || urlCase) navigate("/dashboard", { replace: true });
   };
@@ -280,7 +299,7 @@ export default function Dashboard({ allFacilitiesMode = false }) {
       })
     : [];
 
-  const columns = ["Case", "Patient · Payer", allFacilitiesMode && "Facility", "Stage", "Status", "Actions"].filter(Boolean);
+  const columns = ["Case", "Patient · Payer", allFacilitiesMode && "Facility", "Admitted", "Discharged", "Stage", "Status", "Actions"].filter(Boolean);
 
   return (
     <div className="dashboard-screen cc-screen">
@@ -366,7 +385,7 @@ export default function Dashboard({ allFacilitiesMode = false }) {
 
       {totalCount > list.length && list.length > 0 && (
         <Tip className="wq-page-tip">
-          Showing the newest {list.length} of {totalCount} cases. {searching ? "Type more to narrow it down." : "Search to find older ones."}
+          Showing the newest {list.length} of {totalCount} cases. {searching ? "Type more to narrow it down." : "Search or choose dates to find older ones."}
         </Tip>
       )}
       <Tip className="wq-page-tip">Open cases and where they stand. Settled and closed cases have their own tabs. Stuck case? Open it to see what's next.</Tip>
@@ -399,6 +418,19 @@ export default function Dashboard({ allFacilitiesMode = false }) {
             </button>
           </div>
           <div className="wq-toolbar-spacer" />
+          <DateRange
+            kinds={DATE_KINDS}
+            kind={dateBy}
+            onKind={(v) => {
+              setDateBy(v);
+              setPage(0);
+            }}
+            value={dates}
+            onChange={(range) => {
+              setDates(range);
+              setPage(0);
+            }}
+          />
           <div className="cc-sort">
             <Dropdown
               compact
@@ -425,13 +457,13 @@ export default function Dashboard({ allFacilitiesMode = false }) {
 
         {loading && filtered.length === 0 ? (
           <SkeletonTable rows={6} cols={columns.length} />
-        ) : list.length === 0 && !searching ? (
+        ) : list.length === 0 && !filtersActive ? (
           <EmptyState icon={Inbox} title="No cashless cases yet" description="Start one from the Patient Registry." />
         ) : filtered.length === 0 ? (
           <div className="wq-empty">
             <Inbox className="wq-empty-icon" size={28} aria-hidden="true" />
             <div className="wq-empty-title">{caseFilter ? `${formatCaseRef(caseFilter)} is not in this list` : "No cases match these filters"}</div>
-            <div className="cc-empty-hint">{caseFilter ? "It may be in another facility." : "Try a different search term or stage."}</div>
+            <div className="cc-empty-hint">{caseFilter ? "It may be in another facility." : "Try a different search, stage or dates."}</div>
             {filtersActive && (
               <Button variant="outline" size="small" onClick={clearFilters}>
                 Clear filters
@@ -480,6 +512,8 @@ export default function Dashboard({ allFacilitiesMode = false }) {
                       </div>
                     </td>
                     {allFacilitiesMode && <td className="cc-facility">{claim.facility_name || "—"}</td>}
+                    <td className="cc-day">{formatDate(claim.admitted_at)}</td>
+                    <td className="cc-day">{claim.discharged_at ? formatDate(claim.discharged_at) : claim.admitted_at && !isSettled(claim) && !isClosedCase(claim) ? "In hospital" : "—"}</td>
                     <td>
                       <StageTrack claim={claim} />
                     </td>

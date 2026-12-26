@@ -225,7 +225,7 @@
 
 @media (max-width: 640px) {
     .an-filter {
-        flex: 1 1 0;
+        flex: 1 1 100%;
         min-width: 0;
     }
     .an-bar-row {

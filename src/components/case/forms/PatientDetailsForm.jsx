@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { api } from "../../../api";
 import { useSend } from "../../../hooks/util/useSend";
+import { DateField } from "../../ui/DatePicker";
+import { today } from "../../../lib/days.js";
 import { fieldList } from "./fieldLabels";
 
 const FIELDS = [
@@ -23,6 +25,12 @@ const MISSING_FIELD_MAP = {
   discharge_date: ["discharge_date"],
   "discharge.date": ["discharge_date"],
   policy_number: ["policy_number"],
+};
+
+const dateLimits = {
+  dob: (v) => ({ max: v.admission_date || today(), maxWord: v.admission_date && "admission" }),
+  admission_date: (v) => ({ min: v.dob, minWord: "birth", max: v.discharge_date || today(), maxWord: v.discharge_date && "discharge" }),
+  discharge_date: (v) => ({ min: v.admission_date || v.dob, minWord: v.admission_date ? "admission" : "birth", max: today() }),
 };
 
 const clean = (values) => Object.fromEntries(Object.entries(values).filter(([, v]) => v != null && String(v).trim() !== ""));
@@ -75,13 +83,11 @@ export default function PatientDetailsForm({ claimId, cashlessCaseId, missingFie
         {fields.map((f) => (
           <label key={f.key} className="cv-field-stack">
             <span className="cv-field-key">{f.label}</span>
-            <input
-              className="cv-ctl"
-              type={f.type || "text"}
-              placeholder={f.placeholder}
-              value={values[f.key] || ""}
-              onChange={(e) => setValues((p) => ({ ...p, [f.key]: e.target.value }))}
-            />
+            {f.type === "date" ? (
+              <DateField label={f.label} value={values[f.key] || ""} onChange={(v) => setValues((p) => ({ ...p, [f.key]: v }))} {...dateLimits[f.key](values)} />
+            ) : (
+              <input className="cv-ctl" type="text" placeholder={f.placeholder} value={values[f.key] || ""} onChange={(e) => setValues((p) => ({ ...p, [f.key]: e.target.value }))} />
+            )}
           </label>
         ))}
       </fieldset>

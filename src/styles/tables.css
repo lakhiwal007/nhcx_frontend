@@ -210,9 +210,6 @@
   :root .cc-screen .wq-chips > .wq-chip:not(:only-child) { flex: 1 1 auto; justify-content: center; }
   :root .cc-screen .wq-toolbar > .wq-toolbar-spacer { display: none; }
   :root .cc-screen .wq-toolbar > :is(.cm-filter, .cc-sort) { flex: 1 1 140px; width: auto; }
-  :root .cc-screen .wq-toolbar > .cm-dates { flex: 1 1 100%; min-width: 0; }
-  :root .cc-screen .cm-dates > .cm-date { flex: 1 1 0; min-width: 0; }
-  :root .cc-screen .cm-date > .cv-ctl { flex: 1 1 0; width: 0; min-width: 0; padding-inline: 8px; }
 
   :root .wq-screen .wq-table.wq-queue { display: block; min-width: 0; }
   :root .wq-screen .wq-table.wq-queue > :is(thead, tbody) { display: block; }

@@ -6,8 +6,21 @@
 import { enrichPayrMessage, describePayrError } from "./api/payrErrors.js";
 import { toast } from "./lib/toast";
 import { ALL_FACILITIES_MODE_KEY, PROVIDER_ID_KEY, readFacility } from "./lib/facilityStore";
+import { addDays } from "./lib/days.js";
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
+const mockInDays = (rows, params, at) => rows.filter((row) => {
+  const day = String(at(row) || "").slice(0, 10);
+  return !params.from || (day >= params.from && day <= params.to);
+});
+const MOCK_CASE_DAYS = {
+  101: ["2026-05-11", null],
+  102: ["2026-05-08", "2026-05-10"],
+  103: ["2026-05-05", "2026-05-12"],
+  104: ["2026-05-14", null],
+  105: ["2026-05-02", "2026-05-08"],
+};
+
 const mockDiscoveries = [];
 
 // Base URL for real network calls. Change this to match your backend server.
@@ -1500,8 +1513,7 @@ const mock = {
 
   getDashboardClaims: async (params = {}) => {
     await delay(600);
-    return {
-      total_count: 6,
+    const result = {
       limit: params.limit || 20,
       offset: params.offset || 0,
       claims: [
@@ -1631,6 +1643,9 @@ const mock = {
         },
       ],
     };
+    const claims = result.claims.map((c) => ({ ...c, admitted_at: MOCK_CASE_DAYS[c.id]?.[0] ?? null, discharged_at: MOCK_CASE_DAYS[c.id]?.[1] ?? null }));
+    const shown = mockInDays(claims, params, (c) => ({ discharged: c.discharged_at, started: c.created_at })[params.date_by] ?? (params.date_by === "admitted" ? c.admitted_at : null));
+    return { ...result, total_count: shown.length, claims: shown };
   },
 
   // ─── Child / Patient Registry ───────────────────────────────────────────────
@@ -1970,7 +1985,8 @@ const mock = {
         },
     ];
     const name = params.name?.toLowerCase();
-    const matched = all.filter(
+    const stay = (c) => mockInDays(c.visits.filter((v) => v.visit_type === "ipd"), params, (v) => (params.date_by === "discharged" ? v.ended_at : v.started_at))[0];
+    const matched = (params.from ? all.filter(stay).map((c) => ({ ...c, current_admission: stay(c) })) : all).filter(
       (c) =>
         (params.child_id == null || String(c.child_id) === String(params.child_id)) &&
         (!params.mobile || c.mobile === params.mobile) &&
@@ -3232,7 +3248,7 @@ const mock = {
       acknowledgement_error: null,
       received_at: "2026-05-18T11:00:00+05:30",
     }] : [];
-    return {
+    const result = {
       status: "found",
       latest_stage: "PAYMENT_SETTLED",
       settled: true,
@@ -3288,6 +3304,10 @@ const mock = {
         },
       ],
     };
+    if (!params.paid_from) return result;
+    const shift = Math.floor((Date.now() - Date.parse("2026-05-20T00:00:00+05:30")) / 86_400_000);
+    const events = result.events.map((e) => ({ ...e, payment_date: addDays(e.payment_date, shift) }));
+    return { ...result, events: mockInDays(events, { from: params.paid_from, to: params.paid_to }, (e) => e.payment_date) };
   },
 
   getPaymentStatus: async (correlation_id) => {
@@ -3532,9 +3552,7 @@ const mock = {
     const filtered = params.status
       ? allTasks.filter((t) => t.status === params.status)
       : allTasks;
-    const byChild = params.child_id
-      ? filtered.filter((t) => t.child_id === Number(params.child_id))
-      : filtered;
+    const byChild = mockInDays(params.child_id ? filtered.filter((t) => t.child_id === Number(params.child_id)) : filtered, params, (t) => t.created_at);
     return {
       total_count: byChild.length,
       limit: params.limit || 20,
@@ -3811,9 +3829,7 @@ const mock = {
         },
     ];
 
-    const scoped = params.cashless_case_id != null
-      ? all.filter((c) => String(c.cashless_case_id) === String(params.cashless_case_id))
-      : all;
+    const scoped = mockInDays(params.cashless_case_id != null ? all.filter((c) => String(c.cashless_case_id) === String(params.cashless_case_id)) : all, params, (c) => c.received_at);
 
     return {
       total_count: scoped.length,

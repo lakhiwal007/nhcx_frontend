@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api } from "../../../api";
 import { Button, ViewFile } from "../../ui/Common";
+import { DateField } from "../../ui/DatePicker";
 import { Drawer } from "../../ui/Overlay";
 
 const LEG_LABEL = { preauth: "pre-auth", claim: "claim" };
@@ -84,8 +85,10 @@ function Question({ item, number, value, file, loadFile, disabled, missing, requ
         ))}
       </select>
     );
+  } else if (item.type === "date" || item.type === "dateTime") {
+    input = <DateField id={id} label={item.text} time={item.type === "dateTime"} value={value} disabled={disabled} onChange={onChange} />;
   } else {
-    const type = { date: "date", dateTime: "datetime-local", time: "time", integer: "number", decimal: "number", quantity: "number" }[item.type];
+    const type = { time: "time", integer: "number", decimal: "number", quantity: "number" }[item.type];
     input =
       item.type === "text" ? (
         <textarea id={id} className="cv-ctl" rows={3} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} />

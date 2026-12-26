@@ -7,8 +7,10 @@ import { useReadOnly } from "../../lib/readOnly";
 import { SkeletonTable, Button, TablePagination, Tip } from "../ui/Common";
 import PageActions from "../ui/PageActions";
 import Dropdown from "../ui/Dropdown";
+import { DateRange } from "../ui/DatePicker";
 import PayerName from "../ui/PayerName";
 import { payerLabel, payerOption, usePayerNames } from "../../lib/payerNames";
+import { lastDays, lastYear } from "../../lib/days.js";
 import { formatMoney, formatDate, formatCaseRef, utrText } from "../../lib/format.js";
 import { groupPaymentEvents, ackState, ackLabel, stageWord, isAdjustment } from "../../domain/paymentEvents.js";
 import PaymentDrawer from "./PaymentDrawer";
@@ -25,18 +27,6 @@ const SORT_OPTIONS = [
 
 const unlinked = (p) => p.claim_id == null && p.cashless_case_id == null;
 const needsAck = (p) => ackState(p) !== "done";
-
-const localDay = (value) => {
-  const d = value ? new Date(value) : null;
-  if (!d || Number.isNaN(d.getTime())) return "";
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
-
-const withinDates = (value, from, to) => {
-  if (!from && !to) return true;
-  const day = localDay(value);
-  return !!day && (!from || day >= from) && (!to || day <= to);
-};
 
 const TILES = [
   { key: "all", label: "All payments", match: (p) => !isAdjustment(p), dot: "var(--text-muted)" },
@@ -86,35 +76,35 @@ export default function Payments() {
   const readOnly = useReadOnly();
   const [searchParams] = useSearchParams();
   const urlView = searchParams.get("view") || "all";
-  const [data, setData] = useState({ key: -1, payments: null, error: null });
+  const [data, setData] = useState({ key: null, payments: null, error: null });
   const [reloadKey, setReloadKey] = useState(0);
   const [search, setSearch] = useState("");
   const [tile, setTile] = useState(() => (TILES.some((t) => t.key === urlView) ? urlView : "all"));
   const [ackOnly, setAckOnly] = useState(urlView === "ack");
   const [payerFilter, setPayerFilter] = useState("");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
+  const [dates, setDates] = useState(() => (urlView === "all" ? lastDays(90) : lastYear()));
   const [sortBy, setSortBy] = useState("newest");
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState(null);
   const [linking, setLinking] = useState(null);
   const [leaving, setLeaving] = useState(null);
 
+  const loadKey = `${reloadKey}|${dates.from}|${dates.to}`;
   useEffect(() => {
     let live = true;
     api
-      .searchPaymentStatus({ paid_from: dateFrom || undefined, paid_to: dateTo || undefined })
-      .then((res) => live && setData({ key: reloadKey, payments: groupPaymentEvents(res?.events || []), error: null }))
+      .searchPaymentStatus({ paid_from: dates.from, paid_to: dates.to })
+      .then((res) => live && setData({ key: loadKey, payments: groupPaymentEvents(res?.events || []), error: null }))
       .catch((err) => {
         markHandled(err);
-        if (live) setData((prev) => ({ ...prev, key: reloadKey, error: err?.message || "The payments could not be loaded." }));
+        if (live) setData((prev) => ({ ...prev, key: loadKey, error: err?.message || "The payments could not be loaded." }));
       });
     return () => {
       live = false;
     };
-  }, [reloadKey, dateFrom, dateTo]);
+  }, [loadKey, dates]);
 
-  const loading = data.key !== reloadKey;
+  const loading = data.key !== loadKey;
   const payments = data.payments || [];
   const refresh = () => setReloadKey((k) => k + 1);
   const current = payments.find((p) => p.group_key === selected?.group_key) || selected;
@@ -122,7 +112,7 @@ export default function Payments() {
   usePayerNames(payments);
   const payerOptions = [{ value: "", label: "All payers" }, ...Array.from(new Map(payments.filter((p) => p.payer_id || p.payer_name).map((p) => [p.payer_id || p.payer_name, p.payer_id ? payerOption(p.payer_id, p.payer_name) : { value: p.payer_name, label: p.payer_name }])).values())];
   const q = search.trim().toLowerCase();
-  const searched = payments.filter((p) => (!payerFilter || (p.payer_id || p.payer_name) === payerFilter) && withinDates(p.payment_date, dateFrom, dateTo) && (!q || [p.claim_reference, p.payment_reference, p.utr, p.patient_name, p.payer_id, payerLabel(p.payer_id, p.payer_name), p.cashless_case_id && formatCaseRef(p.cashless_case_id)].some((v) => v && String(v).toLowerCase().includes(q))));
+  const searched = payments.filter((p) => (!payerFilter || (p.payer_id || p.payer_name) === payerFilter) && (!q || [p.claim_reference, p.payment_reference, p.utr, p.patient_name, p.payer_id, payerLabel(p.payer_id, p.payer_name), p.cashless_case_id && formatCaseRef(p.cashless_case_id)].some((v) => v && String(v).toLowerCase().includes(q))));
   const scoped = ackOnly ? searched.filter(needsAck) : searched;
   const tileRows = Object.fromEntries(TILES.map((t) => [t.key, scoped.filter(t.match)]));
   const ackCount = searched.filter(needsAck).length;
@@ -238,34 +228,15 @@ export default function Payments() {
               />
             </div>
           )}
-          <div className="cm-dates">
-            <label className="cm-date">
-              <span>From</span>
-              <input
-                type="date"
-                className="cv-ctl"
-                value={dateFrom}
-                max={dateTo || undefined}
-                onChange={(e) => {
-                  setDateFrom(e.target.value);
-                  setPage(0);
-                }}
-              />
-            </label>
-            <label className="cm-date">
-              <span>To</span>
-              <input
-                type="date"
-                className="cv-ctl"
-                value={dateTo}
-                min={dateFrom || undefined}
-                onChange={(e) => {
-                  setDateTo(e.target.value);
-                  setPage(0);
-                }}
-              />
-            </label>
-          </div>
+          <DateRange
+            label="Paid"
+            required
+            value={dates}
+            onChange={(range) => {
+              setDates(range);
+              setPage(0);
+            }}
+          />
           <div className="cc-sort">
             <Dropdown
               compact
@@ -285,8 +256,8 @@ export default function Payments() {
         ) : filtered.length === 0 ? (
           <div className="wq-empty">
             <Wallet className="wq-empty-icon" size={28} aria-hidden="true" />
-            <div className="wq-empty-title">{payments.length ? "No payments match these filters" : "No payments yet"}</div>
-            <div className="cc-empty-hint">{payments.length ? "Try a different search, stage or payer." : "Payments show here after approval."}</div>
+            <div className="wq-empty-title">{payments.length ? "No payments match these filters" : "No payments in these dates"}</div>
+            <div className="cc-empty-hint">{payments.length ? "Try a different search, stage or payer." : "Choose a longer range. Payments show here after approval."}</div>
           </div>
         ) : (
           <>

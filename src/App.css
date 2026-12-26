@@ -4482,6 +4482,10 @@ tr.en-excluded td {
     width: 170px;
 }
 
+.cc-day {
+    white-space: nowrap;
+}
+
 .cc-kpi-skeleton {
     width: 36px;
     height: 22px;
@@ -5401,6 +5405,21 @@ tr.en-excluded td {
 .wq-filter-field { width: 126px; }
 .wq-filter-type { width: 160px; }
 .wq-filter-sort { width: 164px; }
+@media (min-width: 769px) and (max-width: 1500px) {
+  .wq-filter-field { width: 112px; }
+  .wq-filter-type { width: 138px; }
+  .wq-filter-sort { width: 152px; }
+}
+@media (min-width: 769px) and (max-width: 1320px) {
+  .pt-toolbar .cc-sort { width: 150px; }
+  .pt-toolbar .wq-toolbar-spacer { display: none; }
+  .pt-toolbar .wq-search { flex-basis: 140px; min-width: 140px; max-width: none; }
+  .pt-table :is(th, td) { padding-inline: 10px; }
+}
+@media (min-width: 769px) and (max-width: 1420px) {
+  .wq-toolbar-two { row-gap: 5px; }
+  .wq-toolbar-two .wq-toolbar-spacer { flex: 1 0 100%; }
+}
 .wq-more { align-self: flex-start; max-width: 100%; margin-top: 2px; overflow: hidden; font-size: 12px; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
 .wq-table tr.wq-row-under td { background: var(--neutral-soft); }
 .wq-table tr.wq-row-under .wq-task { padding-left: 16px; }
@@ -5527,24 +5546,6 @@ tr.en-excluded td {
 
 .cm-filter {
     width: 180px;
-}
-
-.cm-dates {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.cm-date {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: var(--text-sm);
-    color: var(--text-muted);
-}
-
-.cm-date .cv-ctl {
-    width: 150px;
 }
 
 .cm-detail {

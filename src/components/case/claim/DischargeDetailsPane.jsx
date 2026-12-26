@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { api } from "../../../api";
 import { useSend } from "../../../hooks/util/useSend";
+import { DateField } from "../../ui/DatePicker";
+import { minuteOf } from "../../../lib/days.js";
 import { formatMoney } from "../../../lib/format.js";
 
 const DISCHARGE_TYPES = [
@@ -21,6 +23,8 @@ const instant = (value) => {
   const ms = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(text) ? `${text}T00:00:00+05:30` : /[zZ]|[+-]\d{2}:?\d{2}$/.test(text) ? text : `${text}+05:30`);
   return Number.isNaN(ms) ? null : ms;
 };
+
+const latestMinute = () => minuteOf(new Date(Date.now() + FUTURE_SLACK_MS));
 
 function timeProblem(values, admittedAt) {
   const admitted = instant(admittedAt);
@@ -52,7 +56,12 @@ export default function DischargeDetailsPane({ claimId, discharge, rules, locked
     stratification: discharge?.stratification || approvedRate?.code || "",
   };
   const [values, setValues] = useState(initial);
-  const set = (key) => (e) => setValues((p) => ({ ...p, [key]: e.target.value }));
+  const put = (key) => (value) => setValues((p) => ({ ...p, [key]: value }));
+  const set = (key) => (e) => put(key)(e.target.value);
+  const admitted = instant(admittedAt);
+  const from = admitted ? { min: minuteOf(new Date(admitted)), minWord: "admission" } : {};
+  const latest = latestMinute();
+  const untilLeft = values.discharged_at && values.discharged_at < latest ? { max: values.discharged_at, maxWord: "discharge" } : { max: latest };
   const lm100 = ["LAMA", "DAMA"].includes(values.type) && (rules?.lm100_stages || LM100_STAGES).includes(values.stage);
   const tierChanged = lm100 && tiers.length > 0 && !!values.stratification && !tiers.some((t) => sameTier(t.code, values.stratification));
   const changed = Object.keys(initial).some((k) => (values[k] || "") !== (initial[k] || ""));
@@ -120,16 +129,16 @@ export default function DischargeDetailsPane({ claimId, discharge, rules, locked
         </label>
         <label className="cv-field-stack">
           <span className="cv-field-key">Discharge date and time</span>
-          <input className="cv-ctl" type="datetime-local" value={values.discharged_at} onChange={set("discharged_at")} />
+          <DateField time label="Discharge date and time" value={values.discharged_at} onChange={put("discharged_at")} {...from} max={latest} />
         </label>
         <label className="cv-field-stack">
           <span className="cv-field-key">Surgery date and time (if any)</span>
-          <input className="cv-ctl" type="datetime-local" value={values.surgery_at} onChange={set("surgery_at")} />
+          <DateField time label="Surgery date and time" value={values.surgery_at} onChange={put("surgery_at")} {...from} {...untilLeft} />
         </label>
         {values.type === "DTM" && (
           <label className="cv-field-stack">
             <span className="cv-field-key">Date and time of death</span>
-            <input className="cv-ctl" type="datetime-local" value={values.death_at} onChange={set("death_at")} />
+            <DateField time label="Date and time of death" value={values.death_at} onChange={put("death_at")} {...from} max={latest} />
           </label>
         )}
         {lm100 && (

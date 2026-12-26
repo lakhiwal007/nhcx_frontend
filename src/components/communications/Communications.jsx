@@ -5,6 +5,8 @@ import { api, markHandled } from "../../api";
 import { Button, SkeletonTable, TablePagination, Tip } from "../ui/Common";
 import PageActions from "../ui/PageActions";
 import Dropdown from "../ui/Dropdown";
+import { DateRange } from "../ui/DatePicker";
+import { ANY_DATE } from "../../lib/days.js";
 import { formatDateTime, formatRelative, priorityLabel } from "../../lib/format.js";
 import SendMessageDrawer, { OUTBOUND_COMMUNICATIONS_ENABLED } from "./SendMessageDrawer";
 import PayerName from "../ui/PayerName";
@@ -30,10 +32,11 @@ const VIEWS = [
 ];
 
 export default function Communications({ allFacilitiesMode = false }) {
-  const [data, setData] = useState({ key: -1, list: null, error: null });
+  const [data, setData] = useState({ key: null, list: null, error: null });
   const [reloadKey, setReloadKey] = useState(0);
   const [search, setSearch] = useState("");
   const [payerFilter, setPayerFilter] = useState("");
+  const [dates, setDates] = useState(ANY_DATE);
   const location = useLocation();
   const [selected, setSelected] = useState(location.state?.messageId ?? null);
   const [sendOpen, setSendOpen] = useState(false);
@@ -55,21 +58,22 @@ export default function Communications({ allFacilitiesMode = false }) {
     }
   }, [view]);
 
+  const loadKey = `${reloadKey}|${dates.from}|${dates.to}`;
   useEffect(() => {
     let live = true;
     api
-      .listCommunications({ limit: 200 })
-      .then((res) => live && setData({ key: reloadKey, list: res?.communications || [], error: null }))
+      .listCommunications({ limit: 200, from: dates.from || undefined, to: dates.to || undefined })
+      .then((res) => live && setData({ key: loadKey, list: res?.communications || [], error: null }))
       .catch((err) => {
         markHandled(err);
-        if (live) setData((prev) => ({ ...prev, key: reloadKey, error: err?.message || "The messages could not be loaded." }));
+        if (live) setData((prev) => ({ ...prev, key: loadKey, error: err?.message || "The messages could not be loaded." }));
       });
     return () => {
       live = false;
     };
-  }, [reloadKey]);
+  }, [loadKey, dates]);
 
-  const loading = data.key !== reloadKey;
+  const loading = data.key !== loadKey;
   const communications = data.list || [];
   const pulse = usePulse();
   const refresh = () => setReloadKey((k) => k + 1);
@@ -161,6 +165,14 @@ export default function Communications({ allFacilitiesMode = false }) {
               />
             </div>
           )}
+          <DateRange
+            label="Received"
+            value={dates}
+            onChange={(range) => {
+              setDates(range);
+              setPage(0);
+            }}
+          />
           <div className="cc-sort">
             <Dropdown
               compact
@@ -180,7 +192,7 @@ export default function Communications({ allFacilitiesMode = false }) {
         ) : filtered.length === 0 ? (
           <div className="wq-empty">
             <MessageSquare className="wq-empty-icon" size={28} aria-hidden="true" />
-            <div className="wq-empty-title">{current.key === "action" && communications.length > 0 && !q && !payerFilter ? "No payer is waiting for an answer" : current.key === "unread" && communications.length > 0 && !q && !payerFilter ? "No unread messages" : communications.length === 0 ? "No payer messages yet" : "No messages match these filters"}</div>
+            <div className="wq-empty-title">{current.key === "action" && communications.length > 0 && !q && !payerFilter ? "No payer is waiting for an answer" : current.key === "unread" && communications.length > 0 && !q && !payerFilter ? "No unread messages" : communications.length === 0 && !dates.from ? "No payer messages yet" : "No messages match these filters"}</div>
             {communications.length > 0 && <div className="cc-empty-hint">{current.key === "action" && !q && !payerFilter ? "Every payer question has an answer or was marked done." : current.key === "unread" && !q && !payerFilter ? `All ${communications.length} payer message${communications.length === 1 ? " has" : "s have"} been read.` : "Try a different search, payer or view."}</div>}
             {communications.length > 0 && current.key !== "all" && (
               <Button variant="outline" size="small" onClick={() => pickView("all")}>

@@ -6,6 +6,8 @@ import { TASK_FILTER_OPTIONS, taskHelp, taskLabel, taskNavState, taskOrder, task
 import { Button, EmptyState, SkeletonTable, TablePagination, InfoTip, Tip } from "../ui/Common";
 import PageActions from "../ui/PageActions";
 import Dropdown from "../ui/Dropdown";
+import { DateRange } from "../ui/DatePicker";
+import { ANY_DATE } from "../../lib/days.js";
 import ConfirmModal from "../ui/ConfirmModal";
 import PayerName from "../ui/PayerName";
 import TaskDrawer from "./TaskDrawer";
@@ -88,7 +90,8 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
   const [taskTypeFilter, setTaskTypeFilter] = useState("");
   const [searchField, setSearchField] = useState("any");
   const [fieldSearch, setFieldSearch] = useState("");
-  const filterKey = `${statusFilter}|${taskTypeFilter}|${fieldSearch ? `${searchField}:${fieldSearch}` : ""}`;
+  const [dates, setDates] = useState(ANY_DATE);
+  const filterKey = `${statusFilter}|${taskTypeFilter}|${fieldSearch ? `${searchField}:${fieldSearch}` : ""}|${dates.from}|${dates.to}`;
   const [data, setData] = useState({ key: null, tasks: [] });
   const [loadError, setLoadError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -106,6 +109,7 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
       try {
         const params = { status: statusFilter, limit: FETCH_LIMIT };
         if (taskTypeFilter) params.task_type = taskTypeFilter;
+        if (dates.from) Object.assign(params, dates);
         if (fieldSearch) Object.assign(params, { search_field: searchField, search: fieldSearch });
         const response = await api.listTasks(params, signal);
         if (signal?.aborted) return;
@@ -120,7 +124,7 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
         setData((prev) => (prev.key === key ? prev : { key, tasks: [], total: 0 }));
       }
     },
-    [statusFilter, taskTypeFilter, searchField, fieldSearch, filterKey],
+    [statusFilter, taskTypeFilter, searchField, fieldSearch, dates, filterKey],
   );
 
   const pulse = usePulse();
@@ -245,7 +249,7 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
   const cutOff = !loading && data.total > tasks.length;
   const bulkRows = pageRows.filter((t) => !needsOwnAction(t));
   const allChecked = bulkRows.length > 0 && bulkRows.every((t) => selected[taskKey(t)]);
-  const filtersActive = q || fieldSearch || priorityFilter !== "all" || taskTypeFilter;
+  const filtersActive = q || fieldSearch || priorityFilter !== "all" || taskTypeFilter || dates.from;
 
   const runFieldSearch = () => {
     const raw = searchQuery.trim();
@@ -277,6 +281,7 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
     setFieldSearch("");
     setPriorityFilter("all");
     setTaskTypeFilter("");
+    setDates(ANY_DATE);
     resetView();
   };
 
@@ -320,12 +325,12 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
 
       {cutOff && (
         <Tip className="wq-page-tip">
-          Showing the newest {tasks.length} of {data.total} tasks. To see the older ones, choose a task type.
+          Showing the newest {tasks.length} of {data.total} tasks. To see the older ones, choose dates or a task type.
         </Tip>
       )}
 
       <div className="wq-panel">
-        <div className="wq-toolbar">
+        <div className="wq-toolbar wq-toolbar-two">
           <div className="wq-seg" role="radiogroup" aria-label="Task status">
             {STATUS_OPTIONS.map((o) => (
               <button
@@ -389,6 +394,14 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
             ))}
           </div>
           <div className="wq-toolbar-spacer" />
+          <DateRange
+            label="Raised"
+            value={dates}
+            onChange={(range) => {
+              setDates(range);
+              resetView();
+            }}
+          />
           <div className="wq-filter wq-filter-type">
             <Dropdown
               compact
@@ -438,17 +451,13 @@ export default function WorkQueue({ allFacilitiesMode = false }) {
           <SkeletonTable rows={8} cols={5} />
         ) : tasks.length === 0 && loadError ? (
           <EmptyState icon={AlertCircle} title="The task list could not be loaded" description="Press Refresh to try again." />
-        ) : tasks.length === 0 ? (
+        ) : tasks.length === 0 && !filtersActive ? (
           <EmptyState
             icon={CheckCircle2}
             iconOpacity={0.4}
             iconColor="var(--success)"
             title={statusFilter === "pending" ? "No open tasks" : "No completed tasks"}
-            description={
-              statusFilter === "pending"
-                ? `Nothing waiting${taskTypeFilter ? " of this type" : ""}.`
-                : `No completed tasks${taskTypeFilter ? " of this type" : ""} yet.`
-            }
+            description={statusFilter === "pending" ? "Nothing waiting." : "No completed tasks yet."}
           />
         ) : visible.length === 0 ? (
           <div className="wq-empty">

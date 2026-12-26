@@ -11,6 +11,8 @@ import { taskScreen, taskNavState } from "../../domain/tasks";
 import PayerName from "../ui/PayerName";
 import PageActions from "../ui/PageActions";
 import Dropdown from "../ui/Dropdown";
+import { DateRange } from "../ui/DatePicker";
+import { ANY_DATE } from "../../lib/days.js";
 import { StageTrack } from "../ui/caseJourney";
 import { SEARCH_FIELD_OPTIONS, SEARCH_FIELD_PLACEHOLDERS, normalizeMobile } from "../../domain/searchFields";
 import CommunicationDetailDrawer from "../communications/CommunicationDetail";
@@ -37,6 +39,11 @@ const SORT_OPTIONS = [
   { value: "newest", label: "Newest first" },
   { value: "recent_activity", label: "Recent activity" },
   { value: "name", label: "Name A–Z" },
+];
+
+const DATE_KINDS = [
+  { value: "admitted", label: "Admitted" },
+  { value: "discharged", label: "Discharged" },
 ];
 
 const FIELD_PARAMS = { name: "name", mobile: "mobile", member_id: "member_id", abha: "abha_number" };
@@ -192,7 +199,7 @@ export default function PatientProfile() {
   const deepLinkChildId = searchParams.get("child_id");
 
   const [query, setQuery] = useState("");
-  const [filters, setFilters] = useState({ query: "", field: "any", caseState: "any", sort: "newest", page: 1, n: 0 });
+  const [filters, setFilters] = useState({ query: "", field: "any", caseState: "any", sort: "newest", dateBy: "admitted", dates: ANY_DATE, page: 1, n: 0 });
   const [field, setField] = useState("any");
   const [list, setList] = useState({ n: -1, children: [], total: 0, counts: {}, error: null });
   const [detail, setDetail] = useState({ id: null, patient: null, error: null });
@@ -204,7 +211,7 @@ export default function PatientProfile() {
   useEffect(() => {
     let live = true;
     api
-      .searchChildren({ limit: PAGE_SIZE, offset: (filters.page - 1) * PAGE_SIZE, case_state: filters.caseState, sort: filters.sort, ...searchParamsFor(filters.query, filters.field) })
+      .searchChildren({ limit: PAGE_SIZE, offset: (filters.page - 1) * PAGE_SIZE, case_state: filters.caseState, sort: filters.sort, ...(filters.dates.from && { date_by: filters.dateBy, ...filters.dates }), ...searchParamsFor(filters.query, filters.field) })
       .then((res) => live && setList({ n: filters.n, children: res?.children || [], total: res?.total_count || 0, counts: res?.state_counts || {}, error: null }))
       .catch((err) => {
         markHandled(err);
@@ -235,7 +242,7 @@ export default function PatientProfile() {
   }, [deepLinkChildId, detailReloads]);
 
   const loading = list.n !== filters.n;
-  const hasSearched = !!filters.query.trim();
+  const hasSearched = !!filters.query.trim() || !!filters.dates.from;
   const apply = (patch) => setFilters((prev) => ({ ...prev, ...patch, n: prev.n + 1 }));
   const search = () => apply({ query, field, page: 1 });
 
@@ -293,7 +300,7 @@ export default function PatientProfile() {
       <Tip className="wq-page-tip">Find the patient, then press Start case. Not found? Check the patient is admitted in the HIS.</Tip>
 
       <div className="wq-panel">
-        <div className="wq-toolbar">
+        <div className="wq-toolbar pt-toolbar">
           <div className="wq-filter wq-filter-field">
             <Dropdown compact ariaLabel="Search by" value={field} options={SEARCH_FIELD_OPTIONS} onChange={setField} />
           </div>
@@ -320,18 +327,19 @@ export default function PatientProfile() {
             ))}
           </div>
           <div className="wq-toolbar-spacer" />
+          <DateRange kinds={DATE_KINDS} kind={filters.dateBy} onKind={(v) => apply({ dateBy: v, page: 1 })} value={filters.dates} onChange={(range) => apply({ dates: range, page: 1 })} />
           <div className="cc-sort">
             <Dropdown compact ariaLabel="Sort" value={filters.sort} options={SORT_OPTIONS} onChange={(v) => apply({ sort: v, page: 1 })} />
           </div>
         </div>
 
         {loading && !list.children.length ? (
-          <SkeletonTable rows={6} cols={7} />
+          <SkeletonTable rows={6} cols={8} />
         ) : list.children.length === 0 ? (
           <EmptyState
             icon={User}
             title={hasSearched || filters.caseState !== "any" ? "No patients found" : "No patients registered yet"}
-            description={filters.caseState !== "any" ? "No match. Try another filter." : hasSearched ? "Try a different name, patient id or mobile number." : "Admitted patients and cases show here. Search to find anyone."}
+            description={filters.caseState !== "any" ? "No match. Try another filter." : hasSearched ? filters.dates.from ? "No match in these dates. Choose a longer range." : "Try a different name, patient id or mobile number." : "Admitted patients and cases show here. Search to find anyone."}
           />
         ) : narrow ? (
           <ul className="pt-cards">
@@ -346,7 +354,7 @@ export default function PatientProfile() {
                       <span className="cc-patient">{child.name}</span>
                       <span className="wq-sub">{[`#${child.child_id}`, humanize(child.gender, null), child.dob && formatAge(child.dob), child.mobile && formatPhone(child.mobile), child.inactive && "Inactive"].filter(Boolean).join(" · ")}</span>
                       <span className="wq-sub">
-                        {admission ? (admission.ended_at ? `Discharged ${formatDate(admission.ended_at)}` : "In hospital") : "No admission"}
+                        {admission ? `${formatDate(admission.started_at)} – ${admission.ended_at ? formatDate(admission.ended_at) : "in hospital"}` : "No admission"}
                         {claim ? ` · ${formatCaseRef(claim.cashless_case_id)}` : " · no case yet"}
                       </span>
                     </span>
@@ -358,12 +366,13 @@ export default function PatientProfile() {
           </ul>
         ) : (
           <div className="wq-table-scroll">
-            <table className="wq-table cc-table">
+            <table className="wq-table cc-table pt-table">
               <thead>
                 <tr>
                   <th>Patient</th>
                   <th>Mobile</th>
-                  <th>Now</th>
+                  <th>Admitted</th>
+                  <th>Discharged</th>
                   <th>Latest case</th>
                   <th>Stage</th>
                   <th>Last activity</th>
@@ -397,7 +406,8 @@ export default function PatientProfile() {
                         </div>
                       </td>
                       <td className="wq-num">{child.mobile ? formatPhone(child.mobile) : "—"}</td>
-                      <td>{admission ? (admission.ended_at ? `Discharged ${formatDate(admission.ended_at)}` : <span className="pt-strong">In hospital</span>) : <span className="wq-sub">No admission</span>}</td>
+                      <td className="cc-day">{formatDate(admission?.started_at)}</td>
+                      <td className="cc-day">{admission ? (admission.ended_at ? formatDate(admission.ended_at) : <span className="pt-strong">In hospital</span>) : "—"}</td>
                       <td>
                         {claim ? (
                           <>
