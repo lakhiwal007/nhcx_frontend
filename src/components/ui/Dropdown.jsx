@@ -5,13 +5,13 @@ import { useState, useEffect, useRef } from "react";
  * Click toggles, click outside or Esc closes, ↑/↓ move the highlight and
  * Enter picks. `compact` gives the 36px toolbar size.
  */
-export default function Dropdown({ value, options = [], onChange, compact = false, placeholder = "Select…", ariaLabel }) {
+export default function Dropdown({ value, options = [], onChange, compact = false, placeholder = "Select…", fixedLabel, ariaLabel }) {
   const [open, setOpen] = useState(false);
   const [hi, setHi] = useState(-1);
   const rootRef = useRef(null);
 
   const selIdx = options.findIndex((o) => String(o.value) === String(value));
-  const label = selIdx >= 0 ? options[selIdx].label : placeholder;
+  const label = fixedLabel || (selIdx >= 0 ? options[selIdx].label : placeholder);
 
   useEffect(() => {
     if (!open) return;

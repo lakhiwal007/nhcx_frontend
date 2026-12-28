@@ -429,7 +429,7 @@ export default function PayerPolicy({ ctx }) {
                     <Dropdown
                       compact
                       ariaLabel="Previous policies"
-                      placeholder={`Previous policies (${previousOptions.length})`}
+                      fixedLabel={`Previous policies (${previousOptions.length})`}
                       value={selectedPolicy ? `${selectedPolicy.payer_id}|${selectedNumber}` : ""}
                       options={previousOptions}
                       onChange={pickPrevious}
