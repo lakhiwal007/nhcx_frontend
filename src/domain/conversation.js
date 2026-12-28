@@ -49,12 +49,12 @@ function queryEntries(events, legs) {
     }
     const answer = isSend(event) ? event.detail?.answer : null;
     if (!answer) return [];
-    return [{ id: event.id, at: event.ts, from: "us", kind: "answer", step: stepOf(event, event.detail?.workflow_type), words: answer.remark ? [answer.remark] : [], items: answer.items || [], files: answer.files || [], failed: event.status === "failed" }];
+    return [{ id: event.id, at: event.ts, from: "us", kind: "answer", step: stepOf(event, event.detail?.workflow_type), words: answer.remark ? [answer.remark] : [], items: answer.items || [], files: answer.files || [], correlationId: event.correlation_id, stage: groupOf(event), failed: event.status === "failed" }];
   });
 }
 
 const partWords = (parts) => parts.map((part) => part.content_string).filter(Boolean);
-const partFiles = (parts) => parts.filter((part) => part.content_title || part.content_attachment || part.content_data).map((part) => ({ name: part.content_title || "Attached file" }));
+const partFiles = (parts) => parts.filter((part) => part.content_title || part.content_attachment || part.content_data).map((part) => ({ name: part.content_title || "Attached file", held: { title: part.content_title, content_type: part.content_type, data: part.content_data, url: part.content_attachment } }));
 
 function messageEntries(communications) {
   return (communications || []).flatMap((comm) => {

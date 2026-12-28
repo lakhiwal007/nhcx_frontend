@@ -1,5 +1,7 @@
 import { MessageSquare, Paperclip, Send } from "lucide-react";
+import { api } from "../../../api";
 import { Drawer } from "../../ui/Overlay";
+import { ViewFile } from "../../ui/Common";
 import { useReadOnly } from "../../../lib/readOnly";
 import { formatDateTime } from "../../../lib/format.js";
 
@@ -11,7 +13,7 @@ const statusOf = (entry) => {
   return null;
 };
 
-function Entry({ entry, payerName, locked, onAnswer, onOpenMessage }) {
+function Entry({ entry, caseId, payerName, locked, onAnswer, onOpenMessage }) {
   const status = statusOf(entry);
   const ours = entry.from === "us";
   const empty = !entry.words?.length && !entry.items?.length && !entry.files?.length;
@@ -40,7 +42,12 @@ function Entry({ entry, payerName, locked, onAnswer, onOpenMessage }) {
         <ul className="cm-files" aria-label="Files">
           {entry.files.map((file, i) => (
             <li key={`${file.name}-${i}`}>
-              <Paperclip size={12} aria-hidden="true" /> {file.name}
+              <Paperclip size={12} aria-hidden="true" /> <span>{file.name}</span>
+              <ViewFile
+                name={file.name}
+                file={file.held}
+                load={file.sequence ? () => api.getCaseFile(caseId, { stage: entry.stage, sequence: file.sequence, correlation_id: entry.correlationId }) : undefined}
+              />
             </li>
           ))}
         </ul>
@@ -62,7 +69,7 @@ function Entry({ entry, payerName, locked, onAnswer, onOpenMessage }) {
   );
 }
 
-export default function CaseMessagesDrawer({ open, onClose, conversation = [], payerName, locked = false, loadErrors = [], onAnswer, onOpenMessage }) {
+export default function CaseMessagesDrawer({ open, onClose, conversation = [], caseId, payerName, locked = false, loadErrors = [], onAnswer, onOpenMessage }) {
   const readOnly = useReadOnly();
   const waiting = conversation.filter((entry) => entry.open).length;
   const subtitle = waiting ? `${waiting} waiting for your answer · ${conversation.length} in all` : "Payer queries, messages and your answers. Newest first.";
@@ -81,7 +88,7 @@ export default function CaseMessagesDrawer({ open, onClose, conversation = [], p
       ) : (
         <ul className="cn-list">
           {conversation.map((entry) => (
-            <Entry key={entry.id} entry={entry} payerName={payerName} locked={locked || readOnly} onAnswer={onAnswer} onOpenMessage={onOpenMessage} />
+            <Entry key={entry.id} entry={entry} caseId={caseId} payerName={payerName} locked={locked || readOnly} onAnswer={onAnswer} onOpenMessage={onOpenMessage} />
           ))}
         </ul>
       )}

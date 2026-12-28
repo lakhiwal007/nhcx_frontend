@@ -642,6 +642,7 @@ function CaseWorkspace({ reportCase }) {
         open={messagesOpen}
         onClose={() => setMessagesOpen(false)}
         conversation={conversation}
+        caseId={ledgerCaseId}
         payerName={payerLabel(effectiveCase.payer_id, effectiveCase.payer_name)}
         locked={caseClosed}
         loadErrors={[issues.timeline, issues.comms]}

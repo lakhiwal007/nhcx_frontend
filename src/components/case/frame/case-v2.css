@@ -803,8 +803,10 @@
 .cm-items { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 6px; font-size: var(--text-sm); }
 .cm-items dt { font-size: var(--text-xs); color: var(--text-muted); }
 .cm-items dd { margin: 0; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-.cm-files { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 6px; padding: 0; list-style: none; font-size: var(--text-xs); color: var(--text-muted); }
-.cm-files li { display: inline-flex; align-items: center; gap: 4px; overflow-wrap: anywhere; }
+.cm-files { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 6px; padding: 0; list-style: none; font-size: var(--text-xs); color: var(--text-muted); }
+.cm-files li { display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.cm-files li > svg { flex: none; }
+.cm-files .doc-view { margin-left: auto; flex: none; }
 .cm-answer { margin-top: 8px; }
 @media (max-width: 560px) { .cm-entry { margin-right: 12px; } .cm-entry.is-ours { margin-left: 12px; } }
 .cn-error {
