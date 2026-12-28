@@ -14,6 +14,18 @@ export const documentFromFile = ({ title, contentType, data }) => ({
   attachment: { data, contentType, title: title || "Supporting Document" },
 });
 
+export const queriedLines = (lines) => {
+  const asked = lines.filter((line) => /^queried$/i.test(line.adjudication?.status || ""));
+  return asked.length ? asked : lines;
+};
+
+export const NO_FILES = { byCode: {}, extra: [] };
+
+export const answerRows = (documents, files = NO_FILES) => [
+  ...documents.filter((doc) => files.byCode[doc.code]).map((doc) => ({ ...doc, ...files.byCode[doc.code] })),
+  ...files.extra.map((file) => ({ ...file, custom: true })),
+];
+
 export const lineDocuments = (lineCode, rows) =>
   (rows || [])
     .filter((row) => row.url || row.attachment)

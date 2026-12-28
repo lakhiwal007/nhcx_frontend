@@ -15,6 +15,7 @@ import PayerWords from "../case/step/PayerWords";
 import TechnicalDetails from "../case/step/TechnicalDetails";
 import { LapsedScan } from "../case/policy/BiometricCard";
 import AnswerPayerQuery from "../case/asks/AnswerPayerQuery";
+import { queriedLines } from "../../domain/queryResponse";
 import ResubmitPreauthDrawer from "../case/preauth/ResubmitPreauthDrawer";
 import CancelPreauthModal from "../case/preauth/CancelPreauthModal";
 import GiveUpPreauth from "../case/preauth/GiveUpPreauth";
@@ -32,11 +33,6 @@ const GATEWAY_RECOVERY_MS = 300_000;
 const READ_ONLY_NOTICE = "Claim sent. The pre-auth is read only now.";
 
 const minutes = (ms) => Math.max(1, Math.round((ms || 0) / 60000));
-
-const queriedLines = (lines) => {
-  const asked = lines.filter((line) => /^queried$/i.test(line.adjudication?.status || ""));
-  return asked.length ? asked : lines;
-};
 
 const netAmountOf = (claimItem, adj) => {
   if (claimItem?.net_amount != null) return claimItem.net_amount;

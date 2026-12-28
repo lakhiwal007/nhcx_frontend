@@ -263,7 +263,7 @@ export const NextStep = ({ tone = "info", title, children, steps = [], actions, 
   );
 };
 
-export const DocumentChecklist = ({ documents, onUpload, onAddDocument, onRenameDocument, onRemoveDocument, onFetchRecord, onDetachRecord, onClearDocument, addLabel = "Add a document", hideSummary = false, readOnly = false }) => {
+export const DocumentChecklist = ({ documents, onUpload, onAddDocument, onRenameDocument, onRemoveDocument, onFetchRecord, onDetachRecord, hideSummary = false, readOnly = false }) => {
   const fileInputRef = useRef(null);
   const pendingDocRef = useRef(null);
   const [uploadError, setUploadError] = useState(null);
@@ -369,11 +369,6 @@ export const DocumentChecklist = ({ documents, onUpload, onAddDocument, onRename
                   {doc.optional ? "Attach" : "Upload"}
                 </Button>
               )}
-              {attached && !doc.custom && onClearDocument && !readOnly && (
-                <button type="button" className="cv-icon-btn doc-remove" aria-label={`Remove the file for ${doc.name || "this document"}`} onClick={() => onClearDocument(i)}>
-                  <Trash2 size={13} aria-hidden="true" />
-                </button>
-              )}
               {doc.custom && onRemoveDocument && !readOnly && (
                 <button type="button" className="cv-icon-btn doc-remove" aria-label={`Remove ${doc.name || "this document"}`} onClick={() => onRemoveDocument(i)}>
                   <Trash2 size={13} aria-hidden="true" />
@@ -385,7 +380,7 @@ export const DocumentChecklist = ({ documents, onUpload, onAddDocument, onRename
       })}
       {onAddDocument && !readOnly && (
         <button type="button" className="cv-link doc-add" onClick={onAddDocument}>
-          <Plus size={13} aria-hidden="true" /> {addLabel}
+          <Plus size={13} aria-hidden="true" /> Add a document
         </button>
       )}
     </div>

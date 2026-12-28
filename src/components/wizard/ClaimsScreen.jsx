@@ -13,6 +13,7 @@ import AdjudicationTable from "../case/step/AdjudicationTable";
 import PayerWords from "../case/step/PayerWords";
 import TechnicalDetails from "../case/step/TechnicalDetails";
 import AnswerPayerQuery from "../case/asks/AnswerPayerQuery";
+import { queriedLines } from "../../domain/queryResponse";
 import PayerAsks from "../case/asks/PayerAsks";
 import SentFiles from "../case/asks/SentFiles";
 import BiometricCard, { LapsedScan } from "../case/policy/BiometricCard";
@@ -801,7 +802,8 @@ export default function ClaimsScreen({ ctx }) {
           description: queryTask?.description,
           requestedDocuments: queryTask?.required_documents,
           communications: relatedComms,
-          lines: adjItems.map((item, i) => {
+          lines: queriedLines(adjItems).map((item) => {
+            const i = adjItems.indexOf(item);
             const line = named.find((l) => l.sequence === item.sequence) || named[i] || draft?.items?.[(item.sequence ?? i + 1) - 1] || null;
             return { code: line?.service_code || line?.code, name: names[item.sequence ?? i + 1], asked: item.adjudication?.reason?.text || item.adjudication?.reason?.raw };
           }),

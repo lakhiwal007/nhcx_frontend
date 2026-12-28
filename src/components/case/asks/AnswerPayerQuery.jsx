@@ -1,9 +1,8 @@
 import { useId, useState } from "react";
 import { Drawer } from "../../ui/Overlay";
-import { DocumentChecklist, QueryResponseFields } from "../../ui/Common";
-import { documentFromFile, lineDocuments } from "../../../domain/queryResponse";
+import { answerRows, documentFromFile, lineDocuments } from "../../../domain/queryResponse";
 import { useSend } from "../../../hooks/util/useSend";
-import PayerWords from "../step/PayerWords";
+import AnswerFiles from "./AnswerFiles";
 
 const messageText = (comm) =>
   (comm?.payload || [])
@@ -11,7 +10,9 @@ const messageText = (comm) =>
     .filter(Boolean)
     .join("\n") || comm?.subject || comm?.headline || "";
 
-const rowIndex = (rows, doc) => rows.findIndex((row) => row === doc || (!!doc.code && row.code === doc.code));
+const noteText = (note) => (typeof note === "string" ? note : note?.text || note?.display || "");
+
+const GENERAL = "";
 
 export default function AnswerPayerQuery({
   open,
@@ -22,27 +23,31 @@ export default function AnswerPayerQuery({
   onSent,
   sendLabel = "Send answer",
   successMessage = "Answer sent to the payer",
-  intro,
   answerLabel = "Your answer",
   children,
 }) {
   const ids = useId();
   const [answer, setAnswer] = useState("");
-  const [files, setFiles] = useState([]);
-  const [lineAnswers, setLineAnswers] = useState({});
-  const [lineFiles, setLineFiles] = useState({});
+  const [remarks, setRemarks] = useState({});
+  const [files, setFiles] = useState({});
   const lines = (question.lines || []).filter((line) => line.code);
-  const rowsFor = (line) => lineFiles[line.code] || (line.documents || []).map((doc) => ({ ...doc, optional: true }));
-  const changeRows = (line, change) => setLineFiles((prev) => ({ ...prev, [line.code]: change(prev[line.code] || rowsFor(line)) }));
-  const patchRow = (line, index, patch) => changeRows(line, (rows) => rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
-  const answeredLines = lines.map((line) => ({ code: line.code, remarks: (lineAnswers[line.code] || "").trim() })).filter((line) => line.remarks);
-  const { run, busy, error, reset } = useSend(() => send({ answer: answer.trim(), docs: [...files.map(documentFromFile), ...lines.flatMap((line) => lineDocuments(line.code, lineFiles[line.code]))], lines: answeredLines }), {
+  const rowsOf = (line) => answerRows(line.documents || [], files[line.code]);
+  const generalFiles = answerRows([], files[GENERAL]);
+  const remarkOf = (line) => (remarks[line.code] || "").trim();
+  const isAnswered = (line) => !!remarkOf(line) || rowsOf(line).length > 0;
+  const changeFiles = (key) => (change) => setFiles((prev) => ({ ...prev, [key]: change(prev[key]) }));
+
+  const payload = () => ({
+    answer: answer.trim(),
+    docs: [...generalFiles.map((file) => documentFromFile({ ...file, title: file.name?.trim() || file.title })), ...lines.flatMap((line) => lineDocuments(line.code, rowsOf(line)))],
+    lines: lines.filter(remarkOf).map((line) => ({ code: line.code, remarks: remarkOf(line) })),
+  });
+  const { run, busy, error, reset } = useSend(() => send(payload()), {
     success: successMessage,
     onDone: (res) => {
       setAnswer("");
-      setFiles([]);
-      setLineAnswers({});
-      setLineFiles({});
+      setRemarks({});
+      setFiles({});
       onSent?.(res);
       onClose?.();
     },
@@ -53,86 +58,77 @@ export default function AnswerPayerQuery({
     onClose?.();
   };
 
-  const notes = question.notes || [];
-  const requested = question.requestedDocuments || [];
-  const comms = (question.communications || []).map(messageText).filter(Boolean);
-  const description = question.description || null;
-  const hasQuestion = notes.length > 0 || requested.length > 0 || comms.length > 0 || !!description;
+  const requested = (question.requestedDocuments || []).map((doc) => (typeof doc === "string" ? doc : doc.name || doc.display || doc.code)).filter(Boolean);
+  const words = [...new Set([...(question.notes || []).map(noteText), ...(question.communications || []).map(messageText), question.description].map((text) => String(text || "").trim()).filter(Boolean))];
+  const fileCount = generalFiles.length + lines.reduce((sum, line) => sum + rowsOf(line).length, 0);
+  const answeredCount = lines.filter(isAnswered).length;
+  const progress = [
+    lines.length > 0 && `${answeredCount} of ${lines.length} ${lines.length === 1 ? "item" : "items"} answered`,
+    fileCount > 0 && `${fileCount} ${fileCount === 1 ? "file" : "files"}`,
+  ].filter(Boolean).join(" · ");
 
   return (
     <Drawer
       open={open}
       onClose={busy ? undefined : close}
       title={title}
-      width={600}
+      width={720}
       footer={
-        <div className="cv-drawer-actions">
+        <>
+          <span className="pf-count" aria-live="polite">{answer.trim() ? progress : `Fill “${answerLabel}” to send`}</span>
           <button type="button" className="cv-btn" onClick={close} disabled={busy}>
             Cancel
           </button>
           <button type="button" className="cv-btn is-primary" onClick={run} aria-busy={busy} disabled={busy || !answer.trim()}>
             {busy ? "Sending…" : sendLabel}
           </button>
-        </div>
+        </>
       }
     >
-      {intro && <p className="cv-drawer-intro">{intro}</p>}
-      <section className="cv-ask">
-        <h4 className="cv-sub">The payer asked</h4>
-        {hasQuestion ? (
-          <>
-            <PayerWords notes={[...notes, ...comms]} empty="" />
-            {description && <p className="cv-ask-text">{description}</p>}
-            {requested.length > 0 && (
-              <ul className="cv-ask-docs">
-                {requested.map((doc, i) => (
-                  <li key={i}>{typeof doc === "string" ? doc : doc.name || doc.display || doc.code}</li>
-                ))}
-              </ul>
-            )}
-          </>
-        ) : (
-          <p className="cv-card-meta">The payer's question did not come with any text. Check the Work Queue task or call the payer desk.</p>
-        )}
-      </section>
-      <QueryResponseFields label={answerLabel} answer={answer} onAnswerChange={setAnswer} documents={files} onDocumentsChange={setFiles} />
-      {lines.length > 0 && (
-        <section className="cv-ask">
-          <h4 className="cv-sub">Answer and files by line</h4>
-          {lines.map((line) => (
-            <div key={line.code} className="cv-field-stack">
-              <label className="cv-field-key" htmlFor={`${ids}-${line.code}`}>
-                {line.name || line.code}
-              </label>
-              {line.asked && <span className="cv-card-meta">The payer said: {line.asked}</span>}
-              <textarea
-                id={`${ids}-${line.code}`}
-                className="cv-ctl cv-textarea cv-ctl-fill"
-                rows={2}
-                placeholder="Leave blank if there is nothing to say about this line"
-                value={lineAnswers[line.code] || ""}
-                onChange={(e) => setLineAnswers((prev) => ({ ...prev, [line.code]: e.target.value }))}
-              />
-              <DocumentChecklist
-                documents={rowsFor(line)}
-                hideSummary
-                addLabel="Add a file for this line"
-                onUpload={(doc, uploaded) => patchRow(line, rowIndex(rowsFor(line), doc), uploaded)}
-                onAddDocument={() => changeRows(line, (rows) => [...rows, { custom: true, optional: true, name: "" }])}
-                onRenameDocument={(i, name) => patchRow(line, i, { name })}
-                onRemoveDocument={(i) => changeRows(line, (rows) => rows.filter((_, at) => at !== i))}
-                onClearDocument={(i) => patchRow(line, i, { url: undefined, attachment: undefined, content_type: undefined })}
-              />
-            </div>
+      <div className="pf-form">
+        <section className="pf-question" aria-labelledby={`${ids}-asked`}>
+          <h4 id={`${ids}-asked`} className="pf-label aq-title">The payer asked</h4>
+          {words.map((text) => (
+            <p key={text} className="aq-said">{text}</p>
           ))}
+          {requested.length > 0 && (
+            <ul className="aq-wanted">
+              {requested.map((name) => (
+                <li key={name}>{name}</li>
+              ))}
+            </ul>
+          )}
+          {words.length === 0 && requested.length === 0 && <p className="pf-hint aq-title">The payer sent no text with this. Check the Work Queue task or call the payer.</p>}
         </section>
-      )}
-      {children}
-      {error && (
-        <div className="cv-notice is-bad cv-drawer-note" role="alert">
-          <div className="cv-notice-body">{error}</div>
-        </div>
-      )}
+
+        <section className="pf-question">
+          <label className="pf-label" htmlFor={`${ids}-answer`}>
+            {answerLabel} <span className="pf-req">Required</span>
+          </label>
+          <textarea id={`${ids}-answer`} className="cv-ctl" rows={3} value={answer} onChange={(e) => setAnswer(e.target.value)} />
+          <AnswerFiles label={lines.length > 0 ? "Files for the whole request" : "Files"} files={files[GENERAL]} onChange={changeFiles(GENERAL)} />
+        </section>
+
+        {lines.length > 0 && <div className="pf-group aq-group">Answer each item</div>}
+        {lines.map((line, i) => (
+          <section key={line.code} className="pf-question" aria-labelledby={`${ids}-${line.code}-name`}>
+            <div className="pf-label">
+              <span className="pf-num">{i + 1}</span>
+              <span id={`${ids}-${line.code}-name`}>{line.name || line.code}</span>
+              {line.name && <span className="cv-mono aq-code">{line.code}</span>}
+              {isAnswered(line) && <span className="cv-chip is-ok aq-state">Answered</span>}
+            </div>
+            {line.asked && <p className="aq-said">{line.asked}</p>}
+            <div className="aq-field">
+              <label className="aq-label" htmlFor={`${ids}-${line.code}`}>Remark</label>
+              <textarea id={`${ids}-${line.code}`} className="cv-ctl" rows={2} value={remarks[line.code] || ""} onChange={(e) => setRemarks((prev) => ({ ...prev, [line.code]: e.target.value }))} />
+            </div>
+            <AnswerFiles documents={line.documents} files={files[line.code]} onChange={changeFiles(line.code)} />
+          </section>
+        ))}
+        {children}
+        {error && <div className="ep-notice is-bad" role="alert">{error}</div>}
+      </div>
     </Drawer>
   );
 }
