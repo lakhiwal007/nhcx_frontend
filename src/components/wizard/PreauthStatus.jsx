@@ -125,12 +125,12 @@ export default function PreauthStatus({ ctx }) {
   const showGatewayRecovery = p.waiting && p.elapsedMs > GATEWAY_RECOVERY_MS;
 
   const approvedBefore = (["APPROVED", "PARTIALLY_APPROVED"].includes(String(cashlessCase?.preauth_status || "").toUpperCase()) || ["approved", "partial"].includes(cashlessCase?.legs?.preauth)) && !caseClosed && !p.claimWithPayer;
-  const enhancementLocked = approvedBefore && (!!noMore || /PAYR-1245/.test(failureText));
+  const enhancementLocked = approvedBefore && (!!noMore || /previous(ly)? approved package/i.test(failureText));
   const guide = isFailed
     ? givenUp
       ? { tone: "bad", title: "This pre-auth was given up", steps: ["The payer never answered it.", "The payer may still have it. Cancel it from More, or resend from the draft."] }
       : refusedByPayer
-        ? { tone: "bad", title: "The payer refused this pre-auth", steps: ["Read the payer's reason in the Delivery pane.", enhancementLocked ? "An approved package allows no enhancement. Do not resend: continue to the claim on the approved packages." : approvedBefore ? "Change the packages in the enhancement and resend." : "Fix it in the draft and resend."] }
+        ? { tone: "bad", title: "The payer refused this pre-auth", steps: ["Read the payer's reason in the Delivery pane.", enhancementLocked ? "The payer allows no enhancement on the approved packages. Do not resend. Continue to the claim." : approvedBefore ? "Change the packages in the enhancement and resend." : "Fix it in the draft and resend."] }
         : { tone: "bad", title: "The payer never received this pre-auth", steps: ["Read the reason in the Delivery pane.", "Fix it in the draft and resend."] }
     : isNotFound
       ? { tone: "warn", title: "The payer's system has no record of this request yet", text: "Refresh later. Still stuck? Call the payer." }
