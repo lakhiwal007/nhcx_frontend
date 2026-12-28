@@ -95,6 +95,7 @@ button.cv-bfhir:hover .cv-mono { text-decoration: underline; text-underline-offs
 .cv-btext:not(.is-plain):hover { text-decoration: underline; text-underline-offset: 3px; }
 .cv-bline[aria-current="true"] .cv-btext { font-weight: 600; }
 .cv-bact { font-weight: 600; white-space: nowrap; }
+.cv-tabwork .cv-work-pane > [data-pane="details"] > .cv-card + .cv-card { margin-top: 12px; }
 .cv-tabwork .cv-work-pane > [data-pane]:not([hidden]) { animation: cv-rise 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 
 .cv-btn { transition: transform 0.12s, background 0.15s, border-color 0.15s; }

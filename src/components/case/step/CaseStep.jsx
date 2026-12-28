@@ -281,6 +281,7 @@ export default function CaseStep({
   moves = 0,
   fhir = null,
   children,
+  openFirst = false,
 }) {
   const [picked, setPickedMode] = useState({ mode: null, moves: 0 });
   const mode = picked.moves === moves ? picked.mode : "group";
@@ -333,7 +334,7 @@ export default function CaseStep({
   const progress = checklistProgress(allRows, asks.length + need.length, good.length);
   const firstTab = (waiting[0] || allRows.find((r) => paneIds.includes(r.id)))?.tab ?? checklist[0]?.id;
   const openTab = allRows.find((r) => r.id === shown)?.tab ?? firstTab;
-  const onTodo = hasTodoTab && (mode === "todo" || (mode === null && todo.length > 0));
+  const onTodo = hasTodoTab && (mode === "todo" || (mode === null && todo.length > 0 && !openFirst));
   const activeTab = onTodo ? "todo" : mode === null && !paneIds.includes(open) ? firstTab : openTab;
   const tabRows = allRows.filter((r) => r.tab === activeTab);
   const tabShown = activeTab === "todo" ? null : tabRows.some((r) => r.id === shown) ? shown : tabRows.find((r) => paneIds.includes(r.id))?.id ?? null;

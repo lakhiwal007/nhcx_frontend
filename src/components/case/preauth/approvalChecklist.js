@@ -13,8 +13,9 @@ function enquiryRow(f) {
 
 export function buildApprovalChecklist(f) {
   const rows = [
+    f.details && { id: "details", group: "treatment", name: "Approval details", tone: "idle", ref: true },
     ...decisionRows(f, "payer"),
-    f.clinical > 0 && { id: "clinical", group: "treatment", name: "Clinical basis", tone: "idle", ref: true, fact: `${f.clinical} ${f.clinical === 1 ? "item" : "items"}` },
+    !f.details && f.clinical > 0 && { id: "clinical", group: "treatment", name: "Clinical basis", tone: "idle", ref: true, fact: `${f.clinical} ${f.clinical === 1 ? "item" : "items"}` },
     asPayer(enquiryRow(f)),
     f.errors > 0 && { id: "errors", group: "payer", name: "Errors from the payer", payer: true, tone: "bad", fact: String(f.errors) },
     f.complete && { id: "response", group: "payer", name: "Payer response", tone: "idle", ref: true, fact: "As received" },
@@ -23,5 +24,5 @@ export function buildApprovalChecklist(f) {
 }
 
 export function firstApprovalItem(groups, readNotes) {
-  return firstItem(groups, [readNotes ? "notes" : null, "errors"]) ?? groups[0]?.rows[0]?.id;
+  return firstItem(groups, ["details", readNotes ? "notes" : null, "errors"]) ?? groups[0]?.rows[0]?.id;
 }

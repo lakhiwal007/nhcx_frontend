@@ -18,6 +18,8 @@ import AnswerPayerQuery from "../case/asks/AnswerPayerQuery";
 import ResubmitPreauthDrawer from "../case/preauth/ResubmitPreauthDrawer";
 import CancelPreauthModal from "../case/preauth/CancelPreauthModal";
 import GiveUpPreauth from "../case/preauth/GiveUpPreauth";
+import ApprovalDetails from "../case/preauth/ApprovalDetails";
+import SentFiles from "../case/asks/SentFiles";
 import PayrErrorList from "../ui/PayrErrorList";
 import { extractPayrCode } from "../../api/payrErrors";
 import SendMessageDrawer, { OUTBOUND_COMMUNICATIONS_ENABLED } from "../communications/SendMessageDrawer";
@@ -108,6 +110,7 @@ export default function PreauthStatus({ ctx }) {
       ...item,
       service_name: names[item.sequence ?? i + 1],
       service_code: claimItem?.service_code || claimItem?.code || null,
+      quantity: claimItem?.quantity ?? item.quantity,
       adjudication: { ...adj, submitted: adj.submitted ?? (netAmountOf(claimItem, adj) != null ? { value: netAmountOf(claimItem, adj) } : undefined) },
     };
   });
@@ -227,6 +230,7 @@ export default function PreauthStatus({ ctx }) {
 
   const clinicalCount = (data?.diagnoses?.length || 0) + (data?.procedures?.length || 0);
   const over = lock.settled || caseClosed || isCancelled || p.claimWithPayer;
+  const hasApproval = isComplete && (isApproved || isPartial);
   const groups = buildApprovalChecklist({
     over,
     failed: isFailed,
@@ -238,6 +242,7 @@ export default function PreauthStatus({ ctx }) {
     notes: data?.process_notes?.length || 0,
     readNotes: isQueried || isRejected,
     clinical: clinicalCount,
+    details: hasApproval,
     enquiry: p.enquiryId ? (p.enquiry?.status === "failed" ? "failed" : p.enquiry?.status === "complete" ? "answered" : "waiting") : null,
     errors: givenUp ? 0 : data?.errors?.length || 0,
   });
@@ -289,6 +294,7 @@ export default function PreauthStatus({ ctx }) {
         open={open}
         onOpen={pane.openItem} moves={pane.moves}
         checklistLabel="Approval checklist"
+        openFirst={hasApproval}
         loading={unread}
         loadingText="Reading the payer's answer…"
         paneRef={pane.paneRef}
@@ -336,6 +342,14 @@ export default function PreauthStatus({ ctx }) {
               <TechnicalDetails ids={[{ label: "Request id", value: p.correlationId }]} bundle={p.resolvedCaseId ? { cashlessCaseId: p.resolvedCaseId, transactionType: "preauth", correlationId: p.correlationId } : null} />
             </div>
           </section>
+        </Pane>
+        <Pane id="details">
+          {hasApproval && (
+            <>
+              <ApprovalDetails data={data} lines={lines} treatment={ctx.caseRecord?.treatment} stay={ctx.caseRecord?.stay} scheme={!!cashlessCase?.release_once} />
+              <SentFiles caseId={p.resolvedCaseId} stage="preauth" sayNone />
+            </>
+          )}
         </Pane>
         <Pane id="amounts">
           <section className="cv-card">

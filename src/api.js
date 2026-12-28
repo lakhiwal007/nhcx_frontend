@@ -2982,6 +2982,9 @@ const mock = {
       workflow: "preauth",
       status: "complete",
       decision: "APPROVED",
+      submitted_at: "2026-05-02T10:05:00+05:30",
+      answered_at: "2026-05-02T10:26:00+05:30",
+      diagnoses: [{ code: "A90", name: "Dengue fever", primary: true }],
       preauth_ref: "PA-2026-00001",
       items: [
         {
