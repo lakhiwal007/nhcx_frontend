@@ -33,6 +33,11 @@ const READ_ONLY_NOTICE = "Claim sent. The pre-auth is read only now.";
 
 const minutes = (ms) => Math.max(1, Math.round((ms || 0) / 60000));
 
+const queriedLines = (lines) => {
+  const asked = lines.filter((line) => /^queried$/i.test(line.adjudication?.status || ""));
+  return asked.length ? asked : lines;
+};
+
 const netAmountOf = (claimItem, adj) => {
   if (claimItem?.net_amount != null) return claimItem.net_amount;
   const unit = claimItem?.unit_price ?? claimItem?.amount;
@@ -492,7 +497,12 @@ export default function PreauthStatus({ ctx }) {
           description: queryTask?.description,
           requestedDocuments: queryTask?.required_documents,
           communications: relatedComms,
-          lines: lines.map((line) => ({ code: line.service_code, name: line.service_name, asked: line.adjudication?.reason?.text || line.adjudication?.reason?.raw })),
+          lines: queriedLines(lines).map((line) => ({
+            code: line.service_code,
+            name: line.service_name,
+            asked: line.adjudication?.reason?.text || line.adjudication?.reason?.raw,
+            documents: (data?.asked_documents || []).filter((doc) => doc.for_code === line.service_code),
+          })),
         }}
         send={p.answerQuery}
         successMessage="Answer sent to the payer"

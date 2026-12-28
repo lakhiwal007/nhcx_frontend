@@ -719,6 +719,7 @@ const mockEnhancementPreview = (preview) => {
   if (key === "not_found") return { status: "not_found", enhanceable: false, reason: "No pre-auth found for this case." };
   if (key === "none") return { ...preview, enhanceable: false, reason: "No new procedures or billing found since the last preauthorization.", new_items: [], new_procedures: [] };
   if (key === "missing") return { ...preview, missing_fields: ["patient.dob", "items"] };
+  if (key === "package_docs") return { ...preview, supporting_documents: [{ category: "DIA", code: "MAND0601", name: "X-ray/ CT", for_code: "SB039A", optional: false }, { category: "CD", code: "MAND0600", name: "Clinical notes justifying the surgery", for_code: "SB039A", optional: false }, ...preview.supporting_documents] };
   if (key === "required_doc") return { ...preview, supporting_documents: [...preview.supporting_documents, { category: "revised_estimate", name: "Revised Estimate", code: "REVISED_ESTIMATE", url: null }] };
   return preview;
 };
@@ -930,6 +931,19 @@ const mockPreauthAnswer = (res) => {
   const named = { claim_items: [{ sequence: 1, service_code: "47562", service_name: "Laparoscopic cholecystectomy", quantity: 1, unit_price: 50000, net_amount: 50000 }] };
   if (key === "cancel_refused" && res.correlation_id === MOCK_CANCEL_ID) return { correlation_id: res.correlation_id, status: "complete", decision: "CANCELLATION_REJECTED", items: [], totals: {}, process_notes: [] };
   if (key === "partial") return { ...res, ...named, decision: "PARTIALLY_APPROVED" };
+  if (key === "queried_lines") {
+    const line = (sequence, code, name, amount) => ({ sequence, service_code: code, service_name: name, quantity: 1, unit_price: amount, net_amount: amount });
+    const asked = (sequence, status, text) => ({ sequence, adjudication: { status, reason: { text } }, notes: [] });
+    return {
+      ...res,
+      ...note("Upload docs and remarks for item 1"),
+      decision: "QUERIED",
+      claim_items: [line(1, "MG004A", "Dengue fever", 1800), line(2, "SB039A", "Primary Total Knee Replacement", 56400), line(3, "IMP0119", "Implant for Total Knee Replacement", 55000)],
+      items: [asked(1, "Approved", "Request accepted"), asked(2, "Queried", "Upload docs and remarks"), asked(3, "Queried", "Provide vitals charts or treatment plan")],
+      asked_documents: [{ category: "DIA", code: "MAND0601", name: "X-ray/ CT", for_code: "SB039A" }, { category: "CD", code: "MAND0600", name: "Clinical notes justifying the surgery", for_code: "SB039A" }],
+      totals: {},
+    };
+  }
   if (key === "queried") return { ...res, ...note("Share the USG abdomen report."), decision: "QUERIED", preauth_ref: null, items: [], totals: {} };
   if (key === "rejected") return { ...res, ...note("The USG abdomen report is missing."), decision: "REJECTED", items: [], totals: {} };
   if (key === "cancelled") return { ...res, decision: "CANCELLED" };

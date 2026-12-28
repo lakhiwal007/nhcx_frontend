@@ -14,6 +14,18 @@ export const documentFromFile = ({ title, contentType, data }) => ({
   attachment: { data, contentType, title: title || "Supporting Document" },
 });
 
+export const lineDocuments = (lineCode, rows) =>
+  (rows || [])
+    .filter((row) => row.url || row.attachment)
+    .map((row) => ({
+      category: row.custom ? "attachment" : row.category,
+      code: row.custom ? "ATTACHMENT" : row.code,
+      name: row.name?.trim() || row.attachment?.title || "Supporting Document",
+      content_type: row.content_type || row.attachment?.contentType,
+      attachment: row.attachment,
+      line_code: lineCode,
+    }));
+
 export const buildQueryResponseBody = ({ claim_id, cashless_case_id, answer, docs } = {}) => ({
   ...(cashless_case_id ? { cashless_case_id } : {}),
   ...(claim_id ? { claim_id } : {}),

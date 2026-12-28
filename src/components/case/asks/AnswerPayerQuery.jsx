@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { Drawer } from "../../ui/Overlay";
-import { QueryResponseFields } from "../../ui/Common";
-import { documentFromFile } from "../../../domain/queryResponse";
+import { DocumentChecklist, QueryResponseFields } from "../../ui/Common";
+import { documentFromFile, lineDocuments } from "../../../domain/queryResponse";
 import { useSend } from "../../../hooks/util/useSend";
 import PayerWords from "../step/PayerWords";
 
@@ -10,6 +10,8 @@ const messageText = (comm) =>
     .map((p) => p?.content_string || p?.contentString || p?.text)
     .filter(Boolean)
     .join("\n") || comm?.subject || comm?.headline || "";
+
+const rowIndex = (rows, doc) => rows.findIndex((row) => row === doc || (!!doc.code && row.code === doc.code));
 
 export default function AnswerPayerQuery({
   open,
@@ -28,14 +30,19 @@ export default function AnswerPayerQuery({
   const [answer, setAnswer] = useState("");
   const [files, setFiles] = useState([]);
   const [lineAnswers, setLineAnswers] = useState({});
+  const [lineFiles, setLineFiles] = useState({});
   const lines = (question.lines || []).filter((line) => line.code);
+  const rowsFor = (line) => lineFiles[line.code] || (line.documents || []).map((doc) => ({ ...doc, optional: true }));
+  const changeRows = (line, change) => setLineFiles((prev) => ({ ...prev, [line.code]: change(prev[line.code] || rowsFor(line)) }));
+  const patchRow = (line, index, patch) => changeRows(line, (rows) => rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
   const answeredLines = lines.map((line) => ({ code: line.code, remarks: (lineAnswers[line.code] || "").trim() })).filter((line) => line.remarks);
-  const { run, busy, error, reset } = useSend(() => send({ answer: answer.trim(), docs: files.map(documentFromFile), lines: answeredLines }), {
+  const { run, busy, error, reset } = useSend(() => send({ answer: answer.trim(), docs: [...files.map(documentFromFile), ...lines.flatMap((line) => lineDocuments(line.code, lineFiles[line.code]))], lines: answeredLines }), {
     success: successMessage,
     onDone: (res) => {
       setAnswer("");
       setFiles([]);
       setLineAnswers({});
+      setLineFiles({});
       onSent?.(res);
       onClose?.();
     },
@@ -91,7 +98,7 @@ export default function AnswerPayerQuery({
       <QueryResponseFields label={answerLabel} answer={answer} onAnswerChange={setAnswer} documents={files} onDocumentsChange={setFiles} />
       {lines.length > 0 && (
         <section className="cv-ask">
-          <h4 className="cv-sub">Answer by line, where the payer asked about one</h4>
+          <h4 className="cv-sub">Answer and files by line</h4>
           {lines.map((line) => (
             <div key={line.code} className="cv-field-stack">
               <label className="cv-field-key" htmlFor={`${ids}-${line.code}`}>
@@ -105,6 +112,16 @@ export default function AnswerPayerQuery({
                 placeholder="Leave blank if there is nothing to say about this line"
                 value={lineAnswers[line.code] || ""}
                 onChange={(e) => setLineAnswers((prev) => ({ ...prev, [line.code]: e.target.value }))}
+              />
+              <DocumentChecklist
+                documents={rowsFor(line)}
+                hideSummary
+                addLabel="Add a file for this line"
+                onUpload={(doc, uploaded) => patchRow(line, rowIndex(rowsFor(line), doc), uploaded)}
+                onAddDocument={() => changeRows(line, (rows) => [...rows, { custom: true, optional: true, name: "" }])}
+                onRenameDocument={(i, name) => patchRow(line, i, { name })}
+                onRemoveDocument={(i) => changeRows(line, (rows) => rows.filter((_, at) => at !== i))}
+                onClearDocument={(i) => patchRow(line, i, { url: undefined, attachment: undefined, content_type: undefined })}
               />
             </div>
           ))}
