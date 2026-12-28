@@ -12,6 +12,7 @@ const POLL_INTERVAL_MS = 7000;
 const HIS_BLOCKERS = new Set(["diagnoses", "items", "preauth_ref"]);
 const PREAUTH_BLOCKS = {
   submitting: "Wait for the payer's answer on the pre-auth.",
+  queried: "The payer has a question on the pre-auth. Answer it first.",
   cancelling: "Wait for the payer's answer on the cancellation.",
   cancelled: "The pre-auth was cancelled, so no claim can be sent on it.",
   rejected: "The payer rejected the pre-auth, so no claim can be sent on it.",

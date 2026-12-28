@@ -97,6 +97,9 @@ const up = (v) => (v ? String(v).toUpperCase() : null);
 const PAYMENT_STEPS = new Set(["payment_pending", "settled"]);
 const PAID_STATES = new Set(["PAYMENT_SETTLED", "PAYMENT_INITIATED", "PAYMENT_PROCESSED"]);
 
+const PREAUTH_BEFORE_CLAIM = ["submitting", "cancelling", "queried", "unclear", "rejected", "cancelled"];
+export const approvalOpen = (legs) => PREAUTH_BEFORE_CLAIM.includes(legs?.preauth) && !claimSent(legs);
+
 export function landingStage(record = {}, { full = null, tasks } = {}) {
   const r = record || {};
   const preauth = full?.preauth || null;
@@ -104,12 +107,12 @@ export function landingStage(record = {}, { full = null, tasks } = {}) {
   const step = r.current_step || full?.current_step;
   const pDecision = up(preauth?.decision || r.preauth_status);
   const cDecision = up(claim?.decision || r.claim_decision);
-  const changePending = full?.legs?.preauth === "submitting" && !claimSent(full.legs);
   const cancellationPending = preauth?.purpose === "cancel" && preauth?.status === "pending";
   const nextActions = full?.next_actions || [];
+  if (approvalOpen(full?.legs || r.legs)) return "status";
 
   let dest;
-  if (cancellationPending || changePending) dest = "status";
+  if (cancellationPending) dest = "status";
   else if (PAID_STATES.has(up(claim?.payment_status || r.payment_status)) || PAYMENT_STEPS.has(step)) dest = "payment";
   else if ((cDecision === "APPROVED" || cDecision === "PARTIALLY_APPROVED") && full?.legs?.claim !== "draft") dest = "payment";
   else if (cDecision || claim?.correlation_id || r.claim_id || step === "claim_submitted" || step === "claim_decided") dest = "claim";
