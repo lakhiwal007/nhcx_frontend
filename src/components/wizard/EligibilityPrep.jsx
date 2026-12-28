@@ -5,7 +5,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { NextStep, Tip } from "../ui/Common";
 import { formatDate, formatMoney, plainName } from "../../lib/format.js";
-import { STEP_FORWARD_LABEL } from "../case/frame/caseStages";
+import { STEP_FORWARD_LABEL, preauthStanding } from "../case/frame/caseStages";
 import { eligibilityBeneficiaries, eligibilityRequirements } from "../../domain/caseStatus";
 import { useCaseLock } from "../../hooks/case/useCaseLock";
 import { useEligibility } from "../../hooks/workflow/useEligibility";
@@ -229,7 +229,7 @@ export default function EligibilityPrep({ ctx }) {
     : planResult?.message
       ? { tone: planResult.kind === "refused" ? "is-warn" : "is-info", text: planResult.message, code: planResult.code, id: planResult.id || planResult.pending }
       : null;
-  const canRerunNow = !lock.settled && !lock.viewOnly && !e.polling && (isComplete || isFailed || needsResubmit || isPartial);
+  const canRerunNow = !lock.settled && !lock.viewOnly && !preauthStanding(full?.legs) && !e.polling && (isComplete || isFailed || needsResubmit || isPartial);
   const balance = checks?.wallet?.balance;
   const validTo = checks?.coverage?.benefit_period?.end;
   const facts = [balance != null && `${formatMoney(balance)} left`, validTo && `valid to ${formatDate(validTo)}`].filter(Boolean);

@@ -83,6 +83,9 @@ export const STEP_FORWARD_ROUTE = {
   settled: "payment",
 };
 
+const STANDING_PREAUTH = ["submitting", "approved", "partial", "queried", "unclear", "cancelling"];
+export const preauthStanding = (legs) => STANDING_PREAUTH.includes(legs?.preauth);
+
 export const STEP_FORWARD_LABEL = {
   status: "Approval",
   claim: "Claim",
@@ -374,7 +377,7 @@ export function lockFor(record, stage, { readOnly = false, closed = false } = {}
   const forward = reopened ? null : STEP_FORWARD_ROUTE[r.current_step] || null;
   const movedOnTo = forward && stage && !routeAtOrAfter(stage, forward) ? forward : null;
   const claimWithPayer = PREAUTH_STAGES.has(stage) && claimSent(r.legs);
-  const policyFixed = stage === "payer" && claimSent(r.legs);
+  const policyFixed = stage === "payer" && (claimSent(r.legs) || preauthStanding(r.legs));
   const movedOnLabel = movedOnTo ? STEP_FORWARD_LABEL[movedOnTo] || movedOnTo : null;
   const reason = viewOnly
     ? "This account can view only."
@@ -384,12 +387,12 @@ export function lockFor(record, stage, { readOnly = false, closed = false } = {}
         : replaced
           ? `Replaced by ${r.superseded_by ? formatCaseRef(r.superseded_by) : "a newer case"}.`
           : "The case is settled."
-      : movedOnTo
-        ? `The case has moved on to ${movedOnLabel}.`
-        : claimWithPayer
-          ? "Claim sent. The pre-auth is locked."
-          : policyFixed
-            ? "Claim sent. The policy can't be changed."
+      : policyFixed
+        ? `${claimSent(r.legs) ? "Claim" : "Pre-auth"} sent. The policy can't be changed.`
+        : movedOnTo
+          ? `The case has moved on to ${movedOnLabel}.`
+          : claimWithPayer
+            ? "Claim sent. The pre-auth is locked."
             : null;
   return { locked: !!reason, reason, movedOnTo, movedOnLabel, viewOnly, settled, claimWithPayer, policyFixed };
 }

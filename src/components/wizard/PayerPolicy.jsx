@@ -11,7 +11,7 @@ import { useCasePane, asRecord } from "../case/step/useCasePane";
 import CaseStep, { Pane, Verdict } from "../case/step/CaseStep";
 import DiscoverCoverDrawer from "../case/policy/DiscoverCoverDrawer";
 import ChangePolicyModal from "./ChangePolicyModal";
-import { POLICY_CHANGE_RESET } from "../case/frame/caseStages";
+import { POLICY_CHANGE_RESET, claimSent } from "../case/frame/caseStages";
 import { caseMemberOf, isChosenPolicy, policyChangeNames, withChosenMember } from "../../domain/policyMember";
 import { formatCaseRef, formatDate, formatDateTime, formatMoney, humanize } from "../../lib/format.js";
 
@@ -346,7 +346,9 @@ export default function PayerPolicy({ ctx }) {
         onClick: () => navigate("../prep"),
       }}
     >
-      {(selectedPolicy
+      {(locked
+        ? [lock.policyFixed && !claimSent(cashlessCase?.legs) && "Need another policy? Cancel the pre-auth first."].filter(Boolean)
+        : selectedPolicy
         ? ["Next, check eligibility with the payer.", "Wrong payer? Choose again before the checks."]
         : ["Search by ABHA, mobile or member ID.", "Not found? Ask the payer, or treat as cash."]
       ).map((text) => <Tip key={text} className="cv-verdict-note">{text}</Tip>)}
