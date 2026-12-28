@@ -789,6 +789,11 @@
 .tl-line { margin-top: 4px; overflow-wrap: anywhere; }
 .tl-line.is-bad { color: var(--cv-bad); }
 .tl-verify { color: var(--cv-warn); }
+.tl-call { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: 12px; }
+.tl-call .is-bad { color: var(--cv-bad); }
+.tl-call .cv-mono { color: var(--cv-soft); min-width: 0; }
+.tl-call-detail { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--cv-line); }
+.tl-call-head { font-weight: 600; margin-bottom: 4px; }
 .tl-notes { margin: 4px 0 0; padding-left: 16px; color: var(--cv-soft); }
 .tl-event .cv-tech { margin-top: 6px; }
 .tl-parts { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 6px; font-size: 12px; color: var(--cv-soft); }

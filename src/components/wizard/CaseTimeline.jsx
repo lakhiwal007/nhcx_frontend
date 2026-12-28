@@ -8,6 +8,7 @@ import { useCasePane } from "../case/step/useCasePane";
 import CaseStep, { Pane, Verdict } from "../case/step/CaseStep";
 import TechnicalDetails from "../case/step/TechnicalDetails";
 import FhirParts from "../case/step/FhirParts";
+import { GatewayCallDetails, GatewayCallLines } from "../case/step/GatewayCalls";
 import { bundleLoader, useShowFhir } from "../case/step/useFhirFields";
 import { buildTimelineChecklist, firstTimelineItem } from "../case/frame/timelineChecklist";
 
@@ -76,6 +77,7 @@ function EventFacts({ event, bundle, refused }) {
           {event.error.code ? <span className="cv-mono cv-card-meta"> {event.error.code}</span> : null}
         </div>
       )}
+      <GatewayCallLines calls={event.calls} missing={event.direction === "outbound" && event.error?.phase === "gateway"} />
       {event.detail?.process_notes?.length > 0 && (
         <ul className="tl-notes">
           {event.detail.process_notes.map((n, i) => (
@@ -99,7 +101,9 @@ function EventFacts({ event, bundle, refused }) {
           { label: "NHCX workflow", value: event.nhcx_workflow_id != null ? String(event.nhcx_workflow_id) : null },
         ]}
         bundle={bundle}
-      />
+      >
+        <GatewayCallDetails calls={event.calls} />
+      </TechnicalDetails>
     </>
   );
 }
