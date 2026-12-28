@@ -2,6 +2,12 @@ import { formatDate } from "../../lib/format.js";
 
 export const period = (start, end) => (start || end ? `${formatDate(start)} – ${formatDate(end)}` : null);
 
+export const CHECK_NAMES = { validation: "Policy check", benefits: "What is covered", auth: "Payer requirements" };
+
+const PURPOSE_CHECK = { validation: "validation", benefits: "benefits", "auth-requirements": "auth" };
+
+export const purposeName = (purpose) => CHECK_NAMES[PURPOSE_CHECK[purpose]] || null;
+
 export function deriveChecks(ce, benefitsTimedOut) {
   if (!ce) return null;
   const pick = (sub) => sub || (ce.validation || ce.benefits || ce.auth_requirements ? null : ce);

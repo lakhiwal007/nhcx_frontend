@@ -1,4 +1,5 @@
 import { missingRequired } from "./planProfile";
+import { CHECK_NAMES } from "./checks";
 import { asRecord } from "../case/step/useCasePane";
 import { SUBJECTS } from "../case/step/checklistShared";
 
@@ -46,7 +47,7 @@ function checkStateRow(check, row, waitingOn) {
 }
 
 function validationRow(checks) {
-  const row = { id: "validation", group: "payer", name: "Policy check" };
+  const row = { id: "validation", group: "payer", name: CHECK_NAMES.validation };
   const open = checkStateRow(checks?.validation, row, checks?.waitingOn);
   if (open) return open;
   if (checks.inforce === false) return { ...row, tone: "refused", fact: "Policy not active", blocks: true };
@@ -54,13 +55,13 @@ function validationRow(checks) {
 }
 
 function benefitsRow(checks) {
-  const row = { id: "benefits", group: "payer", name: "What is covered" };
+  const row = { id: "benefits", group: "payer", name: CHECK_NAMES.benefits };
   const count = checks?.benefits.items.length || 0;
   return checkStateRow(checks?.benefits, row, checks?.waitingOn) || { ...row, tone: "ok", fact: count ? `${count} ${count === 1 ? "item" : "items"}` : "No limits given" };
 }
 
 function authRow(checks, requirements) {
-  const row = { id: "auth", group: "payer", name: "Payer requirements" };
+  const row = { id: "auth", group: "payer", name: CHECK_NAMES.auth };
   const open = checkStateRow(checks?.auth, row, checks?.waitingOn);
   if (open) return open;
   if (requirements.length) return { ...row, tone: "warn", fact: `${requirements.length} ${requirements.length === 1 ? "item" : "items"}` };

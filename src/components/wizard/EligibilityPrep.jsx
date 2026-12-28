@@ -20,7 +20,7 @@ import PlannedTreatment from "../eligibility/PlannedTreatment";
 import { checkRows, packageFlag } from "../case/step/planChecks";
 import { yes, tiersOf, implantNeeded, parentsOf, implantsOf, allowedOf, cyclesOf, packageChoice, byPackage, packageRow, pickBarred, limitAsk, rulesOf, tierAsk } from "../eligibility/packageChoice";
 import { WithHisRecord } from "../eligibility/HisRecord";
-import { deriveChecks } from "../eligibility/checks";
+import { CHECK_NAMES, deriveChecks } from "../eligibility/checks";
 import { planState } from "../eligibility/planProfile";
 import { buildChecklist, firstOpen } from "../eligibility/checklist";
 import ReviewSendModal from "../case/step/ReviewSendModal";
@@ -172,8 +172,9 @@ export default function EligibilityPrep({ ctx }) {
   const admission = { started_at: full?.stay?.admitted_at, visit_type: full?.stay?.visited_at ? "opd" : "ipd" };
   const lateNote = lateAdmissionNote(admission, full?.admission_days_allowed);
   const deadlineNote = !["none", undefined, null].includes(full?.legs?.preauth) || movedOn ? null : admissionDeadlineNote(admission, full?.admission_days_allowed);
-  const refused = checks ? [["policy", checks.validation], ["benefits", checks.benefits], ["authorisation", checks.auth]].filter(([, check]) => check.state === "error") : [];
+  const refused = checks ? ["validation", "benefits", "auth"].map((id) => [CHECK_NAMES[id], checks[id]]).filter(([, check]) => check.state === "error") : [];
   const refusedChecks = refused.map(([name]) => name);
+  const failedNames = refusedChecks.length ? `Failed: ${refusedChecks.join(", ")}. ` : "";
   const refusedReason = refused.flatMap(([, check]) => check.sub?.errors || []).map((err) => err?.message || err?.code).find(Boolean) || null;
   const coverText = inforce ? "Policy in force." : checks?.validation.state === "pending" && checks.validation.sub && checks.validation.sub.status !== "not_found" ? "Cover check with the payer." : checks?.validation.sub?.status === "not_found" ? "Policy not checked yet." : "Plan loaded.";
   const canRerunNow = !lock.settled && !lock.viewOnly && !preauthStanding(full?.legs) && !e.polling && (isComplete || isFailed || needsResubmit || isPartial);
@@ -182,9 +183,9 @@ export default function EligibilityPrep({ ctx }) {
       ? { tone: "todo", label: "Closed", text: "Case closed. Reopen to continue." }
       : { tone: "todo", label: "Read-only", text: `${lock.reason} Shown as last checked.` }
     : failedReady
-    ? { tone: "bad", label: "Check failed", text: full?.prepare_error?.message || "Couldn't send the request.", next: canRerunNow ? "Send again. Still failing? Check the policy." : undefined }
+    ? { tone: "bad", label: "Check failed", text: `${failedNames}${full?.prepare_error?.message || "Couldn't send the request."}`, next: canRerunNow ? "Send again. Still failing? Check the policy." : undefined }
     : choosing && !notInForce
-      ? { tone: "todo", label: "Choose the package", text: `${needsRetry ? "The last check failed. " : ""}${coverText} ${packageAsk || (chosen.length ? "Send the checks." : "Choose a package on Treatment.")}` }
+      ? { tone: "todo", label: "Choose the package", text: `${needsRetry ? failedNames || "The last check failed. " : ""}${coverText} ${packageAsk || (chosen.length ? "Send the checks." : "Choose a package on Treatment.")}` }
       : planFailed || (waitingOn === "plan" && isStalePending)
         ? {
             tone: "warn",
@@ -204,7 +205,7 @@ export default function EligibilityPrep({ ctx }) {
           ? {
               tone: "bad",
               label: "Check refused",
-              text: refusedReason ? `The payer says: ${refusedReason}` : `The payer refused the ${refusedChecks.join(" and ")} check${refusedChecks.length > 1 ? "s" : ""}.`,
+              text: `${failedNames}${refusedReason ? `The payer says: ${refusedReason}` : ""}`.trim(),
               next: canRerunNow ? "Open the failed check, fix it, then send again." : undefined,
             }
         : e.polling || isPending || checksWaiting
@@ -322,7 +323,7 @@ export default function EligibilityPrep({ ctx }) {
       busy: e.sendChecks.busy,
       onClick: () => askToSend(() => e.sendChecks.run(), false),
     },
-    canResend && !resendDue && !resendBeside && resend,
+    canResend && !resendDue && !resendBeside && !(choosing && chosen.length > 0) && resend,
   ];
 
   const notes = [

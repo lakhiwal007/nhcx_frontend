@@ -10,6 +10,7 @@ import TechnicalDetails from "../case/step/TechnicalDetails";
 import FhirParts from "../case/step/FhirParts";
 import { GatewayCallDetails, GatewayCallLines } from "../case/step/GatewayCalls";
 import { bundleLoader, useShowFhir } from "../case/step/useFhirFields";
+import { purposeName } from "../eligibility/checks";
 import { buildTimelineChecklist, firstTimelineItem } from "../case/frame/timelineChecklist";
 
 const BUNDLE_WORKFLOWS = new Set(["preauth", "preauth_cancellation", "preauth_release", "preauth_nullification", "eligibility", "insurance_plan", "claim", "claim_search", "reprocess", "communication", "payment"]);
@@ -44,7 +45,13 @@ const needsVerify = (e) => !!e.decision?.ambiguous;
 const actorOf = (e) => e.actor?.kind || "system";
 const payerRefused = (e, all) => e.error?.phase === "payer" || (!!e.correlation_id && all.some((o) => o.correlation_id === e.correlation_id && o.error?.phase === "payer"));
 const cancelRefused = (e, all) => payerRefused(e, all) && (/cancel/.test(e.type || "") || all.some((o) => !!e.correlation_id && o.correlation_id === e.correlation_id && /cancel/.test(o.type || "")));
-const failureWord = (e, all) => (e.error?.phase === "check" ? "stopped by a check before sending" : payerRefused(e, all) ? "refused by the payer" : e.direction === "outbound" ? "never reached the payer" : "failed");
+const stoppedAt = (e) => {
+  const last = e.calls?.at(-1);
+  if (!last) return "never reached the payer";
+  if (last.http_status == null) return "no answer from NHCX";
+  return last.http_status >= 400 && last.http_status < 500 ? "refused by NHCX" : "failed at NHCX";
+};
+const failureWord = (e, all) => (e.error?.phase === "check" ? "stopped by a check before sending" : payerRefused(e, all) ? "refused by the payer" : e.direction === "outbound" ? stoppedAt(e) : "failed");
 
 function EventFacts({ event, bundle, refused }) {
   const d = event.decision;
@@ -261,6 +268,7 @@ export default function CaseTimeline({ ctx }) {
                         <td className="tl-event">
                           <div className="tl-title">
                             {e.title}
+                            {purposeName(e.detail?.purpose) && ` · ${purposeName(e.detail.purpose)}`}
                             {failed && <span className="is-bad"> · {failureWord(e, all)}</span>}
                           </div>
                           <EventFacts event={e} bundle={bundle} refused={cancelRefused(e, all)} />

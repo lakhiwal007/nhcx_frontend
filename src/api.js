@@ -797,14 +797,14 @@ const mockTimelineEvents = (events) => {
       { seq: 7, id: "fail-1", ts: "2026-05-12T09:00:00+05:30", type: "claim.submitted", title: "Claim resubmission", workflow: "claim", stage: "failed", direction: "outbound", actor: { kind: "hospital", name: "NHCX Test Hospital" }, correlation_id: null, status: "failed", severity: "error", error: { phase: "cert", code: "CERT-1", message: "The payer's certificate has expired." } },
       { seq: 8, id: "fail-2", ts: "2026-05-12T10:00:00+05:30", type: "reprocess.submitted", title: "Reprocess sent", workflow: "reprocess", stage: "failed", direction: "outbound", actor: { kind: "hospital", name: "NHCX Test Hospital" }, correlation_id: "fail-corr", status: "failed", severity: "error", error: { phase: "payer", code: "PAYR-1", message: "The payer refused the request." } },
       {
-        seq: 9, id: "fail-3", ts: "2026-05-12T11:00:00+05:30", type: "eligibility.submitted", title: "Coverage eligibility requested", workflow: "eligibility", stage: "submitted", direction: "outbound", actor: { kind: "hospital", name: "NHCX Test Hospital" }, correlation_id: "fail-corr-3", request_id: "req-9", status: "failed", severity: "error", error: { phase: "gateway", message: "NHCX had a fault. Send again later." },
+        seq: 9, id: "fail-3", ts: "2026-05-12T11:00:00+05:30", type: "eligibility.submitted", title: "Coverage eligibility requested", workflow: "eligibility", stage: "submitted", direction: "outbound", actor: { kind: "hospital", name: "NHCX Test Hospital" }, correlation_id: "fail-corr-3", request_id: "req-9", status: "failed", severity: "error", detail: { purpose: "auth-requirements" }, error: { phase: "gateway", message: "NHCX had a fault. Send again later." },
         calls: [
           { at: "2026-05-12T11:00:00+05:30", method: "POST", url: "https://apisbx.abdm.gov.in/hcx/v1/coverageeligibility/check", http_status: 401, http_status_text: "Unauthorized", duration_ms: 420 },
           { at: "2026-05-12T11:00:20+05:30", method: "POST", url: "https://apisbx.abdm.gov.in/hcx/v1/coverageeligibility/check", http_status: 503, http_status_text: "Service Unavailable", duration_ms: 20140, reply: "upstream connect error or disconnect/reset before headers. reset reason: connection failure" },
         ],
       },
-      { seq: 10, id: "fail-4", ts: "2026-05-12T12:00:00+05:30", type: "eligibility.submitted", title: "Coverage eligibility requested", workflow: "eligibility", stage: "submitted", direction: "outbound", actor: { kind: "hospital", name: "NHCX Test Hospital" }, correlation_id: "fail-corr-4", status: "failed", severity: "error", error: { phase: "gateway", message: "NHCX took too long to answer." }, calls: [{ at: "2026-05-12T12:00:00+05:30", method: "POST", url: "https://apisbx.abdm.gov.in/hcx/v1/coverageeligibility/check", error_message: "Request timed out: Net::ReadTimeout", duration_ms: 60010 }] },
-      { seq: 11, id: "fail-5", ts: "2026-05-12T13:00:00+05:30", type: "eligibility.submitted", title: "Coverage eligibility requested", workflow: "eligibility", stage: "submitted", direction: "outbound", actor: { kind: "hospital", name: "NHCX Test Hospital" }, correlation_id: "fail-corr-5", status: "failed", severity: "error", error: { phase: "gateway", message: "Payer certificate unavailable" } },
+      { seq: 10, id: "fail-4", ts: "2026-05-12T12:00:00+05:30", type: "eligibility.submitted", title: "Coverage eligibility requested", workflow: "eligibility", stage: "submitted", direction: "outbound", actor: { kind: "hospital", name: "NHCX Test Hospital" }, correlation_id: "fail-corr-4", status: "failed", severity: "error", detail: { purpose: "benefits" }, error: { phase: "gateway", message: "NHCX took too long to answer." }, calls: [{ at: "2026-05-12T12:00:00+05:30", method: "POST", url: "https://apisbx.abdm.gov.in/hcx/v1/coverageeligibility/check", error_message: "Request timed out: Net::ReadTimeout", duration_ms: 60010 }] },
+      { seq: 11, id: "fail-5", ts: "2026-05-12T13:00:00+05:30", type: "eligibility.submitted", title: "Coverage eligibility requested", workflow: "eligibility", stage: "submitted", direction: "outbound", actor: { kind: "hospital", name: "NHCX Test Hospital" }, correlation_id: "fail-corr-5", status: "failed", severity: "error", detail: { purpose: "validation" }, error: { phase: "gateway", message: "Payer certificate unavailable" } },
     ];
   }
   return events;
@@ -1073,6 +1073,15 @@ const mockCeState = (status) => {
   }
   if (key === "failed") {
     return { ...open, status: "failed", next_actions: ["refresh", "retry"], prepare_error: { message: "The payer's gateway refused the request." } };
+  }
+  if (key === "gateway") {
+    return {
+      ...open,
+      status: "failed",
+      next_actions: ["refresh", "retry"],
+      prepare_error: { message: "NHCX had a fault. Send again later." },
+      coverage_eligibility: { ...ce, status: "failed", validation: { ...ce.validation, status: "failed", inforce: null, insurance_items: [] }, auth_requirements: { ...ce.auth_requirements, status: "failed" } },
+    };
   }
   if (key === "single") {
     return {

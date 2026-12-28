@@ -1,3 +1,4 @@
+import { CHECK_NAMES } from "./checks";
 import { formatDate, formatMoney, humanize, plainName } from "../../lib/format.js";
 import PayrErrorList from "../ui/PayrErrorList";
 import TechnicalDetails from "../case/step/TechnicalDetails";
@@ -155,8 +156,6 @@ function AuthPanel({ check, requirements, formTitle, onOpenForm }) {
   );
 }
 
-const TITLES = { validation: "Policy check", benefits: "What is covered", auth: "Payer requirements" };
-
 export default function PayerAnswer({ id, checks, requirements, discovery, formTitle, onOpenForm }) {
   const check = checks?.[id];
   const held = checks?.waitingOn && check?.state === "pending" && !check.sub;
@@ -169,9 +168,9 @@ export default function PayerAnswer({ id, checks, requirements, discovery, formT
       : null;
   const when = check?.sub?.received_at || check?.sub?.updated_at;
   return (
-    <section className="cv-card" aria-label={TITLES[id]}>
+    <section className="cv-card" aria-label={CHECK_NAMES[id]}>
       <div className="cv-card-head">
-        <h2 className="cv-card-title">{TITLES[id]}</h2>
+        <h2 className="cv-card-title">{CHECK_NAMES[id]}</h2>
         {when && <span className="cv-card-meta">Answered {formatDate(when)}</span>}
       </div>
       {!checks ? (
