@@ -16,6 +16,8 @@ import TechnicalDetails from "../case/step/TechnicalDetails";
 import { useCaseNotes } from "../../hooks/case/useCaseNotes";
 import CommunicationDetailDrawer from "../communications/CommunicationDetail";
 import { awaitsAnswer } from "../../domain/communications";
+import { buildConversation } from "../../domain/conversation";
+import { payerLabel } from "../../lib/payerNames";
 import { buildStages, landingStage, stageAmounts, stageInfo, standingDecision, standingPreauthRef } from "../case/frame/caseStages";
 import { History } from "lucide-react";
 import { useCaseRecord } from "../../hooks/case/useCaseRecord";
@@ -166,7 +168,7 @@ function CaseWorkspace({ reportCase }) {
   const refreshTimeline = useCallback(async () => {
     if (!ledgerCaseId) return;
     try {
-      const res = await api.getCaseTimeline(ledgerCaseId, {});
+      const res = await api.getCaseTimeline(ledgerCaseId, { limit: 1000 });
       setTimeline(res || null);
       flagIssue("timeline", null);
     } catch (err) {
@@ -434,6 +436,9 @@ function CaseWorkspace({ reportCase }) {
   const BACK_LABELS = { "/work-queue": "Work queue", "/dashboard": "Cases", "/communications": "Communications" };
   const backLabel = BACK_LABELS[from] || (from?.startsWith("/registry") ? "Registry" : "Back");
 
+  const conversation = buildConversation({ events: timeline?.events, communications, legs: effectiveCase.legs });
+  const waitingForUs = conversation.filter((entry) => entry.open).length;
+
   const contextValue = {
     patient,
     cashlessCase,
@@ -456,6 +461,8 @@ function CaseWorkspace({ reportCase }) {
     communications,
     openQuestions,
     openMessage: setOpenCommId,
+    conversation,
+    openMessages: () => setMessagesOpen(true),
     refreshComms,
     caseRecord: caseRecord.full,
     reloadCase: caseRecord.reload,
@@ -491,8 +498,8 @@ function CaseWorkspace({ reportCase }) {
           money={headerMoney}
           notesCount={notes.length}
           onOpenNotes={ledgerCaseId ? () => setNotesOpen(true) : null}
-          messagesCount={communications.length}
-          questionsCount={openQuestions.length}
+          messagesCount={conversation.length}
+          questionsCount={waitingForUs}
           onOpenMessages={ledgerCaseId ? () => setMessagesOpen(true) : null}
           statusPill={
             <>
@@ -634,7 +641,14 @@ function CaseWorkspace({ reportCase }) {
       <CaseMessagesDrawer
         open={messagesOpen}
         onClose={() => setMessagesOpen(false)}
-        communications={communications}
+        conversation={conversation}
+        payerName={payerLabel(effectiveCase.payer_id, effectiveCase.payer_name)}
+        locked={caseClosed}
+        loadErrors={[issues.timeline, issues.comms]}
+        onAnswer={({ route, openAction }) => {
+          setMessagesOpen(false);
+          navigate(`/case/${id}/${route}${location.search}`, { state: { ...location.state, openAction } });
+        }}
         onOpenMessage={(id) => {
           setMessagesOpen(false);
           setOpenCommId(id);

@@ -16,6 +16,7 @@ import TechnicalDetails from "../case/step/TechnicalDetails";
 import { LapsedScan } from "../case/policy/BiometricCard";
 import AnswerPayerQuery from "../case/asks/AnswerPayerQuery";
 import { queriedLines } from "../../domain/queryResponse";
+import { earlierQueriesText, payerQueries } from "../../domain/conversation";
 import ResubmitPreauthDrawer from "../case/preauth/ResubmitPreauthDrawer";
 import CancelPreauthModal from "../case/preauth/CancelPreauthModal";
 import GiveUpPreauth from "../case/preauth/GiveUpPreauth";
@@ -53,7 +54,9 @@ export default function PreauthStatus({ ctx }) {
   const [resubmitOpen, setResubmitOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [messageOpen, setMessageOpen] = useState(false);
-  const [autoActionDismissed, setAutoActionDismissed] = useState(false);
+  const [dismissedKey, setDismissedKey] = useState(null);
+  const autoActionDismissed = dismissedKey === location.key;
+  const setAutoActionDismissed = () => setDismissedKey(location.key);
 
   const data = p.data;
   const view = p.view;
@@ -192,6 +195,7 @@ export default function PreauthStatus({ ctx }) {
     p.canCancel && { label: "Cancel the pre-auth", icon: X, danger: true, onClick: () => setCancelOpen(true) },
   ];
 
+  const pastQueries = earlierQueriesText(payerQueries(ctx.conversation || [], "preauth"));
   const bill = cashlessCase?.running_bill || null;
   const billOver = bill?.over_approved_by > 0 && (isApproved || isPartial) && !caseClosed && !p.claimWithPayer;
   const notes = [
@@ -200,6 +204,7 @@ export default function PreauthStatus({ ctx }) {
       text: `Bill ${formatMoney(bill.value)} is ${formatMoney(bill.over_approved_by)} over approval. ${noMoreText || "Ask for an enhancement."}`,
       action: lock.viewOnly || noMore ? undefined : { label: "Ask for an enhancement", onClick: () => navigate("../enhancement") },
     },
+    pastQueries && { tone: "info", text: pastQueries, action: { label: "Open Messages", onClick: ctx.openMessages } },
     noMore && !billOver && (isApproved || isPartial) && !caseClosed && !p.claimWithPayer && { tone: "info", text: noMoreText },
     claimStep && isComplete && (isApproved || isPartial) && !caseClosed && !p.claimWithPayer && { tone: "info", text: claimStep },
     !billOver && bill?.approved > 0 && (isApproved || isPartial) && { tone: "info", text: `Bill so far ${formatMoney(bill.value)} of ${formatMoney(bill.approved)} approved.` },
@@ -485,7 +490,7 @@ export default function PreauthStatus({ ctx }) {
         open={queryOpen || autoQuery}
         onClose={() => {
           setQueryOpen(false);
-          setAutoActionDismissed(true);
+          setAutoActionDismissed();
         }}
         title="Answer the payer's query"
         question={{
@@ -510,7 +515,7 @@ export default function PreauthStatus({ ctx }) {
         open={resubmitOpen || autoResubmit}
         onClose={() => {
           setResubmitOpen(false);
-          setAutoActionDismissed(true);
+          setAutoActionDismissed();
         }}
         ctx={ctx}
         preauthRef={data?.preauth_ref}

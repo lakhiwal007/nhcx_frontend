@@ -14,6 +14,7 @@ import PayerWords from "../case/step/PayerWords";
 import TechnicalDetails from "../case/step/TechnicalDetails";
 import AnswerPayerQuery from "../case/asks/AnswerPayerQuery";
 import { queriedLines } from "../../domain/queryResponse";
+import { earlierQueriesText, payerQueries } from "../../domain/conversation";
 import PayerAsks from "../case/asks/PayerAsks";
 import SentFiles from "../case/asks/SentFiles";
 import BiometricCard, { LapsedScan } from "../case/policy/BiometricCard";
@@ -166,7 +167,9 @@ export default function ClaimsScreen({ ctx }) {
   const [releaseOpen, setReleaseOpen] = useState(false);
   const [dischargeOpen, setDischargeOpen] = useState(false);
   const [messageOpen, setMessageOpen] = useState(false);
-  const [autoDismissed, setAutoDismissed] = useState(false);
+  const [dismissedKey, setDismissedKey] = useState(null);
+  const autoDismissed = dismissedKey === location.key;
+  const setAutoDismissed = () => setDismissedKey(location.key);
 
   const draft = c.draft;
   const opd = draft?.visit_type === "opd";
@@ -176,7 +179,7 @@ export default function ClaimsScreen({ ctx }) {
   const autoQuery = !autoDismissed && autoAction === "respond_claim_query" && c.claimAsked && !locked;
   const autoRelease = !autoDismissed && autoAction === "request_claim_release" && c.canRelease && !lock.viewOnly;
   const autoDischarge = !autoDismissed && autoAction === "resubmit_discharge_claim" && (c.dischargeToCorrect || c.dischargeAsked) && !locked;
-  const dismissAuto = () => setAutoDismissed(true);
+  const dismissAuto = () => setAutoDismissed();
 
   const activeBlockers = c.dischargeNext ? c.dischargeBlockers : c.blockers;
   const fixable = activeBlockers.filter((r) => r.tone !== "wait");
@@ -287,7 +290,9 @@ export default function ClaimsScreen({ ctx }) {
   ];
 
   const releaseData = c.release.data;
+  const pastQueries = earlierQueriesText(payerQueries(ctx.conversation || [], "claim"));
   const notes = [
+    pastQueries && { tone: "info", text: pastQueries, action: { label: "Open Messages", onClick: ctx.openMessages } },
     c.sendDischarge.error && { tone: "bad", text: `Not sent: ${c.sendDischarge.error} Fix it and resend.` },
     c.sendFinal.error && { tone: "bad", text: `Not sent: ${c.sendFinal.error} Fix it and resend.` },
     finalGate.error && { tone: "bad", text: finalGate.error },

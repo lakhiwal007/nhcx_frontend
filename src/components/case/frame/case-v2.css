@@ -795,6 +795,18 @@
   opacity: 0.5;
   cursor: default;
 }
+.cm-entry { margin-right: 32px; }
+.cm-entry.is-ours { margin-right: 0; margin-left: 32px; background: var(--bg-main); }
+.cm-entry.is-ours .cn-chip { background: var(--bg-card); }
+.cm-entry.is-open { border-color: var(--warning); }
+.cm-who { font-size: var(--text-sm); font-weight: var(--fw-semibold); }
+.cm-items { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 6px; font-size: var(--text-sm); }
+.cm-items dt { font-size: var(--text-xs); color: var(--text-muted); }
+.cm-items dd { margin: 0; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cm-files { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 6px; padding: 0; list-style: none; font-size: var(--text-xs); color: var(--text-muted); }
+.cm-files li { display: inline-flex; align-items: center; gap: 4px; overflow-wrap: anywhere; }
+.cm-answer { margin-top: 8px; }
+@media (max-width: 560px) { .cm-entry { margin-right: 12px; } .cm-entry.is-ours { margin-left: 12px; } }
 .cn-error {
   margin-bottom: 12px;
 }
