@@ -124,7 +124,7 @@ export default function EligibilityPrep({ ctx }) {
   };
   const choosing = packagesOpen && (!!full?.next_actions?.includes("choose_package") || (canChange && (editing || picked !== null || tierMissing.length > 0)));
   const packageAsk = tierMissing.length ? tierAsk(tierMissing) : quantityAsk ? quantityAsk : implantMissing.length ? `Add an implant for ${implantMissing.map((p) => p.code).join(", ")}.` : null;
-  const failedReady = needsRetry && (!choosing || (chosen.length > 0 && !packageAsk));
+  const failedReady = needsRetry && !(choosing && packageAsk);
   const setChosen = (change) => setPicked((prev) => change(prev ?? held));
   const canSendNow = !!full?.next_actions?.includes("send_eligibility") && !locked;
   const chosenCodes = new Set(chosen.map((p) => String(p.code)));
@@ -176,12 +176,13 @@ export default function EligibilityPrep({ ctx }) {
   const refusedChecks = refused.map(([name]) => name);
   const refusedReason = refused.flatMap(([, check]) => check.sub?.errors || []).map((err) => err?.message || err?.code).find(Boolean) || null;
   const coverText = inforce ? "Policy in force." : checks?.validation.state === "pending" && checks.validation.sub && checks.validation.sub.status !== "not_found" ? "Cover check with the payer." : checks?.validation.sub?.status === "not_found" ? "Policy not checked yet." : "Plan loaded.";
+  const canRerunNow = !lock.settled && !lock.viewOnly && !preauthStanding(full?.legs) && !e.polling && (isComplete || isFailed || needsResubmit || isPartial);
   const verdict = closed
     ? full?.status === "closed"
       ? { tone: "todo", label: "Closed", text: "Case closed. Reopen to continue." }
       : { tone: "todo", label: "Read-only", text: `${lock.reason} Shown as last checked.` }
     : failedReady
-    ? { tone: "bad", label: "Check failed", text: full?.prepare_error?.message || "Couldn't send the request.", next: "Send again. Still failing? Check the policy." }
+    ? { tone: "bad", label: "Check failed", text: full?.prepare_error?.message || "Couldn't send the request.", next: canRerunNow ? "Send again. Still failing? Check the policy." : undefined }
     : choosing && !notInForce
       ? { tone: "todo", label: "Choose the package", text: `${needsRetry ? "The last check failed. " : ""}${coverText} ${packageAsk || (chosen.length ? "Send the checks." : "Choose a package on Treatment.")}` }
       : planFailed || (waitingOn === "plan" && isStalePending)
@@ -195,8 +196,8 @@ export default function EligibilityPrep({ ctx }) {
           ? { tone: "info", label: "Waiting for the plan", text: "Checks go out once the plan arrives." }
           : isStalePending
       ? { tone: "warn", label: "No answer from the payer", text: "The request may have been lost.", next: "Send again. No answer? Call the payer." }
-      : stalled && !choosing
-        ? { tone: "warn", label: "Checks stalled", text: "Some checks didn't finish. Send them again." }
+      : stalled && !choosing && refusedChecks.length === 0
+        ? { tone: "warn", label: "Checks stalled", text: `Some checks didn't finish.${canRerunNow ? " Send them again." : ""}` }
       : notInForce
         ? { tone: "bad", label: "Not eligible", text: "Policy not in force.", next: "Choose another policy, or treat as cash." }
         : refusedChecks.length > 0
@@ -204,7 +205,7 @@ export default function EligibilityPrep({ ctx }) {
               tone: "bad",
               label: "Check refused",
               text: refusedReason ? `The payer says: ${refusedReason}` : `The payer refused the ${refusedChecks.join(" and ")} check${refusedChecks.length > 1 ? "s" : ""}.`,
-              next: "Open the failed check, fix it, resend from More.",
+              next: canRerunNow ? "Open the failed check, fix it, then send again." : undefined,
             }
         : e.polling || isPending || checksWaiting
           ? { tone: "info", label: "Waiting for the payer", text: "Answers arrive in minutes. PMJAY can take an hour." }
@@ -229,7 +230,6 @@ export default function EligibilityPrep({ ctx }) {
     : planResult?.message
       ? { tone: planResult.kind === "refused" ? "is-warn" : "is-info", text: planResult.message, code: planResult.code, id: planResult.id || planResult.pending }
       : null;
-  const canRerunNow = !lock.settled && !lock.viewOnly && !preauthStanding(full?.legs) && !e.polling && (isComplete || isFailed || needsResubmit || isPartial);
   const balance = checks?.wallet?.balance;
   const validTo = checks?.coverage?.benefit_period?.end;
   const facts = [balance != null && `${formatMoney(balance)} left`, validTo && `valid to ${formatDate(validTo)}`].filter(Boolean);
@@ -275,17 +275,29 @@ export default function EligibilityPrep({ ctx }) {
   const askToSend = (run, withPackages = true, again = false) => setReview({ run, withPackages, again });
   const open = pane.picked || (choosing ? "treatment" : firstOpen(groups));
 
+  const fetchPlanFirst = (planFailed || (waitingOn === "plan" && isStalePending)) && canFetch;
+  const canResend = canRerunNow && picked === null && !fetchPlanFirst;
+  const resendDue = canResend && !movedOn && tierMissing.length === 0 && (choosing ? needsRetry && chosen.length === 0 : needsRetry || stalled || isStalePending);
+  const resendBeside = canResend && !movedOn && !resendDue && !choosing && tierMissing.length === 0 && refusedChecks.length > 0;
+  const resend = {
+    label: e.rerun.busy ? "Sending…" : "Send the checks again",
+    busy: e.rerun.busy,
+    busyLabel: "Sending…",
+    onClick: tierMissing.length ? showTier : () => askToSend(e.rerun.run, chosen.length > 0, true),
+  };
+  const choosePackages = { label: "Choose the package", icon: ArrowRight, write: false, onClick: () => pane.setPicked("treatment") };
+
   const primary = closed
     ? undefined
     : movedOn
     ? { label: `Continue to ${movedOnLabel}`, icon: ArrowRight, write: false, onClick: () => navigate(`../${movedOn}`) }
-    : (planFailed || (waitingOn === "plan" && isStalePending)) && canFetch
+    : fetchPlanFirst
       ? { label: "Fetch the plan again", icon: ArrowRight, busy: e.fetchPlan.busy, busyLabel: "Asking…", onClick: () => e.fetchPlan.run(true) }
-    : canRerunNow && !choosing && (needsRetry || stalled || isStalePending) && tierMissing.length === 0
-      ? { label: e.rerun.busy ? "Sending…" : "Send the checks again", icon: ArrowRight, busy: e.rerun.busy, busyLabel: "Sending…", onClick: () => askToSend(e.rerun.run, true, true) }
+    : resendDue
+      ? { ...resend, icon: ArrowRight }
     : choosing && !notInForce
       ? chosen.length === 0
-        ? { label: "Choose the package", icon: ArrowRight, write: false, onClick: () => pane.setPicked("treatment") }
+        ? choosePackages
         : { label: e.sendChecks.busy ? "Sending…" : failedReady ? "Send the checks again" : "Send the checks", icon: ArrowRight, disabled: e.sendChecks.busy, reason: packageAsk || undefined, onClick: tierMissing.length ? showTier : quantityAsk ? () => pane.setPicked("treatment") : implantMissing.length ? () => findImplant(implantMissing[0].code) : () => askToSend(choice.onSend) }
       : {
         label: "Continue to pre-auth",
@@ -303,18 +315,14 @@ export default function EligibilityPrep({ ctx }) {
         onClick: () => navigate("../review"),
       };
 
-  const secondary = [];
+  const secondary = [resendDue && choosing && { ...choosePackages, icon: undefined }, resendBeside && resend];
   const more = [
     canSendNow && {
       label: e.sendChecks.busy ? "Sending…" : "Send the checks now, without the plan",
       busy: e.sendChecks.busy,
       onClick: () => askToSend(() => e.sendChecks.run(), false),
     },
-    canRerunNow && !choosing && !((needsRetry || stalled || isStalePending) && tierMissing.length === 0) && {
-      label: e.rerun.busy ? "Sending…" : needsRetry ? "Retry the checks" : "Send the checks to the payer again",
-      busy: e.rerun.busy,
-      onClick: tierMissing.length ? showTier : () => askToSend(e.rerun.run, true, true),
-    },
+    canResend && !resendDue && !resendBeside && resend,
   ];
 
   const notes = [
@@ -504,7 +512,7 @@ export default function EligibilityPrep({ ctx }) {
         facts={[
           ["Policy", full?.policy_number || caseState.policy?.policy_number],
           ["Member", member ? member.name || member.member_id : chosenMemberId],
-          ["Packages", review?.withPackages ? sentPackages.length || null : "None, sent without the plan"],
+          ["Packages", review?.withPackages ? sentPackages.length || null : review?.again ? "None chosen yet" : "None, sent without the plan"],
           ["Package total", sentPackages.length > 0 && packageTotal > 0 ? formatMoney(packageTotal) : null],
         ]}
         rows={reviewRows}
