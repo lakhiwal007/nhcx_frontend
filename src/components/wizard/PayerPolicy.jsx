@@ -12,6 +12,7 @@ import CaseStep, { Pane, Verdict } from "../case/step/CaseStep";
 import DiscoverCoverDrawer from "../case/policy/DiscoverCoverDrawer";
 import ChangePolicyModal from "./ChangePolicyModal";
 import { POLICY_CHANGE_RESET } from "../case/frame/caseStages";
+import { caseMemberOf, isChosenPolicy, policyChangeNames, withChosenMember } from "../../domain/policyMember";
 import { formatCaseRef, formatDate, formatDateTime, formatMoney, humanize } from "../../lib/format.js";
 
 const IDENTIFIER_TYPE_LABELS = {
@@ -31,7 +32,6 @@ const PAYER_CHIPS_FROM = 4;
 
 const policyNumberOf = (policy) => policy?.policy_number;
 const rowKeyOf = (policy) => [policy?.payer_id, policy?.policy_number, policy?.member_id].join("|");
-const samePolicy = (a, b) => !!a && !!b && policyNumberOf(a) === policyNumberOf(b) && (!a.member_id || !b.member_id || a.member_id === b.member_id);
 const normPolicy = (n) => String(n || "").replace(/\s+/g, "").toUpperCase();
 const sumInsuredOf = (policy) => policy?.sum_insured;
 
@@ -130,8 +130,12 @@ export default function PayerPolicy({ ctx }) {
   });
 
   const loading = !!query && result.n !== query.n;
+  const caseMember = caseMemberOf(caseRecord, selectedPolicy);
+  const chosenMember = caseMember || selectedPolicy?.member_id;
+  const isChosen = (policy) => isChosenPolicy(policy, selectedPolicy, caseMember);
 
-  const applyPolicy = (policy) => {
+  const applyPolicy = (picked) => {
+    const policy = withChosenMember(picked, selectedPolicy, caseMember);
     setSelectedPolicy(policy);
     const visit = caseRecord ? { admission_id: caseRecord.admission_id ?? null, appointment_id: caseRecord.appointment_id ?? null, visit_type: caseRecord.visit_type } : {};
     if (caseState.cashless_case_id) resetCase();
@@ -213,8 +217,8 @@ export default function PayerPolicy({ ctx }) {
 
   const policies = result.policies;
   const selectedNumber = policyNumberOf(selectedPolicy);
-  const listedPolicies =
-    selectedPolicy && !policies.some((policy) => samePolicy(policy, selectedPolicy)) ? [selectedPolicy, ...policies] : policies;
+  const searchDone = result.n > 0 && !result.error;
+  const listedPolicies = searchDone ? policies : selectedPolicy ? [selectedPolicy] : [];
 
   const discoveredPayers = [];
   for (const policy of listedPolicies) {
@@ -222,6 +226,7 @@ export default function PayerPolicy({ ctx }) {
     if (payer && !discoveredPayers.some((p) => p.code === payer.code)) discoveredPayers.push(payer);
   }
   const visiblePolicies = payerFilter ? listedPolicies.filter((policy) => payerFromPolicy(policy)?.code === payerFilter) : listedPolicies;
+  const selectedListed = visiblePolicies.some(isChosen);
   const usedOn = new Map();
   for (const c of patient?.cases || []) {
     if (!c?.policy_number || !c.cashless_case_id || c.status === "superseded" || String(c.cashless_case_id) === String(caseState.cashless_case_id ?? "")) continue;
@@ -230,7 +235,7 @@ export default function PayerPolicy({ ctx }) {
   }
 
   const handlePolicySelect = (policy) => {
-    if (locked || samePolicy(policy, selectedPolicy)) return;
+    if (locked || isChosen(policy)) return;
     if (!isUsable(policy, visitOn)) {
       setRowNotice(
         isExpired(policy, visitOn)
@@ -252,7 +257,6 @@ export default function PayerPolicy({ ctx }) {
   };
 
   const effectivePayer = payerFromPolicy(selectedPolicy);
-  const searchDone = result.n > 0 && !result.error;
   const typedMemberId = result.searchedMemberId;
   const columns = columnsFor(visiblePolicies, visitOn);
   const overBill = (sumInsured) => caseState.estimatedBillAmount > 0 && sumInsured > 0 && sumInsured < caseState.estimatedBillAmount;
@@ -540,7 +544,7 @@ export default function PayerPolicy({ ctx }) {
                 {visiblePolicies.map((policy) => {
                   const policyNumber = policyNumberOf(policy);
                   const sumInsured = sumInsuredOf(policy);
-                  const isSelected = samePolicy(policy, selectedPolicy);
+                  const isSelected = isChosen(policy);
                   const status = policy.status;
                   const expired = isExpired(policy, visitOn);
                   const validity = validityOf(policy, visitOn);
@@ -552,7 +556,7 @@ export default function PayerPolicy({ ctx }) {
                       role="radio"
                       aria-checked={isSelected}
                       aria-disabled={locked || undefined}
-                      tabIndex={!locked && (isSelected || (!selectedNumber && policy === visiblePolicies[0])) ? 0 : -1}
+                      tabIndex={!locked && (isSelected || (!selectedListed && policy === visiblePolicies[0])) ? 0 : -1}
                       className={`pp-row${isSelected ? " is-selected" : ""}${locked ? " is-locked" : ""}`}
                       onClick={() => handlePolicySelect(policy)}
                       onKeyDown={(e) => {
@@ -655,10 +659,10 @@ export default function PayerPolicy({ ctx }) {
                       <PayerName id={selectedPolicy.payer_id} name={selectedPolicy.payer_name} />
                     </span>
                   </div>
-                  {selectedPolicy.member_id && (
+                  {chosenMember && (
                     <div className="cv-kv">
                       <span>Member ID</span>
-                      <span className="cv-mono">{selectedPolicy.member_id}</span>
+                      <span className="cv-mono">{chosenMember}</span>
                     </div>
                   )}
                   {validityOf(selectedPolicy, visitOn) && (
@@ -745,8 +749,7 @@ export default function PayerPolicy({ ctx }) {
 
       <ChangePolicyModal
         open={!!pendingPolicy}
-        from={selectedPolicy?.product_name || selectedNumber}
-        to={pendingPolicy?.product_name || policyNumberOf(pendingPolicy)}
+        {...policyChangeNames(selectedPolicy, pendingPolicy, caseMember)}
         onCancel={() => setPendingPolicy(null)}
         onConfirm={() => {
           applyPolicy(pendingPolicy);

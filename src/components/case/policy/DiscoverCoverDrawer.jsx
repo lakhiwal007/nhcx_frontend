@@ -8,6 +8,7 @@ import ChangePolicyModal from "../../wizard/ChangePolicyModal";
 import { useSend } from "../../../hooks/util/useSend";
 import { useWorkflowStatus } from "../../../hooks/case/useWorkflowStatus";
 import { POLICY_CHANGE_RESET } from "../frame/caseStages";
+import { caseMemberOf, policyChangeNames, withChosenMember } from "../../../domain/policyMember";
 import { formatDate, formatDateTime, formatMoney, humanize, photoSrc } from "../../../lib/format.js";
 
 const POLL_MS = 4000;
@@ -118,7 +119,9 @@ const waitedText = (ms) => {
 };
 
 export default function DiscoverCoverDrawer({ open, onClose, ctx, locked = false, lockReason, initialMemberId = "", initialPolicyNumber = "", initialActiveId = null, onAdopted }) {
-  const { patient, caseState, updateCaseState, cashlessCase, resetCase } = ctx;
+  const { patient, caseState, updateCaseState, cashlessCase, caseRecord, resetCase } = ctx;
+  const chosenPolicy = caseState.policy || cashlessCase;
+  const caseMember = caseMemberOf(caseRecord, chosenPolicy);
   const childId = patient?.child_id;
   const discoveries = caseState.discoveries || [];
   const answerRef = useRef(null);
@@ -262,7 +265,7 @@ export default function DiscoverCoverDrawer({ open, onClose, ctx, locked = false
   const adopt = useSend(
     async ({ discovery, cover }) => {
       const res = await api.adoptDiscoveredCover(discovery.correlation_id, { policy_number: cover.policy_number, member_id: cover.member_id });
-      const policy = res.policy;
+      const policy = withChosenMember(res.policy, chosenPolicy, caseMember);
       if (caseState.cashless_case_id) resetCase();
       updateCaseState({
         policy,
@@ -567,8 +570,7 @@ export default function DiscoverCoverDrawer({ open, onClose, ctx, locked = false
 
       <ChangePolicyModal
         open={!!pendingChoice}
-        from={caseState.policy?.product_name || caseState.policy?.policy_number || cashlessCase?.policy_number}
-        to={pendingChoice?.cover.plan_name || pendingChoice?.cover.policy_number}
+        {...policyChangeNames(chosenPolicy, pendingChoice?.cover, caseMember)}
         onCancel={() => setPendingChoice(null)}
         onConfirm={() => {
           const choice = pendingChoice;
