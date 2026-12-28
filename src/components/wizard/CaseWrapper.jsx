@@ -168,7 +168,7 @@ function CaseWorkspace({ reportCase }) {
   const refreshTimeline = useCallback(async () => {
     if (!ledgerCaseId) return;
     try {
-      const res = await api.getCaseTimeline(ledgerCaseId, { limit: 1000 });
+      const res = await api.getCaseTimeline(ledgerCaseId, {});
       setTimeline(res || null);
       flagIssue("timeline", null);
     } catch (err) {

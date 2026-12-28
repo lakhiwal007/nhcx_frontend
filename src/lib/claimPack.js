@@ -532,7 +532,7 @@ export async function buildClaimPack({ caseId, record, patient, facilityName, in
   const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
   const pdf = await PDFDocument.create();
   const [timeline, files, formLists] = await Promise.all([
-    api.getCaseTimeline(caseId, { limit: 500 }).catch(() => null),
+    api.getCaseTimeline(caseId, {}).catch(() => null),
     sentFiles(caseId, pdf, PDFDocument),
     Promise.all(["preauth", "claim"].map((stage) => api.getPayerForms(caseId, stage).catch(() => null))),
   ]);
