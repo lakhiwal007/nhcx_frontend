@@ -778,14 +778,29 @@ const mockReprocessAnswer = (correlation_id) => {
   return { ...base, status: "pending", decision: null };
 };
 
-// ?tl=none|failed|verify|long|load_error on /case/:id/timeline; long is 450 events
+// ?tl=none|failed|verify|long|load_error|queries|query_open|query_failed on /case/:id/timeline; long is 450 events
 // over pages of 200.
 const mockTimelineKey = () => (typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("tl") : null);
+
+const mockQueryEvents = (key, events) => {
+  const day = (time) => `2026-05-02T${time}:00+05:30`;
+  const asked = (n, time, ...process_notes) => ({ id: `mq-${n}`, ts: day(time), type: "preauth.decision", workflow: "preauth", direction: "inbound", status: "ok", correlation_id: `mq-send-${n - 1}`, decision: { derived_decision: "QUERIED" }, detail: { process_notes } });
+  const answer = (n, time, over = {}) => ({
+    id: `mq-answer-${n}`, ts: day(time), type: "preauth.submitted", workflow: "preauth", direction: "outbound", status: "ok", correlation_id: `mq-send-${n}`,
+    detail: { workflow_type: "enhancement_query_response", answer: { remark: "The reports are attached", items: [{ code: "SB039A", name: "Primary - Total Knee Replacement (Total Knee Replacement)", remark: "X-ray and vitals chart" }, { code: "IMP0119", name: "Implant for Total Knee Replacement", remark: "Case summary" }], files: [{ sequence: 1, name: "X-ray/ CT", for_code: "SB039A" }, { sequence: 2, name: "Vitals chart from the ward, 27 to 29 April, scanned at the front desk on the second visit.pdf", for_code: "SB039A" }, { sequence: "3-1", name: "Case summary.pdf", for_code: "IMP0119" }, { sequence: 4, name: "Consent.pdf" }] } }, ...over,
+  });
+  const sent = { id: "mq-first", ts: day("09:00"), type: "preauth.submitted", workflow: "preauth", direction: "outbound", status: "ok", correlation_id: "mq-send-0", detail: { workflow_type: "enhancement" } };
+  const base = [...events.slice(0, 3), sent, asked(1, "10:10", "Provide vitals charts or treatment plan and progress notes", "Provide the updated case summary")];
+  if (key === "query_open") return [...base, answer(1, "10:40"), asked(2, "11:05", "The files are not clear. Send them again.")];
+  if (key === "query_failed") return [...base, answer(1, "10:40", { status: "failed" })];
+  return [...base, answer(1, "10:40"), asked(2, "11:05", "The files are not clear. Send them again."), answer(2, "11:30"), asked(3, "12:15"), answer(3, "12:20", { detail: { workflow_type: "enhancement_query_response", answer: {} } }), { id: "mq-end", ts: "2026-05-03T09:05:00+05:30", type: "preauth.decision", workflow: "preauth", direction: "inbound", status: "ok", correlation_id: "mq-send-3", decision: { derived_decision: "REJECTED" }, detail: { process_notes: ["The surgery is not justified by the notes."] } }];
+};
 
 const mockTimelineEvents = (events) => {
   const key = mockTimelineKey();
   if (key === "load_error") throw new Error("The audit trail could not be read.");
   if (key === "none") return [];
+  if (key === "queries" || key === "query_open" || key === "query_failed") return mockQueryEvents(key, events);
   if (key === "long") {
     return Array.from({ length: 450 }, (_, i) => ({ ...events[i % events.length], seq: i + 1, id: `long-${i + 1}`, title: `Event ${i + 1}` }));
   }

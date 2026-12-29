@@ -23,7 +23,7 @@ function FilePreview({ file }) {
   return <p className="fv-none">Can't preview. Download to open.</p>;
 }
 
-export const ViewFile = ({ file, load, name, className = "" }) => {
+export const ViewFile = ({ file, load, name, className = "", children }) => {
   const [open, setOpen] = useState(false);
   const [fetched, setFetched] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -41,7 +41,7 @@ export const ViewFile = ({ file, load, name, className = "" }) => {
   }, [open, close]);
 
   const held = canViewAttachment(file) ? file : fetched;
-  if (!held && !load) return null;
+  if (!held && !load) return children ? <span className={className}>{children}</span> : null;
   const title = name || attachmentTitle(held || file);
   const remote = held && !load ? attachmentLink(held) : null;
   const view = async () => {
@@ -63,8 +63,9 @@ export const ViewFile = ({ file, load, name, className = "" }) => {
   };
   return (
     <>
-      <button type="button" className={`cv-link doc-view ${className}`} aria-label={`View ${title}`} title={failed ? "The file could not be fetched. Try again." : undefined} disabled={busy} onClick={view}>
-        <Eye size={13} aria-hidden="true" /> {busy ? "Opening…" : failed ? "Try again" : "View"}
+      <button type="button" className={children ? className : `cv-link doc-view ${className}`} aria-label={`View ${title}`} title={failed ? "The file could not be fetched. Try again." : children ? title : undefined} disabled={busy} onClick={view}>
+        {children}
+        {children ? (busy || failed) && <span className="fv-row-state">{busy ? "Opening…" : "Try again"}</span> : <><Eye size={13} aria-hidden="true" /> {busy ? "Opening…" : failed ? "Try again" : "View"}</>}
       </button>
       {held && !remote &&
         createPortal(
