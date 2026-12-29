@@ -19,6 +19,13 @@ export const queriedLines = (lines) => {
   return asked.length ? asked : lines;
 };
 
+const RECEIPT = /^(:\s*)?(other\s+)?request acknowledged and accepted/i;
+
+export const askedText = (reason) => {
+  const pieces = reason?.trail?.length ? reason.trail.filter((piece) => piece.user !== "System").map((piece) => piece.text) : [reason?.text || reason?.raw];
+  return pieces.filter((text) => text && !RECEIPT.test(text.trim())).join(" · ");
+};
+
 export const NO_FILES = { byCode: {}, extra: [] };
 
 export const answerRows = (documents, files = NO_FILES) => [

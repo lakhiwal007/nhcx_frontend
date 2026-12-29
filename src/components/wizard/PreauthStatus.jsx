@@ -15,7 +15,7 @@ import PayerWords from "../case/step/PayerWords";
 import TechnicalDetails from "../case/step/TechnicalDetails";
 import { LapsedScan } from "../case/policy/BiometricCard";
 import AnswerPayerQuery from "../case/asks/AnswerPayerQuery";
-import { queriedLines } from "../../domain/queryResponse";
+import { askedText, queriedLines } from "../../domain/queryResponse";
 import { earlierQueriesText, payerQueries } from "../../domain/conversation";
 import { lastCancelRefusal } from "../../domain/cancelRefusal";
 import ResubmitPreauthDrawer from "../case/preauth/ResubmitPreauthDrawer";
@@ -512,7 +512,7 @@ export default function PreauthStatus({ ctx }) {
           lines: queriedLines(lines).map((line) => ({
             code: line.service_code,
             name: line.service_name,
-            asked: line.adjudication?.reason?.text || line.adjudication?.reason?.raw,
+            asked: askedText(line.adjudication?.reason),
             documents: (data?.asked_documents || []).filter((doc) => doc.for_code === line.service_code),
           })),
         }}

@@ -940,7 +940,7 @@ const mockPreauthAnswer = (res) => {
       decision: "QUERIED",
       claim_items: [line(1, "MG004A", "Dengue fever", 1800), line(2, "SB039A", "Primary Total Knee Replacement", 56400), line(3, "IMP0119", "Implant for Total Knee Replacement", 55000)],
       items: [asked(1, "Approved", "Request accepted"), asked(2, "Queried", "Upload docs and remarks"), asked(3, "Queried", "Provide vitals charts or treatment plan")],
-      asked_documents: [{ category: "DIA", code: "MAND0601", name: "X-ray/ CT", for_code: "SB039A" }, { category: "CD", code: "MAND0600", name: "Clinical notes justifying the surgery", for_code: "SB039A" }],
+      asked_documents: [{ category: "DIA", code: "MAND0601", name: "X-ray/ CT", for_code: "SB039A" }, { category: "CD", code: "MAND0600", name: "Clinical notes justifying the surgery", for_code: "SB039A", sent_at: "2026-12-28T12:55:00Z" }],
       totals: {},
     };
   }

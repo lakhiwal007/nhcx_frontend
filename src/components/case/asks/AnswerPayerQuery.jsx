@@ -58,8 +58,8 @@ export default function AnswerPayerQuery({
     onClose?.();
   };
 
-  const requested = (question.requestedDocuments || []).map((doc) => (typeof doc === "string" ? doc : doc.name || doc.display || doc.code)).filter(Boolean);
   const words = [...new Set([...(question.notes || []).map(noteText), ...(question.communications || []).map(messageText), question.description].map((text) => String(text || "").trim()).filter(Boolean))];
+  const requested = (question.requestedDocuments || []).map((doc) => (typeof doc === "string" ? doc : doc.name || doc.display || doc.code)).filter((name) => name && !words.includes(name.trim()));
   const fileCount = generalFiles.length + lines.reduce((sum, line) => sum + rowsOf(line).length, 0);
   const answeredCount = lines.filter(isAnswered).length;
   const progress = [

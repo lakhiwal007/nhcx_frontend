@@ -13,7 +13,7 @@ import AdjudicationTable from "../case/step/AdjudicationTable";
 import PayerWords from "../case/step/PayerWords";
 import TechnicalDetails from "../case/step/TechnicalDetails";
 import AnswerPayerQuery from "../case/asks/AnswerPayerQuery";
-import { queriedLines } from "../../domain/queryResponse";
+import { askedText, queriedLines } from "../../domain/queryResponse";
 import { earlierQueriesText, payerQueries } from "../../domain/conversation";
 import PayerAsks from "../case/asks/PayerAsks";
 import SentFiles from "../case/asks/SentFiles";
@@ -810,7 +810,7 @@ export default function ClaimsScreen({ ctx }) {
           lines: queriedLines(adjItems).map((item) => {
             const i = adjItems.indexOf(item);
             const line = named.find((l) => l.sequence === item.sequence) || named[i] || draft?.items?.[(item.sequence ?? i + 1) - 1] || null;
-            return { code: line?.service_code || line?.code, name: names[item.sequence ?? i + 1], asked: item.adjudication?.reason?.text || item.adjudication?.reason?.raw };
+            return { code: line?.service_code || line?.code, name: names[item.sequence ?? i + 1], asked: askedText(item.adjudication?.reason) };
           }),
         }}
         send={c.answerQuery}

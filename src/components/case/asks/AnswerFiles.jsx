@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from "react";
 import { CheckCircle2, FileText, Trash2 } from "lucide-react";
 import { Button, ViewFile } from "../../ui/Common";
+import { formatDateTime } from "../../../lib/format";
 import { NO_FILES } from "../../../domain/queryResponse";
 import { attachmentLimitText, readFileAsAttachment } from "../../../lib/files";
 
@@ -19,13 +20,14 @@ function FileActions({ file, label, onRemove }) {
 function AskedFile({ doc, file, onPick, onRemove }) {
   const inputRef = useRef(null);
   const label = doc.name || doc.code;
-  const Icon = file ? CheckCircle2 : FileText;
+  const done = !!(file || doc.sent_at);
+  const Icon = done ? CheckCircle2 : FileText;
   return (
-    <li className={`aq-file${file ? " is-attached" : ""}`}>
+    <li className={`aq-file${done ? " is-attached" : ""}`}>
       <Icon size={16} className="aq-file-icon" aria-hidden="true" />
       <div className="aq-file-main">
         <span className="aq-file-name">{label}</span>
-        <span className="aq-file-meta">{file ? file.title : "The payer's plan asks for this"}</span>
+        <span className="aq-file-meta">{file ? file.title : doc.sent_at ? `Already sent on ${formatDateTime(doc.sent_at)}` : "The payer's plan asks for this"}</span>
       </div>
       {file ? (
         <FileActions file={file} label={label} onRemove={onRemove} />
@@ -43,7 +45,7 @@ function AskedFile({ doc, file, onPick, onRemove }) {
             }}
           />
           <Button variant="outline" size="small" onClick={() => inputRef.current?.click()}>
-            Attach<span className="sr-only"> {label}</span>
+            {doc.sent_at ? "Send again" : "Attach"}<span className="sr-only"> {label}</span>
           </Button>
         </>
       )}
@@ -86,12 +88,13 @@ export default function AnswerFiles({ label = "Files", documents = [], files = N
     setOver(on);
   };
   const attached = documents.filter((doc) => files.byCode[doc.code]).length;
+  const wanted = documents.filter((doc) => files.byCode[doc.code] || !doc.sent_at).length;
 
   return (
     <div className="aq-field">
       <span className="aq-label">
         {label}
-        {documents.length > 0 && <span className="aq-label-note">{attached} of {documents.length} attached</span>}
+        {wanted > 0 && <span className="aq-label-note">{attached} of {wanted} attached</span>}
       </span>
       {(documents.length > 0 || files.extra.length > 0) && (
         <ul className="aq-files">
