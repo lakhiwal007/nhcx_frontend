@@ -17,6 +17,7 @@ import { LapsedScan } from "../case/policy/BiometricCard";
 import AnswerPayerQuery from "../case/asks/AnswerPayerQuery";
 import { queriedLines } from "../../domain/queryResponse";
 import { earlierQueriesText, payerQueries } from "../../domain/conversation";
+import { lastCancelRefusal } from "../../domain/cancelRefusal";
 import ResubmitPreauthDrawer from "../case/preauth/ResubmitPreauthDrawer";
 import CancelPreauthModal from "../case/preauth/CancelPreauthModal";
 import GiveUpPreauth from "../case/preauth/GiveUpPreauth";
@@ -196,6 +197,16 @@ export default function PreauthStatus({ ctx }) {
   ];
 
   const pastQueries = earlierQueriesText(payerQueries(ctx.conversation || [], "preauth"));
+  const refusal = lastCancelRefusal(ctx.timelineEvents);
+  const cancelNote = (p.cancelRefused || ctx.caseRecord?.cancel_refused) && {
+    tone: "bad",
+    text: [
+      `The payer refused the cancellation${refusal?.at ? ` on ${formatDateTime(refusal.at)}` : ""}.`,
+      refusal?.reason && `Payer's reason: ${refusal.reason.replace(/\.$/, "")}${refusal.code ? ` (${refusal.code})` : ""}.`,
+      p.waiting ? "The payer has not answered our last request yet. Cancel again after it answers." : !givenUp && "The pre-auth stands.",
+    ].filter(Boolean).join(" "),
+    action: refusal ? { label: "Open History", onClick: () => navigate({ pathname: "../timeline", search: location.search }) } : undefined,
+  };
   const bill = cashlessCase?.running_bill || null;
   const billOver = bill?.over_approved_by > 0 && (isApproved || isPartial) && !caseClosed && !p.claimWithPayer;
   const notes = [
@@ -209,7 +220,7 @@ export default function PreauthStatus({ ctx }) {
     claimStep && isComplete && (isApproved || isPartial) && !caseClosed && !p.claimWithPayer && { tone: "info", text: claimStep },
     !billOver && bill?.approved > 0 && (isApproved || isPartial) && { tone: "info", text: `Bill so far ${formatMoney(bill.value)} of ${formatMoney(bill.approved)} approved.` },
     isFailed && { tone: givenUp ? "warn" : "bad", text: givenUp ? (p.canCancel ? "No answer from the payer. Resend it, or cancel it from More." : "No answer from the payer. Resend when ready.") : `${refusedByPayer ? "The payer refused the pre-auth." : "The pre-auth could not be delivered to the payer."} ${view.message || ""}`.trim() },
-    (p.cancelRefused || ctx.caseRecord?.cancel_refused) && { tone: "warn", text: givenUp ? "Cancellation refused by the payer." : "Cancellation refused by the payer. The pre-auth stands." },
+    cancelNote,
     p.claimWithPayer && { tone: "info", text: READ_ONLY_NOTICE },
     lock.viewOnly && { tone: "info", text: lock.reason },
     ambiguous && { tone: "warn", text: "Confirm this decision with the payer." },
