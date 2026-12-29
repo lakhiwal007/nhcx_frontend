@@ -1,6 +1,6 @@
 import { formatDate, formatDateTime } from "../../../lib/format.js";
 
-const UNITS = { "[degF]": "°F", Cel: "°C", "mm[Hg]": "mmHg", "kg/m2": "kg/m²" };
+const UNITS = { "[degF]": "°F", Cel: "°C", "mm[Hg]": "mmHg", "kg/m2": "kg/m²", m2: "m²" };
 
 const unitOf = (unit) => (unit ? UNITS[unit] || unit : "");
 const named = (row) => row?.name || row?.code || "";
